@@ -2636,5 +2636,5 @@ body { min-height: 100dvh; }
 @keyframes ob-bounce { 0% { transform: scale(.4); } 60% { transform: scale(1.35); } 100% { transform: scale(1); } }
 @media (prefers-reduced-motion: reduce) { .ob-flamebig, .ob-ignite, .ob-igwrap.lit .ob-ignite { animation: none; } }
 
-.ob-wave { pointer-events: none; width: min(70vw, 320px, 40vh); aspect-ratio: 1; object-fit: contain; background: var(--ob-bg, #c5a8f6); }
+.ob-wave { pointer-events: none; width: min(70vw, 320px, 40vh); aspect-ratio: 1; object-fit: contain; background: transparent; -webkit-mask-image: linear-gradient(to right, transparent, #000 5%, #000 95%, transparent), linear-gradient(to bottom, transparent, #000 3%, #000 97%, transparent); -webkit-mask-composite: source-in; mask-image: linear-gradient(to right, transparent, #000 5%, #000 95%, transparent), linear-gradient(to bottom, transparent, #000 3%, #000 97%, transparent); mask-composite: intersect; }
 .ob-wave.sm { width: min(46vw, 220px, 24vh); }
