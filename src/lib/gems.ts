@@ -63,6 +63,19 @@ export const GEM_PACKS = [
   { id: "gems_400", gems: 400, priceUsd: 17.99 },
 ] as const;
 
+/**
+ * iPhone app packs, bought as Apple consumable in-app purchases (ids must match App Store Connect).
+ * The price the customer sees comes from StoreKit; the table below is the Apple price point set in App Store Connect,
+ * grossed up for Apple's cut so net revenue is at least the web net (see GEM_PACKS and PAYMENT_FEE):
+ * price = web net / (1 - Apple cut), rounded up to the next .99 tier. 15% = Small Business Program, 30% = standard.
+ */
+export const APPLE_BUNDLE_ID = "com.waiwiser.studylamb";
+export const APPLE_PACKS = [
+  { id: "gems_50", productId: `${APPLE_BUNDLE_ID}.brainbucks_50`, gems: 50, priceUsd15: 2.99, priceUsd30: 3.99 },
+  { id: "gems_150", productId: `${APPLE_BUNDLE_ID}.brainbucks_150`, gems: 150, priceUsd15: 8.99, priceUsd30: 10.99 },
+  { id: "gems_400", productId: `${APPLE_BUNDLE_ID}.brainbucks_400`, gems: 400, priceUsd15: 19.99, priceUsd30: 24.99 },
+] as const;
+
 export const PAYMENT_FEE = { pct: 0.05, fixedUsd: 0.5 };
 export const MIN_MARGIN = 2;
 

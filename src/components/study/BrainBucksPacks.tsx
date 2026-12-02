@@ -1,9 +1,22 @@
-import { Banknote } from "lucide-react";
+import { useEffect, useState } from "react";
+import { Banknote, Loader2 } from "lucide-react";
 import { toast } from "sonner";
+import { useServerFn } from "@tanstack/react-start";
 import { Button } from "@/components/ui/button";
 import { GEM_PACKS } from "@/lib/gems";
+import { supabase } from "@/integrations/supabase/client";
+import { useGems, actionError } from "@/lib/gems-client";
+import { buyWithApple, isIosApp, loadApplePrices, type ApplePrice } from "@/lib/iap";
+import { redeemApplePurchase } from "@/lib/iap.functions";
 
+/** In the iPhone app packs are Apple in-app purchases; on the web purchases are not open yet. */
 export function BrainBucksPacks() {
+  const [ios, setIos] = useState(false);
+  useEffect(() => setIos(isIosApp()), []);
+  return ios ? <ApplePacks /> : <WebPacks />;
+}
+
+function WebPacks() {
   return <div className="brainbucks-packs">
     {GEM_PACKS.map((pack) => <Button key={pack.id} variant="outline" className="brainbucks-pack" onClick={() => toast("Purchases aren't available yet. No payment was taken.")}>
       <Banknote className="gem-icon" size={22} />
@@ -11,5 +24,39 @@ export function BrainBucksPacks() {
       <strong>${pack.priceUsd.toFixed(2)}</strong>
     </Button>)}
     <p className="caption">Purchases coming soon</p>
+  </div>;
+}
+
+function ApplePacks() {
+  const redeem = useServerFn(redeemApplePurchase);
+  const { refresh } = useGems();
+  const [prices, setPrices] = useState<ApplePrice | null>(null);
+  const [busy, setBusy] = useState<string | null>(null);
+  useEffect(() => { loadApplePrices().then(setPrices).catch(() => setPrices({})); }, []);
+
+  const buy = async (packId: string, gems: number) => {
+    setBusy(packId);
+    try {
+      const { data } = await supabase.auth.getUser();
+      if (!data.user) throw new Error("Sign in to buy BrainBucks.");
+      const jws = await buyWithApple(packId, data.user.id);
+      await redeem({ data: { jws } });
+      refresh();
+      toast.success(`${gems} BrainBucks added.`);
+    } catch (e) {
+      const msg = e instanceof Error ? e.message : "";
+      if (!/cancel/i.test(msg)) actionError(e, "The purchase didn't go through.");
+    } finally {
+      setBusy(null);
+    }
+  };
+
+  return <div className="brainbucks-packs">
+    {GEM_PACKS.map((pack) => <Button key={pack.id} variant="outline" className="brainbucks-pack" disabled={busy !== null || !prices?.[pack.id]} onClick={() => void buy(pack.id, pack.gems)}>
+      {busy === pack.id ? <Loader2 className="animate-spin" size={22} /> : <Banknote className="gem-icon" size={22} />}
+      <span>{pack.gems} BrainBucks</span>
+      <strong>{prices?.[pack.id] ?? "…"}</strong>
+    </Button>)}
+    <p className="caption">Purchases are handled by Apple and added right away.</p>
   </div>;
 }

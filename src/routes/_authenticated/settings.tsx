@@ -1,5 +1,11 @@
 import { createFileRoute, useRouter } from "@tanstack/react-router";
-import type { ReactNode } from "react";
+import { useState, type ReactNode } from "react";
+import { toast } from "sonner";
+import { useServerFn } from "@tanstack/react-start";
+import { supabase } from "@/integrations/supabase/client";
+import { DeleteDialog } from "@/components/study/DeleteDialog";
+import { Button } from "@/components/ui/button";
+import { deleteMyAccount } from "@/lib/iap.functions";
 import { ChevronLeft } from "lucide-react";
 import { Page } from "@/components/study/Shell";
 import { useSettings, type Settings } from "@/lib/settings";
@@ -22,6 +28,8 @@ export const Route = createFileRoute("/_authenticated/settings")({
 function SettingsPage() {
   const { s, set } = useSettings();
   const router = useRouter();
+  const deleteAccount = useServerFn(deleteMyAccount);
+  const [confirmDelete, setConfirmDelete] = useState(false);
   return (
     <Page
       eyebrow="Make it yours"
@@ -64,6 +72,24 @@ function SettingsPage() {
       <Group title="Audio">
         <Range label="Listening speed" value={s.speechRate} min={0.75} max={1.75} step={0.05} fmt={(v) => `${v.toFixed(2)}×`} onChange={(v) => set({ speechRate: v })} />
       </Group>
+
+      <Group title="Account">
+        <Button variant="destructive" className="gummy-btn" onClick={() => setConfirmDelete(true)}>Delete my account</Button>
+        <p className="text-sm text-muted-foreground">Permanently deletes your account, classes, study sets and BrainBucks.</p>
+      </Group>
+      {confirmDelete && <DeleteDialog title="Delete your account?" description="This permanently deletes your account, classes, study sets and any BrainBucks left. It can't be undone."
+        onClose={() => setConfirmDelete(false)}
+        onConfirm={async () => {
+          try {
+            await deleteAccount();
+          } catch (e) {
+            toast.error(e instanceof Error ? e.message : "We couldn't delete your account just now.");
+            return;
+          }
+          await supabase.auth.signOut();
+          toast.success("Your account was deleted.");
+          window.location.href = "/";
+        }} />}
 
       <p className="mt-8 text-center text-xs font-bold text-muted-foreground">Powered by waiwiser</p>
     </Page>
