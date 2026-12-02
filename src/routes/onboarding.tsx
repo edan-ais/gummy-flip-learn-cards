@@ -6,6 +6,7 @@ import { persistPendingUpload } from "@/lib/pending-upload";
 import lamby from "@/assets/professor-lamby.png.asset.json";
 import { supabase } from "@/integrations/supabase/client";
 import { studySignUp } from "@/lib/hubl.functions";
+import { quickSession } from "@/lib/quick-session.functions";
 import { WELCOME_GEMS } from "@/lib/gems";
 
 export const Route = createFileRoute("/onboarding")({
@@ -59,6 +60,31 @@ function Lamby({ text, small }: { text: string; small?: boolean }) {
   );
 }
 
+async function makeQuestions(files: File[]): Promise<typeof LESSON | null> {
+  try {
+    for (const f of files) {
+      if (f.size > 3_500_000) continue;
+      const lower = f.name.toLowerCase();
+      let input: { name: string; mime: string; b64?: string; text?: string } | null = null;
+      if (f.type === "application/pdf" || f.type.startsWith("image/")) {
+        const buf = new Uint8Array(await f.arrayBuffer());
+        let bin = "";
+        for (let k = 0; k < buf.length; k += 0x8000) bin += String.fromCharCode(...buf.subarray(k, k + 0x8000));
+        input = { name: f.name, mime: f.type, b64: btoa(bin) };
+      } else if (lower.endsWith(".docx")) {
+        const mammoth = await import("mammoth");
+        input = { name: f.name, mime: "text/plain", text: (await mammoth.extractRawText({ arrayBuffer: await f.arrayBuffer() })).value };
+      } else if (f.type.startsWith("text/") || /\.(txt|md)$/i.test(lower)) {
+        input = { name: f.name, mime: "text/plain", text: await f.text() };
+      }
+      if (!input) continue;
+      const r = await quickSession({ data: input });
+      if (r.ok && r.questions.length >= 3) return r.questions as unknown as typeof LESSON;
+    }
+  } catch { /* fall back to the general questions */ }
+  return null;
+}
+
 function Onboarding() {
   const nav = useNavigate();
   const [i, setI] = useState(0);
@@ -81,15 +107,32 @@ function Onboarding() {
   const [pw, setPw] = useState("");
   const [age, setAge] = useState("");
   const [busy, setBusy] = useState(false);
+  const [qs, setQs] = useState<typeof LESSON | null>(null);
+  const [personal, setPersonal] = useState(false);
+  const genRef = useRef<Promise<typeof LESSON | null> | null>(null);
   const [signed, setSigned] = useState(false);
 
   useEffect(() => {
     supabase.auth.getSession().then(({ data }) => setSigned(!!data.session));
   }, []);
   useEffect(() => {
-    if (step !== "clip" && step !== "build") return;
-    const t = setTimeout(() => setI((n) => n + 1), step === "clip" ? 2400 : 2600);
+    if (step !== "clip") return;
+    const t = setTimeout(() => setI((n) => n + 1), 2400);
     return () => clearTimeout(t);
+  }, [step]);
+  // "Building your personalized study plan": write the first session's questions from the uploaded notes (up to ~35s), then move on.
+  useEffect(() => {
+    if (step !== "build") return;
+    let alive = true;
+    const minWait = new Promise((r) => setTimeout(r, 2600));
+    const gen = files.length ? (genRef.current ??= makeQuestions(files)) : Promise.resolve(null);
+    Promise.race([Promise.all([gen, minWait]), new Promise((r) => setTimeout(r, 38000))]).then(async () => {
+      const got = await Promise.race([gen, Promise.resolve(null)]);
+      if (!alive) return;
+      if (got) { setQs(got); setPersonal(true); }
+      setI((n) => n + 1);
+    });
+    return () => { alive = false; };
   }, [step]);
 
   const next = () => setI((n) => Math.min(n + 1, FLOW.length - 1));
@@ -97,7 +140,8 @@ function Onboarding() {
   const counted = COUNTED.indexOf(step);
   const pct = counted >= 0 ? ((counted + 1) / (COUNTED.length + 1)) * 100 : 0;
   const showBar = counted >= 0 || step === "lesson";
-  const lessonPct = ((qi + (pick !== null ? 1 : 0)) / LESSON.length) * 100;
+  const LQ = qs ?? LESSON;
+  const lessonPct = ((qi + (pick !== null ? 1 : 0)) / LQ.length) * 100;
 
   const days = (() => {
     if (whenDate) {
@@ -205,13 +249,13 @@ function Onboarding() {
       body = (<><Lamby text="Let's see what you already know!" /><div className="ob-list"><button type="button" className="ob-opt tall" onClick={next}><b>Start from scratch</b><span>Learn the basics with me</span></button><button type="button" className="ob-opt tall" onClick={next}><b>Test my knowledge</b><span>Recommended</span></button></div></>);
       break;
     case "lesson": {
-      const L = LESSON[qi];
-      body = (<><Lamby small text={pick === null ? "First study session. Tap your answer." : pick === L.c ? L.ok : "Not quite. Now you know!"} /><div className="ob-q">{L.q}</div><div className="ob-list">{L.a.map((a, n) => <button type="button" key={a} disabled={pick !== null} className={`ob-opt${pick === n ? (n === L.c ? " right" : " wrong") : pick !== null && n === L.c ? " right" : ""}`} onClick={() => { setPick(n); if (n === L.c) setRight((r) => r + 1); }}>{a}</button>)}</div></>);
-      foot = <Btn label={qi === LESSON.length - 1 ? "FINISH" : "CONTINUE"} disabled={pick === null} onClick={() => { if (qi === LESSON.length - 1) next(); else { setQi(qi + 1); setPick(null); } }} />;
+      const L = LQ[qi];
+      body = (<><Lamby small text={pick === null ? personal ? "Questions from YOUR notes. Tap your answer." : "First study session. Tap your answer." : pick === L.c ? L.ok : "Not quite. Now you know!"} /><div className="ob-q">{L.q}</div><div className="ob-list">{L.a.map((a, n) => <button type="button" key={a} disabled={pick !== null} className={`ob-opt${pick === n ? (n === L.c ? " right" : " wrong") : pick !== null && n === L.c ? " right" : ""}`} onClick={() => { setPick(n); if (n === L.c) setRight((r) => r + 1); }}>{a}</button>)}</div></>);
+      foot = <Btn label={qi === LQ.length - 1 ? "FINISH" : "CONTINUE"} disabled={pick === null} onClick={() => { if (qi === LQ.length - 1) next(); else { setQi(qi + 1); setPick(null); } }} />;
       break;
     }
     case "done":
-      body = <div className="ob-center"><Lamby text="You're officially a StudyLamb!" /><div className="ob-stats"><div><b>+{10 + right * 5}</b><span>TOTAL XP</span></div><div><b>{Math.round((right / LESSON.length) * 100)}%</b><span>ACCURACY</span></div></div></div>;
+      body = <div className="ob-center"><Lamby text="You're officially a StudyLamb!" /><div className="ob-stats"><div><b>+{10 + right * 5}</b><span>TOTAL XP</span></div><div><b>{Math.round((right / LQ.length) * 100)}%</b><span>ACCURACY</span></div></div></div>;
       foot = <Btn label="CLAIM XP" onClick={next} />;
       break;
     case "ready":
