@@ -22,6 +22,8 @@ function PrivacyPage() {
           <li><strong>Email and sign-in.</strong> Your email address and a password (stored hashed) so you can sign in.</li>
           <li><strong>Notes and uploads.</strong> The classes you create and the notes, PDFs, photos, documents and voice notes you add, plus the flashcards, practice questions and audio StudyLamb builds from them.</li>
           <li><strong>BrainBucks and purchase records.</strong> Your BrainBucks balance and history, and for purchases made in the iPhone app, Apple's transaction record (product, transaction ID, date). We never see or store your card or Apple payment details.</li>
+          <li><strong>Name and age.</strong> The first name and age you give when you create a profile, used to personalize StudyLamb and tailor tips. Never shown to other users.</li>
+          <li><strong>Phone number (optional).</strong> If you add one, we store it with your account to help friends find you and for study reminders. We do not sell it or use it for marketing. StudyLamb does not read your phone's contacts list; friends are invited by a link you choose to share.</li>
           <li><strong>Study activity.</strong> Which cards you have seen and your due dates, so StudyLamb can pace your review.</li>
         </ul>
       </LegalSection>

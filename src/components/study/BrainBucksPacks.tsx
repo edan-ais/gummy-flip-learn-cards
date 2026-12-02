@@ -10,15 +10,15 @@ import { buyWithApple, isIosApp, loadApplePrices, type ApplePrice } from "@/lib/
 import { redeemApplePurchase } from "@/lib/iap.functions";
 
 /** In the iPhone app packs are Apple in-app purchases; on the web purchases are not open yet. */
-export function BrainBucksPacks() {
+export function BrainBucksPacks({ only, onPurchased }: { only?: string; onPurchased?: () => void } = {}) {
   const [ios, setIos] = useState(false);
   useEffect(() => setIos(isIosApp()), []);
-  return ios ? <ApplePacks /> : <WebPacks />;
+  return ios ? <ApplePacks only={only} onPurchased={onPurchased} /> : <WebPacks only={only} />;
 }
 
-function WebPacks() {
+function WebPacks({ only }: { only?: string }) {
   return <div className="brainbucks-packs">
-    {GEM_PACKS.map((pack) => <Button key={pack.id} variant="outline" className="brainbucks-pack" onClick={() => toast("Purchases aren't available yet. No payment was taken.")}>
+    {GEM_PACKS.filter((p) => !only || p.id === only).map((pack) => <Button key={pack.id} variant="outline" className="brainbucks-pack" onClick={() => toast("Purchases aren't available yet. No payment was taken.")}>
       <Banknote className="gem-icon" size={22} />
       <span>{pack.gems} BrainBucks</span>
       <strong>${pack.priceUsd.toFixed(2)}</strong>
@@ -27,7 +27,7 @@ function WebPacks() {
   </div>;
 }
 
-function ApplePacks() {
+function ApplePacks({ only, onPurchased }: { only?: string; onPurchased?: () => void }) {
   const redeem = useServerFn(redeemApplePurchase);
   const { refresh } = useGems();
   const [prices, setPrices] = useState<ApplePrice | null>(null);
@@ -43,6 +43,7 @@ function ApplePacks() {
       await redeem({ data: { jws } });
       refresh();
       toast.success(`${gems} BrainBucks added.`);
+      onPurchased?.();
     } catch (e) {
       const msg = e instanceof Error ? e.message : "";
       if (!/cancel/i.test(msg)) actionError(e, "The purchase didn't go through.");
@@ -52,7 +53,7 @@ function ApplePacks() {
   };
 
   return <div className="brainbucks-packs">
-    {GEM_PACKS.map((pack) => <Button key={pack.id} variant="outline" className="brainbucks-pack" disabled={busy !== null || !prices?.[pack.id]} onClick={() => void buy(pack.id, pack.gems)}>
+    {GEM_PACKS.filter((p) => !only || p.id === only).map((pack) => <Button key={pack.id} variant="outline" className="brainbucks-pack" disabled={busy !== null || !prices?.[pack.id]} onClick={() => void buy(pack.id, pack.gems)}>
       {busy === pack.id ? <Loader2 className="animate-spin" size={22} /> : <Banknote className="gem-icon" size={22} />}
       <span>{pack.gems} BrainBucks</span>
       <strong>{prices?.[pack.id] ?? "…"}</strong>

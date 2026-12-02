@@ -21,6 +21,7 @@ function Start() {
   const nav = useNavigate();
   const { next } = Route.useSearch();
   const [busy, setBusy] = useState(false);
+  const [offer, setOffer] = useState(false); // second paywall, only if the first was dismissed
 
   const begin = async () => {
     setBusy(true);
@@ -32,23 +33,25 @@ function Start() {
     else nav({ to: "/courses", replace: true });
   };
 
+  const dismiss = () => (offer ? begin() : setOffer(true));
+
   return (
     <main className="start-page" aria-label="Get BrainBucks">
-      <button type="button" className="onb-back start-close" onClick={begin} aria-label="Skip for now" disabled={busy}><X size={20} aria-hidden /></button>
+      <button type="button" className="onb-back start-close" onClick={dismiss} aria-label="Skip for now" disabled={busy}><X size={20} aria-hidden /></button>
       <div className="start-hero">
         <div className="onb-lamby-float"><BrandLogo /></div>
-        <h1 className="page-title">Power up Lamby</h1>
-        <p className="start-sub">You start with {WELCOME_GEMS} free BrainBucks. Get more any time for new study sets, podcasts and read-aloud.</p>
+        <h1 className="page-title">{offer ? "One more thing: best value" : "Power up Lamby"}</h1>
+        <p className="start-sub">{offer ? "Our biggest pack gives you the most BrainBucks for every dollar." : null}{!offer && <>You start with {WELCOME_GEMS} free BrainBucks. Get more any time for new study sets, podcasts and read-aloud.</>}</p>
       </div>
-      <BrainBucksPacks />
+      <BrainBucksPacks only={offer ? "gems_400" : undefined} onPurchased={begin} />
       <ul className="start-uses">
         <li>Build a study set from notes <b>{GEM_COST.parseBase + GEM_COST.parsePer30k}+</b></li>
         <li>Abstract podcast episode <b>{GEM_COST.episode}</b></li>
         <li>New read-aloud clip <b>{GEM_COST.speechClip}</b></li>
       </ul>
       <div className="start-actions">
-        <Button className="gummy-btn w-full" data-variant="primary" onClick={begin} disabled={busy}>Start my first lesson</Button>
-        <button type="button" className="onb-ghost" onClick={begin} disabled={busy}>Maybe later</button>
+        <Button className="gummy-btn w-full" data-variant="primary" onClick={dismiss} disabled={busy}>Start my first lesson</Button>
+        <button type="button" className="onb-ghost" onClick={dismiss} disabled={busy}>{offer ? "No thanks" : "Maybe later"}</button>
       </div>
     </main>
   );

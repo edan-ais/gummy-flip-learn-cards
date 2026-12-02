@@ -19,9 +19,9 @@ export const Route = createFileRoute("/onboarding")({
 
 type Step =
   | "hi" | "seven" | "clip" | "what" | "build" | "know" | "why" | "goal" | "cards" | "remind" | "widget" | "achieve"
-  | "start" | "gauge" | "lesson" | "done" | "habit" | "ignite" | "born" | "streakgoal" | "bonus" | "profile" | "welcome";
+  | "start" | "gauge" | "lesson" | "done" | "habit" | "ignite" | "born" | "streakgoal" | "bonus" | "age" | "profile" | "phone" | "friends" | "addfriend" | "welcome";
 
-const FLOW: Step[] = ["hi", "seven", "clip", "what", "build", "know", "why", "goal", "cards", "remind", "widget", "achieve", "start", "gauge", "lesson", "done", "habit", "ignite", "born", "streakgoal", "bonus", "profile", "welcome"];
+const FLOW: Step[] = ["hi", "seven", "clip", "what", "build", "know", "why", "goal", "cards", "remind", "widget", "achieve", "start", "gauge", "lesson", "done", "habit", "ignite", "born", "streakgoal", "bonus", "age", "profile", "phone", "friends", "addfriend", "welcome"];
 const COUNTED: Step[] = ["what", "know", "why", "goal", "remind", "widget", "start"];
 
 const WHAT = ["Psychology", "Biology", "History", "Math", "Nursing or medicine", "Language class", "Law or business", "Something else"];
@@ -78,6 +78,8 @@ function Onboarding() {
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
   const [pw, setPw] = useState("");
+  const [age, setAge] = useState("");
+  const [phone, setPhone] = useState("");
   const [busy, setBusy] = useState(false);
   const [signed, setSigned] = useState(false);
 
@@ -101,6 +103,20 @@ function Onboarding() {
   const lessonPct = ((qi + (pick !== null ? 1 : 0)) / LESSON.length) * 100;
   const cards = goal * 5;
   const startScore = know <= 1 ? 20 : know === 2 ? 40 : know === 3 ? 60 : 80;
+  const savePhone = async () => {
+    const digits = phone.replace(/[^0-9+]/g, "");
+    if (digits.replace(/\D/g, "").length < 7) return toast("Enter a phone number, or tap Skip.");
+    await supabase.auth.updateUser({ data: { phone_contact: digits } }).catch(() => null);
+    next();
+  };
+  const invite = async () => {
+    const text = "Study with me on StudyLamb! https://studylamb.waiwiser.com";
+    try {
+      if (navigator.share) await navigator.share({ title: "StudyLamb", text, url: "https://studylamb.waiwiser.com" });
+      else { await navigator.clipboard.writeText(text); toast("Invite link copied. Paste it to a friend."); }
+    } catch { /* cancelled */ }
+    next();
+  };
   const finishAuth = () => nav({ to: "/start", replace: true });
 
   const createProfile = async () => {
@@ -110,6 +126,7 @@ function Onboarding() {
     const r = await supabase.auth.signInWithPassword({ email, password: pw });
     setBusy(false);
     if (r.error) return toast.error("That email may already have an account. Try signing in.");
+    await supabase.auth.updateUser({ data: { name: name.trim(), age: age ? Number(age) : null } }).catch(() => null);
     try { localStorage.setItem("studylamb.onboarding", JSON.stringify({ name, what, know, why, goal, streak })); } catch { /* ignore */ }
     next();
   };
@@ -201,7 +218,23 @@ function Onboarding() {
       break;
     case "bonus":
       body = <div className="ob-center"><Lamby text={`Here are ${WELCOME_GEMS} BrainBucks to start you off!`} /><Sparkles size={88} className="ob-flame" /><div className="ob-bignum">{WELCOME_GEMS}</div></div>;
-      foot = <Btn label="CLAIM" onClick={() => (signed ? setI(FLOW.indexOf("welcome")) : next())} />;
+      foot = <Btn label="CLAIM" onClick={() => (signed ? setI(FLOW.indexOf("friends")) : next())} />;
+      break;
+    case "age":
+      body = (<><Lamby text="How old are you?" /><div className="ob-form"><input aria-label="Age" placeholder="Age" inputMode="numeric" value={age} onChange={(e) => setAge(e.target.value.replace(/\D/g, "").slice(0, 3))} /></div><div className="ob-fine">Only used to tailor tips. It is never shown to anyone.</div></>);
+      foot = <Btn label="CONTINUE" onClick={next} disabled={!age || Number(age) < 5} />;
+      break;
+    case "phone":
+      body = (<><Lamby text="Want study reminders and help finding friends by phone number?" /><div className="ob-form"><input aria-label="Phone number" placeholder="Phone number" type="tel" autoComplete="tel" value={phone} onChange={(e) => setPhone(e.target.value)} /></div><div className="ob-fine">Optional. We only use it to help friends find you. We never text marketing.</div></>);
+      foot = (<><Btn label="CONTINUE" onClick={savePhone} /><Btn ghost label="SKIP" onClick={next} /></>);
+      break;
+    case "friends":
+      body = <div className="ob-center"><Lamby text="Studying is better with friends. Let's find some!" /><div className="ob-bignum">👯</div><div className="ob-sub">Send a friend an invite link</div></div>;
+      foot = (<><Btn label="FIND FRIENDS" onClick={next} /><Btn ghost label="NOT NOW" onClick={next} /></>);
+      break;
+    case "addfriend":
+      body = <div className="ob-center"><Lamby text="Share StudyLamb with your first friend." /><div className="ob-notif"><div><b>studylamb.waiwiser.com</b><br />Tap below to text, message or copy it.</div></div></div>;
+      foot = (<><Btn label="SHARE LINK" onClick={invite} /><Btn ghost label="SKIP" onClick={next} /></>);
       break;
     case "profile":
       body = (<><Lamby text="Don't lose your progress! Let's create a profile." /><div className="ob-form"><input aria-label="Name" placeholder="First name" autoComplete="given-name" value={name} onChange={(e) => setName(e.target.value)} /><input aria-label="Email" placeholder="Email" type="email" autoComplete="email" value={email} onChange={(e) => setEmail(e.target.value)} /><input aria-label="Password" placeholder="Create a password" type="password" autoComplete="new-password" value={pw} onChange={(e) => setPw(e.target.value)} /></div></>);
@@ -213,7 +246,7 @@ function Onboarding() {
       break;
   }
 
-  const showBack = i > 2 && step !== "welcome" && step !== "build" && step !== "profile";
+  const showBack = i > 2 && step !== "welcome" && step !== "phone" && step !== "friends" && step !== "addfriend" && step !== "build" && step !== "profile";
 
   return (
     <div className="ob-root" data-step={step}>
