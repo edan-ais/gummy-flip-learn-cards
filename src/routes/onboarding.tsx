@@ -45,10 +45,10 @@ const GRADES = ["Just pass", "C", "B", "A", "A+"];
 const TIMES = [5, 10, 15, 30, 60];
 const FORMATS = ["Multiple choice", "Written answers", "Essays", "Problem solving", "A combination", "Not sure yet"];
 const LESSON = [
-  { q: "Which works better for remembering?", a: ["Re-reading your notes", "Testing yourself with flashcards"], c: 1, ok: "Yes! Recall beats re-reading." },
-  { q: "The best time to review a card is...", a: ["Right when you're about to forget it", "Never, once is enough"], c: 0, ok: "Spot on. That's spaced review." },
-  { q: "Studying 10 minutes a day vs. 70 minutes on Sunday?", a: ["10 minutes a day", "70 minutes on Sunday"], c: 0, ok: "Small and steady wins." },
-  { q: "A card you got wrong should...", a: ["Be hidden forever", "Come back sooner"], c: 0 + 1, ok: "Right. Wrong answers are how you learn." },
+  { q: "You just read a chapter. What helps you remember it longest?", a: ["Read it through a second time", "Close the book and recall what you can"], c: 1, ok: "Pulling it from memory beats re-reading." },
+  { q: "You have 4 hours to study this week. To remember it weeks later, it's best to...", a: ["Do one 4-hour session the night before", "Do four 1-hour sessions on different days"], c: 1, ok: "Spreading study out beats cramming for lasting memory." },
+  { q: "Practicing math. Which order teaches you more?", a: ["Mix different problem types together", "Finish one type, then move to the next"], c: 0, ok: "Mixing types trains you to pick the right method." },
+  { q: "The night before your exam, it's best to...", a: ["Study until 3 AM", "Review, then get a full night's sleep"], c: 1, ok: "Sleep helps your brain lock in what you learned." },
 ];
 
 function Lamby({ text, small }: { text: string; small?: boolean }) {
@@ -79,10 +79,6 @@ async function makeQuestions(files: File[], topic: string): Promise<typeof LESSO
       }
       if (!input) continue;
       const r = await quickSession({ data: input });
-      if (r.ok && r.questions.length >= 3) return r.questions as unknown as typeof LESSON;
-    }
-    if (topic) {
-      const r = await quickSession({ data: { name: "topic", mime: "text/plain", topic } });
       if (r.ok && r.questions.length >= 3) return r.questions as unknown as typeof LESSON;
     }
   } catch { /* fall back to the general questions */ }
@@ -130,7 +126,7 @@ function Onboarding() {
     if (step !== "build") return;
     let alive = true;
     const minWait = new Promise((r) => setTimeout(r, 4500));
-    const gen = (genRef.current ??= makeQuestions(files, what.filter((w) => w !== "Something else").join(", ")));
+    const gen = (genRef.current ??= makeQuestions(files, ""));
     Promise.race([Promise.all([gen, minWait]), new Promise((r) => setTimeout(r, 38000))]).then(async () => {
       const got = await Promise.race([gen, Promise.resolve(null)]);
       if (!alive) return;
@@ -257,7 +253,7 @@ function Onboarding() {
       break;
     case "lesson": {
       const L = LQ[qi];
-      body = (<><Lamby small text={pick === null ? personal ? (files.length ? "Questions from YOUR notes. Tap your answer." : "Let's test what you know. Tap your answer.") : "First study session. Tap your answer." : pick === L.c ? L.ok : "Not quite. Now you know!"} /><div className="ob-q">{L.q}</div><div className="ob-list">{L.a.map((a, n) => <button type="button" key={a} disabled={pick !== null} className={`ob-opt${pick === n ? (n === L.c ? " right" : " wrong") : pick !== null && n === L.c ? " right" : ""}`} onClick={() => { setPick(n); if (n === L.c) setRight((r) => r + 1); }}>{a}</button>)}</div></>);
+      body = (<><Lamby small text={pick === null ? personal ? "Questions from YOUR notes. Tap your answer." : "First study session. Tap your answer." : pick === L.c ? L.ok : "Not quite. Now you know!"} /><div className="ob-q">{L.q}</div><div className="ob-list">{L.a.map((a, n) => <button type="button" key={a} disabled={pick !== null} className={`ob-opt${pick === n ? (n === L.c ? " right" : " wrong") : pick !== null && n === L.c ? " right" : ""}`} onClick={() => { setPick(n); if (n === L.c) setRight((r) => r + 1); }}>{a}</button>)}</div></>);
       foot = <Btn label={qi === LQ.length - 1 ? "FINISH" : "CONTINUE"} disabled={pick === null} onClick={() => { if (qi === LQ.length - 1) next(); else { setQi(qi + 1); setPick(null); } }} />;
       break;
     }
