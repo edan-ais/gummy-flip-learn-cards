@@ -65,7 +65,10 @@ export function useFlashcardSpeech(text: string, enabled: boolean, rate: number,
         if (my !== token.current) return;
         if (quote.cost > 0 && !(await confirmSpend(quote.cost))) { if (my === token.current) stop(); return; }
         if (my !== token.current) return;
-        clip = await fn({ data: { text } });
+        clip = await Promise.race([
+          fn({ data: { text } }),
+          new Promise<never>((_, reject) => window.setTimeout(() => reject(new Error("Reading aloud took too long. Any BrainBucks used were returned. Try again.")), 120_000)),
+        ]);
         clips.set(text, clip);
         refresh();
       }
@@ -98,6 +101,10 @@ export function useFlashcardSpeech(text: string, enabled: boolean, rate: number,
         actionError(e, "Could not read this aloud.");
       };
       a.onerror = () => fail(new Error("Audio couldn't load. Try again."));
+      // A stalled load must not leave the speaker spinning forever.
+      const stalled = window.setTimeout(() => { if (my === token.current && !a.currentTime) fail(new Error("Audio took too long to load.")); }, 20_000);
+      a.addEventListener("playing", () => window.clearTimeout(stalled), { once: true });
+      a.addEventListener("ended", () => window.clearTimeout(stalled), { once: true });
       await a.play();
     } catch (e) {
       if (my !== token.current) return;

@@ -98,6 +98,7 @@ export async function speech(text: string) {
       },
       stream_format: "audio",
     }),
+    signal: AbortSignal.timeout(80_000),
   });
   if (!res.ok) {
     console.error("TTS", res.status, await res.text());

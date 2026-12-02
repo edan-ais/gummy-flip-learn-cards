@@ -49,8 +49,8 @@ const BRAND: { title: string; sub: string }[] = [
   { title: "Your study kit.", sub: "Cards, memory drills and a podcast, all made from the same notes." },
   { title: "How do you like to study?", sub: "Pick a starting point. You can change it anytime." },
   { title: "How are you feeling about the exam?", sub: "Lamby sets the pace to match - no streaks, no timers." },
-  { title: "Your plan, at your pace.", sub: "A few cards a day until the big day. Miss a day and pick up where you left off." },
-  { title: "All set.", sub: "Your first deck is ready when you are." },
+  { title: "Your plan, at your pace.", sub: "A few cards a day. Miss a day and pick up where you left off." },
+  { title: "All set.", sub: "Add your notes when you are ready and Lamby builds your first deck." },
 ];
 
 type PickedFile = { id: string; name: string; file: File; kind: "pdf" | "image" | "doc" | "text" };
@@ -144,6 +144,9 @@ function Onboarding() {
 
   const cls = (i: number, extra = "") =>
     `onb-screen${extra}${i === step ? " on" : i < step ? " past" : ""}`;
+  // Screens other than the current one are inert so keyboard and screen readers never reach them.
+  const sec = (i: number, extra = "") => ({ className: cls(i, extra), inert: i !== step, "aria-hidden": i !== step });
+  const hasNotes = files.length > 0 || Boolean(savedPaste || paste.trim());
 
   return (
     <main className="onb-stage" aria-label="StudyLamb welcome"
@@ -177,7 +180,7 @@ function Onboarding() {
 
       <div className="onb-panel">
         {/* 1 · Welcome */}
-        <section className={cls(0, " lav")}>
+        <section {...sec(0, " lav")}>
           <div className="onb-body">
             <div className="onb-wordmark">StudyLamb</div>
             <img
@@ -199,7 +202,7 @@ function Onboarding() {
         </section>
 
         {/* 2 · Add your notes (working upload) */}
-        <section className={cls(1)}>
+        <section {...sec(1)}>
           <div className="onb-body">
             <Steps of={1} />
             <div className="onb-ht left">Add your study guide.</div>
@@ -290,7 +293,7 @@ function Onboarding() {
         </section>
 
         {/* 3 · Your study kit */}
-        <section className={cls(2)}>
+        <section {...sec(2)}>
           <div className="onb-body">
             <Steps of={2} />
             <div className="onb-ht left">Your study kit.</div>
@@ -351,7 +354,7 @@ function Onboarding() {
         </section>
 
         {/* 4 · How do you like to study? */}
-        <section className={cls(3)}>
+        <section {...sec(3)}>
           <div className="onb-body">
             <Steps of={3} />
             <div className="onb-ht left">How do you like to study?</div>
@@ -380,7 +383,7 @@ function Onboarding() {
         </section>
 
         {/* 5 · Mood check */}
-        <section className={cls(4)}>
+        <section {...sec(4)}>
           <div className="onb-body">
             <Steps of={4} />
             <div className="onb-ht">How are you feeling about the exam?</div>
@@ -420,19 +423,15 @@ function Onboarding() {
         </section>
 
         {/* 6 · Your plan */}
-        <section className={cls(5)}>
+        <section {...sec(5)}>
           <div className="onb-body">
             <div className="onb-ht left">Your plan, at your pace.</div>
             <div className="onb-plancard">
-              <div className="pc-exam">Psychology Exam 2 · 12 days away</div>
-              <div className="pc-main">About 5 cards a day.</div>
+              <div className="pc-exam">{courseName.trim() || "Your first study kit"}</div>
+              <div className="pc-main">{hasNotes ? "A few cards a day, at your pace." : "Add your notes and Lamby sets the pace."}</div>
               <div className="pc-row">
-                <span>Today</span>
-                <b>5 cards + 1 quiz</b>
-              </div>
-              <div className="pc-row">
-                <span>Done today</span>
-                <b>0 of 2</b>
+                <span>Exam date</span>
+                <b>You choose it when you build your kit</b>
               </div>
             </div>
             <div className="onb-noguilt">
@@ -447,7 +446,7 @@ function Onboarding() {
         </section>
 
         {/* 7 · All set */}
-        <section className={cls(6, " green")}>
+        <section {...sec(6, " green")}>
           <div className="onb-body">
             <div className="onb-checkcircle">
               <svg
@@ -465,11 +464,9 @@ function Onboarding() {
               </svg>
             </div>
             <img className="onb-lamby sm" src={lamby.url} alt="Professor Lamby celebrating" />
-            <div className="onb-ht">Your first deck is ready.</div>
+            <div className="onb-ht">{hasNotes ? "Your notes are ready to become a study kit." : "You're all set."}</div>
             <div className="onb-winrow">
-              <span className="win">1 deck</span>
-              <span className="win">20 cards</span>
-              <span className="win">about 5 minutes</span>
+              <span className="win">{hasNotes ? "Next: sign in and build your kit" : "Add notes any time to build your first deck"}</span>
             </div>
           </div>
           <div className="onb-foot">

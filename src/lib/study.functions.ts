@@ -50,7 +50,7 @@ async function refund(userId: string, cost: number, reason: string, ref?: string
  * "processing" forever. A timed-out build lands in the catch below, which
  * refunds the charge and marks the exam failed so the student can retry.
  */
-const AI_TIMEOUT_MS = { transcribeFile: 3 * 60_000, organize: 5 * 60_000 } as const;
+const AI_TIMEOUT_MS = { transcribeFile: 3 * 60_000, organize: 5 * 60_000, script: 3 * 60_000, clip: 90_000 } as const;
 async function withTimeout<T>(work: Promise<T>, ms: number, message: string): Promise<T> {
   let timer: ReturnType<typeof setTimeout> | undefined;
   const timeout = new Promise<never>((_, reject) => {
@@ -280,7 +280,7 @@ export const episodeAudio = createServerFn({ method: "POST" })
     if (p.status === "generating") throw new Error("Professor Lamby is already making this episode. Try again shortly — no extra BrainBucks were used.");
     const { data: claimed, error: claimError } = await supabase.from("podcasts")
       .update({ status: "generating" }).eq("id", p.id).neq("status", "generating")
-      .eq("storage_paths", []).eq("audio_urls", []).select("id").maybeSingle();
+      .filter("storage_paths", "eq", "{}").filter("audio_urls", "eq", "{}").select("id").maybeSingle();
     if (claimError) throw claimError;
     if (!claimed) {
       const { data: current } = await supabase.from("podcasts").select("audio_urls,storage_paths").eq("id", p.id).single();
@@ -297,16 +297,16 @@ export const episodeAudio = createServerFn({ method: "POST" })
       if (!p.section_id) throw new Error("This episode needs a chapter first.");
       const { data: cards } = await supabase.from("cards").select("q,a").eq("section_id", p.section_id).order("position");
       const facts = (cards ?? []).map((c) => `Q: ${c.q}\nA: ${c.a}`).join("\n");
-      const script = await aiText(
+      const script = await withTimeout(aiText(
         `Write a short, fun, memorable audio lesson (about 500 words) that a narrator reads aloud. Teach the facts below in a vivid way: a story or scene, analogies, a mnemonic, and 2 quick "pause and recall" questions with the answers given after. Warm, friendly, simple words. Plain text only, no stage directions, no markdown. Use only these facts.`,
         [{ role: "user", content: `Topic: ${p.title}\n${p.detail}\n\n${facts}` }],
-      );
+      ), AI_TIMEOUT_MS.script, "Writing the episode took too long. Your BrainBucks were returned; try again.");
       const chunks = chunkText(script);
       extra = extraEpisodeCost(chunks.length);
       if (extra) await charge(supabase, extra, "Abstract episode (longer)");
       const paths: string[] = [];
       for (const [i, c] of chunks.entries()) {
-        const wav = await speech(c);
+        const wav = await withTimeout(speech(c), AI_TIMEOUT_MS.clip, "Voicing the episode took too long. Your BrainBucks were returned; try again.");
         const path = `episodes/${p.exam_id}/${p.id}/${i}.wav`;
         const { error } = await supabaseAdmin.storage.from("audio").upload(path, wav, { contentType: "audio/wav", upsert: true });
         if (error) throw error;
@@ -355,7 +355,7 @@ export const speak = createServerFn({ method: "POST" })
       for (const c of chunks) {
       const path = `tts/${await sha(c)}.wav`;
       if (missing.has(path)) {
-        const wav = await speech(c);
+        const wav = await withTimeout(speech(c), AI_TIMEOUT_MS.clip, "Reading aloud took too long. Your BrainBucks were returned; try again.");
         const { error } = await supabaseAdmin.storage.from("audio").upload(path, wav, { contentType: "audio/wav", upsert: true });
         if (error) throw error;
       }

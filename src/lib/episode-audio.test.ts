@@ -29,6 +29,7 @@ function setup(paths: string[] = []) {
         select: () => builder,
         update: (value: Partial<Row>) => { update = value; return builder; },
         eq: (column: string) => { if (column === "storage_paths" || column === "audio_urls") requiresEmpty = true; return builder; },
+        filter: (column: string) => { if (column === "storage_paths" || column === "audio_urls") requiresEmpty = true; return builder; },
         neq: () => { claim = true; return builder; },
         order: async () => ({ data: [{ q: "What is an atom?", a: "A unit of matter." }] }),
         single: async () => ({ data: table === "exams" ? { owner_id: "student" } : { ...row } }),
