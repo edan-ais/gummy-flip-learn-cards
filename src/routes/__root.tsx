@@ -148,7 +148,7 @@ function RootComponent() {
             </a>
             <WebTopBar />
             <Outlet />
-            <footer className="px-4 pt-2 text-center text-xs text-muted-foreground" style={{ paddingBottom: "calc(env(safe-area-inset-bottom) + 96px)" }}>
+            {pathname !== "/" && !pathname.startsWith("/onboarding") && <footer className="px-4 pt-2 text-center text-xs text-muted-foreground" style={{ paddingBottom: "calc(env(safe-area-inset-bottom) + 96px)" }}>
               <Link to="/privacy" className="underline underline-offset-2">Privacy</Link>
               {" · "}
               <Link to="/terms" className="underline underline-offset-2">Terms</Link>
@@ -158,7 +158,7 @@ function RootComponent() {
               <Link to="/accessibility" className="underline underline-offset-2">
                 Accessibility
               </Link>
-            </footer>
+            </footer>}
             <MiniPlayer />
           </div>
           <BrainBucksDialog />
