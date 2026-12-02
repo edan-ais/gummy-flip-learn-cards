@@ -39,6 +39,13 @@ jobs:
           # The app only talks HTTPS to Apple and its own server: standard exempt encryption.
           /usr/libexec/PlistBuddy -c "Add :ITSAppUsesNonExemptEncryption bool false" ios/App/App/Info.plist || true
           xcodebuild -list -workspace ios/App/App.xcworkspace
+      - name: Add the widgets and App Clip
+        env:
+          TEAM_ID: ${{ vars.APPLE_TEAM_ID }}
+        run: |
+          set -euo pipefail
+          ruby ios-extras/add_targets.rb
+          xcodebuild -list -workspace ios/App/App.xcworkspace
       - name: Compile for simulator
         run: |
           set -euo pipefail
