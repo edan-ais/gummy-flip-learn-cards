@@ -2529,3 +2529,23 @@ body { min-height: 100dvh; }
   .onb-lamby-float, .lamby-splash-stage .lamby-logo, .lamby-splash-shadow, .sparkle, .onb-stage, .lamby-splash-sub .dots i { animation: none; }
   .sparkle { display: none; }
 }
+
+/* ---- Lamby talks (onboarding) ---- */
+.lamby-talk { display: flex; align-items: center; gap: 10px; align-self: stretch; margin: 0 0 6px; text-align: left; }
+.lamby-talk-pic { width: 64px; height: 64px; flex-shrink: 0; border-radius: 20px; object-fit: cover; background: #d1b3fd; box-shadow: 0 6px 16px rgba(36,70,110,.16); animation: lamby-talk-hop .5s cubic-bezier(.3,.7,.4,1); }
+.lamby-talk-bubble { position: relative; flex: 1; padding: 12px 14px; border-radius: 18px; background: #fff; color: var(--ink); font-weight: 700; font-size: 15px; line-height: 1.35; box-shadow: var(--shadow-gummy); animation: lamby-talk-pop .35s cubic-bezier(.3,.9,.4,1.2); }
+.lamby-talk-bubble::before { content: ""; position: absolute; left: -7px; top: 22px; width: 14px; height: 14px; background: #fff; transform: rotate(45deg); border-radius: 3px; }
+@keyframes lamby-talk-hop { 0% { transform: translateY(0) scale(1); } 40% { transform: translateY(-12px) scale(1.04, .98); } 100% { transform: translateY(0) scale(1); } }
+@keyframes lamby-talk-pop { from { opacity: 0; transform: scale(.85) translateX(-8px); } to { opacity: 1; transform: none; } }
+
+/* ---- Paywall / start ---- */
+.start-page { min-height: 100dvh; max-width: 520px; margin: 0 auto; display: flex; flex-direction: column; gap: 16px; padding: calc(env(safe-area-inset-top) + 64px) 22px calc(env(safe-area-inset-bottom) + 24px); background: linear-gradient(180deg, #f3ebfe 0%, var(--background) 60%); }
+.start-close { left: auto; right: 14px; }
+.start-hero { display: flex; flex-direction: column; align-items: center; text-align: center; gap: 6px; }
+.start-hero .lamby-logo { width: 120px; height: 120px; border-radius: 30px; }
+.start-sub { color: var(--slate); max-width: 32ch; }
+.start-uses { display: grid; gap: 6px; font-size: 14px; color: var(--slate); }
+.start-uses li { display: flex; justify-content: space-between; }
+.start-uses b { color: var(--ink); }
+.start-actions { display: grid; gap: 8px; justify-items: center; margin-top: auto; padding-top: 8px; }
+@media (prefers-reduced-motion: reduce) { .lamby-talk-pic, .lamby-talk-bubble { animation: none; } }

@@ -63,6 +63,17 @@ const kindOf = (f: File): PickedFile["kind"] | null => {
   return null;
 };
 
+
+/** Professor Lamby talks: a speech bubble that pops and a hop each time the line changes. */
+function LambyTalk({ text }: { text: string }) {
+  return (
+    <div className="lamby-talk" role="status" aria-live="polite">
+      <img key={text} className="lamby-talk-pic" src={lamby.url} alt="" aria-hidden />
+      <div key={`${text}-b`} className="lamby-talk-bubble">{text}</div>
+    </div>
+  );
+}
+
 function Steps({ of }: { of: number }) {
   return (
     <>
@@ -98,6 +109,12 @@ function Onboarding() {
   const back = () => (step <= 1 ? nav({ to: "/" }) : go(step - 1));
 
   const mood = MOODS[moodIdx];
+  const STYLE_LINE: Record<string, string> = {
+    see: "Flashcards it is. I love a good flip!",
+    write: "Doodling helps memory. Great pick!",
+    hear: "Listening works great on a walk.",
+    say: "Saying it out loud really sticks.",
+  };
   const pickMood = (i: number) => {
     const next = Math.max(0, Math.min(MOODS.length - 1, i));
     if (next === moodIdx) return;
@@ -138,9 +155,9 @@ function Onboarding() {
         courseName: courseName.trim() || undefined,
       });
       const course = courseName.trim() ? `&course=${encodeURIComponent(courseName.trim())}` : "";
-      nav({ to: "/auth", search: { redirect: `/exams/new?pending=1${course}` } });
+      nav({ to: "/auth", search: { redirect: `/start?next=${encodeURIComponent(`/exams/new?pending=1${course}`)}` } });
     } else {
-      nav({ to: "/courses" });
+      nav({ to: "/auth", search: { redirect: "/start" } });
     }
   };
 
@@ -207,6 +224,7 @@ function Onboarding() {
         {/* 2 · Add your notes (working upload) */}
         <section {...sec(1)}>
           <div className="onb-body">
+            <LambyTalk text={courseName.trim() ? `${courseName.trim()}! Nice. Add your notes and I will do the rest.` : files.length || savedPaste ? "Got it. That is a great start." : "Hi, I am Professor Lamby! What are we studying?"} />
             <Steps of={1} />
             <div className="onb-ht left">Add your study guide.</div>
             <div className="onb-sb left">
@@ -298,6 +316,7 @@ function Onboarding() {
         {/* 3 · Your study kit */}
         <section {...sec(2)}>
           <div className="onb-body">
+            <LambyTalk text={"Here is what I will make from your notes."} />
             <Steps of={2} />
             <div className="onb-ht left">Your study kit.</div>
             <div className="onb-sb left">Three tools, all made from your notes.</div>
@@ -359,6 +378,7 @@ function Onboarding() {
         {/* 4 · How do you like to study? */}
         <section {...sec(3)}>
           <div className="onb-body">
+            <LambyTalk text={STYLE_LINE[style] ?? "Pick what feels easy."} />
             <Steps of={3} />
             <div className="onb-ht left">How do you like to study?</div>
             <div className="onb-sb left">Pick one. You can change it anytime.</div>
@@ -388,6 +408,7 @@ function Onboarding() {
         {/* 5 · Mood check */}
         <section {...sec(4)}>
           <div className="onb-body">
+            <LambyTalk text={SUPPORT[mood]} />
             <Steps of={4} />
             <div className="onb-ht">How are you feeling about the exam?</div>
             <div className={`onb-lambywrap m-${mood}`}>
@@ -428,6 +449,7 @@ function Onboarding() {
         {/* 6 · Your plan */}
         <section {...sec(5)}>
           <div className="onb-body">
+            <LambyTalk text={"A few cards a day. No streaks, no pressure."} />
             <div className="onb-ht left">Your plan, at your pace.</div>
             <div className="onb-plancard">
               <div className="pc-exam">{courseName.trim() || "Your first study kit"}</div>
@@ -451,6 +473,7 @@ function Onboarding() {
         {/* 7 · All set */}
         <section {...sec(6, " green")}>
           <div className="onb-body">
+            <LambyTalk text={hasNotes ? "Your notes are in good hooves. Let us go!" : "All set! Ready when you are."} />
             <div className="onb-checkcircle">
               <svg
                 width="32"
