@@ -41,7 +41,7 @@ const KNOW = [
   { t: "Pretty well", n: 4 },
   { t: "Very prepared", n: 5 },
 ];
-const GRADES = ["Just pass", "A C", "A B", "An A", "Ace it"];
+const GRADES = ["Just pass", "C", "B", "A", "A+"];
 const TIMES = [5, 10, 15, 30, 60];
 const FORMATS = ["Multiple choice", "Written answers", "Essays", "Problem solving", "A combination", "Not sure yet"];
 const LESSON = [
@@ -60,7 +60,7 @@ function Lamby({ text, small }: { text: string; small?: boolean }) {
   );
 }
 
-async function makeQuestions(files: File[]): Promise<typeof LESSON | null> {
+async function makeQuestions(files: File[], topic: string): Promise<typeof LESSON | null> {
   try {
     for (const f of files) {
       if (f.size > 3_500_000) continue;
@@ -79,6 +79,10 @@ async function makeQuestions(files: File[]): Promise<typeof LESSON | null> {
       }
       if (!input) continue;
       const r = await quickSession({ data: input });
+      if (r.ok && r.questions.length >= 3) return r.questions as unknown as typeof LESSON;
+    }
+    if (topic) {
+      const r = await quickSession({ data: { name: "topic", mime: "text/plain", topic } });
       if (r.ok && r.questions.length >= 3) return r.questions as unknown as typeof LESSON;
     }
   } catch { /* fall back to the general questions */ }
@@ -107,6 +111,7 @@ function Onboarding() {
   const [pw, setPw] = useState("");
   const [age, setAge] = useState("");
   const [busy, setBusy] = useState(false);
+  const [lit, setLit] = useState(false);
   const [qs, setQs] = useState<typeof LESSON | null>(null);
   const [personal, setPersonal] = useState(false);
   const genRef = useRef<Promise<typeof LESSON | null> | null>(null);
@@ -117,15 +122,15 @@ function Onboarding() {
   }, []);
   useEffect(() => {
     if (step !== "clip") return;
-    const t = setTimeout(() => setI((n) => n + 1), 2400);
+    const t = setTimeout(() => setI((n) => n + 1), 4500);
     return () => clearTimeout(t);
   }, [step]);
   // "Building your personalized study plan": write the first session's questions from the uploaded notes (up to ~35s), then move on.
   useEffect(() => {
     if (step !== "build") return;
     let alive = true;
-    const minWait = new Promise((r) => setTimeout(r, 2600));
-    const gen = files.length ? (genRef.current ??= makeQuestions(files)) : Promise.resolve(null);
+    const minWait = new Promise((r) => setTimeout(r, 4500));
+    const gen = (genRef.current ??= makeQuestions(files, what.filter((w) => w !== "Something else").join(", ")));
     Promise.race([Promise.all([gen, minWait]), new Promise((r) => setTimeout(r, 38000))]).then(async () => {
       const got = await Promise.race([gen, Promise.resolve(null)]);
       if (!alive) return;
@@ -162,10 +167,12 @@ function Onboarding() {
   };
 
   const createProfile = async () => {
-    if (!name.trim() || !email.includes("@") || pw.length < 6) return toast("Add your name, a real email, and a password with 6+ characters.");
+    if (!name.trim() || !/^\S+@\S+\.\S+$/.test(email.trim()) || pw.length < 6) return toast("Add your name, a real email, and a password with 6+ characters.");
     setBusy(true);
-    await studySignUp({ data: { email, password: pw } }).catch(() => null);
-    const r = await supabase.auth.signInWithPassword({ email, password: pw });
+    const em = email.trim().toLowerCase();
+    await studySignUp({ data: { email: em, password: pw } }).catch(() => null);
+    let r = await supabase.auth.signInWithPassword({ email: em, password: pw });
+    if (r.error) { await new Promise((ok) => setTimeout(ok, 1200)); r = await supabase.auth.signInWithPassword({ email: em, password: pw }); }
     setBusy(false);
     if (r.error) return toast.error("That email may already have an account. Try signing in.");
     await supabase.auth.updateUser({ data: { name: name.trim(), age: age ? Number(age) : null, final_days: days, target_grade: grade } }).catch(() => null);
@@ -216,10 +223,10 @@ function Onboarding() {
       foot = <Btn label="CONTINUE" onClick={next} disabled={whenIdx === null && !whenDate} />;
       break;
     case "know":
-      body = (<><Lamby text="How prepared do you feel?" /><div className="ob-list">{KNOW.map((k) => <button type="button" key={k.t} className={`ob-opt bars${know === k.n ? " on" : ""}`} onClick={() => { setKnow(k.n); setTimeout(next, 220); }}><span className="ob-sig" aria-hidden>{[1, 2, 3, 4, 5].map((b) => <i key={b} className={b <= k.n ? "f" : ""} style={{ height: 6 + b * 3 }} />)}</span>{k.t}</button>)}</div></>);
+      body = (<><Lamby text="How prepared do you feel?" /><div className="ob-list">{KNOW.map((k) => <button type="button" key={k.t} className={`ob-opt bars${know === k.n ? " on" : ""}`} onClick={() => { setKnow(k.n); setTimeout(next, 700); }}><span className="ob-sig" aria-hidden>{[1, 2, 3, 4, 5].map((b) => <i key={b} className={b <= k.n ? "f" : ""} style={{ height: 6 + b * 3 }} />)}</span>{k.t}</button>)}</div></>);
       break;
     case "grade":
-      body = (<><Lamby text="What grade are you aiming for?" /><div className="ob-list">{GRADES.map((g) => <Opt key={g} label={g} on={grade === g} onClick={() => { setGrade(g); setTimeout(next, 220); }} />)}</div></>);
+      body = (<><Lamby text="What grade are you aiming for?" /><div className="ob-list">{GRADES.map((g) => <Opt key={g} label={g} on={grade === g} onClick={() => { setGrade(g); setTimeout(next, 700); }} />)}</div></>);
       break;
     case "time":
       body = (<><Lamby text="How much time can we study together each day?" /><div className="ob-list">{TIMES.map((m) => <Opt key={m} label={`${m} minutes`} on={minutes === m} onClick={() => setMinutes(m)} />)}</div></>);
@@ -230,7 +237,7 @@ function Onboarding() {
       foot = <Btn label="CONTINUE" onClick={next} />;
       break;
     case "format":
-      body = (<><Lamby text="What does your final look like?" /><div className="ob-list">{FORMATS.map((f) => <Opt key={f} label={f} on={format === f} onClick={() => { setFormat(f); setTimeout(next, 220); }} />)}</div></>);
+      body = (<><Lamby text="What does your final look like?" /><div className="ob-list">{FORMATS.map((f) => <Opt key={f} label={f} on={format === f} onClick={() => { setFormat(f); setTimeout(next, 700); }} />)}</div></>);
       break;
     case "upload":
       body = (<><Lamby text="Show me what you're studying!" /><div className="ob-drop" role="button" tabIndex={0} aria-label="Choose files to upload" onClick={() => fileRef.current?.click()} onKeyDown={(e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); fileRef.current?.click(); } }}><Upload size={28} aria-hidden /><b>Upload notes, photos, PDFs, slides or study guides</b></div><input ref={fileRef} type="file" hidden multiple accept=".pdf,image/*,.docx,.txt,.md,text/plain,.pptx" onChange={(e) => { addFiles(e.target.files); e.target.value = ""; }} />{files.length > 0 && <div className="ob-fine"><b>{files.length} {files.length === 1 ? "file" : "files"} added</b>: {files.slice(0, 2).map((f) => f.name).join(", ")}{files.length > 2 ? ` and ${files.length - 2} more` : ""}</div>}</>);
@@ -241,7 +248,7 @@ function Onboarding() {
       break;
     case "roadmap": {
       const mid = Math.max(2, Math.round(days / 2));
-      body = (<><Lamby text="Your personalized roadmap to finals day" /><ol className="ob-road"><li><b>Today</b><span>First study session and a baseline score</span></li><li><b>Day 2 to {Math.max(2, mid)}</b><span>{minutes} minutes a day on your weak spots</span></li><li><b>Day {mid + 1} to {Math.max(mid + 1, days - 1)}</b><span>Practice questions{format ? ` in your ${format.toLowerCase()} style` : ""}</span></li><li><b>Finals day{days > 1 ? `, day ${days}` : ""}</b><span>You're ready{grade ? `. Goal: ${grade.toLowerCase()}` : ""}</span></li></ol></>);
+      body = (<><Lamby text="Your personalized roadmap to finals day" /><ol className="ob-road"><li><b>Today</b><span>First study session and a baseline score</span></li><li><b>Day 2 to {Math.max(2, mid)}</b><span>{minutes} minutes a day on your weak spots</span></li><li><b>Day {mid + 1} to {Math.max(mid + 1, days - 1)}</b><span>Practice questions{format ? ` in your ${format.toLowerCase()} style` : ""}</span></li><li><b>Finals day{days > 1 ? `, day ${days}` : ""}</b><span>You're ready{grade ? `. Goal: ${grade}` : ""}</span></li></ol></>);
       foot = <Btn label="CONTINUE" onClick={next} />;
       break;
     }
@@ -250,7 +257,7 @@ function Onboarding() {
       break;
     case "lesson": {
       const L = LQ[qi];
-      body = (<><Lamby small text={pick === null ? personal ? "Questions from YOUR notes. Tap your answer." : "First study session. Tap your answer." : pick === L.c ? L.ok : "Not quite. Now you know!"} /><div className="ob-q">{L.q}</div><div className="ob-list">{L.a.map((a, n) => <button type="button" key={a} disabled={pick !== null} className={`ob-opt${pick === n ? (n === L.c ? " right" : " wrong") : pick !== null && n === L.c ? " right" : ""}`} onClick={() => { setPick(n); if (n === L.c) setRight((r) => r + 1); }}>{a}</button>)}</div></>);
+      body = (<><Lamby small text={pick === null ? personal ? (files.length ? "Questions from YOUR notes. Tap your answer." : "Let's test what you know. Tap your answer.") : "First study session. Tap your answer." : pick === L.c ? L.ok : "Not quite. Now you know!"} /><div className="ob-q">{L.q}</div><div className="ob-list">{L.a.map((a, n) => <button type="button" key={a} disabled={pick !== null} className={`ob-opt${pick === n ? (n === L.c ? " right" : " wrong") : pick !== null && n === L.c ? " right" : ""}`} onClick={() => { setPick(n); if (n === L.c) setRight((r) => r + 1); }}>{a}</button>)}</div></>);
       foot = <Btn label={qi === LQ.length - 1 ? "FINISH" : "CONTINUE"} disabled={pick === null} onClick={() => { if (qi === LQ.length - 1) next(); else { setQi(qi + 1); setPick(null); } }} />;
       break;
     }
@@ -263,10 +270,10 @@ function Onboarding() {
       foot = <Btn label="CONTINUE" onClick={next} />;
       break;
     case "ignite":
-      body = <div className="ob-center"><Lamby text="Let's get fired up!" /><button type="button" className="ob-ignite" onClick={next} aria-label="Ignite streak"><Flame size={90} /></button><div className="ob-sub">Tap the flame to ignite your streak</div></div>;
+      body = <div className="ob-center"><Lamby text={lit ? "WHOOSH! Look at that!" : "Let's get fired up!"} /><div className={`ob-igwrap${lit ? " lit" : ""}`}><button type="button" className="ob-ignite" disabled={lit} onClick={() => { setLit(true); setTimeout(() => { setLit(false); next(); }, 1500); }} aria-label="Ignite streak"><Flame size={90} /></button>{lit && [0, 1, 2, 3, 4, 5, 6, 7].map((n) => <i key={n} className="ob-ember" style={{ ["--a" as string]: `${n * 45}deg`, animationDelay: `${n * 40}ms` }} />)}</div><div className="ob-sub">{lit ? "Your streak is on fire!" : "Tap the flame to ignite your streak"}</div></div>;
       break;
     case "born":
-      body = <div className="ob-center"><div className="ob-bignum fire">1</div><div className="ob-sub big">day streak</div><div className="ob-sub">Every great achievement starts with day one!</div><div className="ob-week" aria-hidden>{["M", "T", "W", "T", "F", "S", "S"].map((d, n) => <span key={n} className={n === 0 ? "on" : ""}>{d}</span>)}</div></div>;
+      body = <div className="ob-center"><div className="ob-flamebig" aria-hidden><Flame size={64} /></div><div className="ob-bignum fire pop">1</div><div className="ob-sub big">day streak</div><div className="ob-sub">Every great achievement starts with day one!</div><div className="ob-week" aria-hidden>{["M", "T", "W", "T", "F", "S", "S"].map((d, n) => <span key={n} className={n === 0 ? "on" : ""} style={n === 0 ? { animationDelay: "700ms" } : undefined}>{d}</span>)}</div></div>;
       foot = <Btn label="CONTINUE" onClick={next} />;
       break;
     case "commit":
@@ -282,7 +289,7 @@ function Onboarding() {
       foot = <Btn label="CONTINUE" onClick={next} disabled={!age || Number(age) < 5} />;
       break;
     case "profile":
-      body = (<><Lamby text="Let's make it official!" /><div className="ob-form"><input aria-label="Name" placeholder="First name" autoComplete="given-name" value={name} onChange={(e) => setName(e.target.value)} /><input aria-label="Email" placeholder="Email" type="email" autoComplete="email" value={email} onChange={(e) => setEmail(e.target.value)} /><input aria-label="Password" placeholder="Create a password" type="password" autoComplete="new-password" value={pw} onChange={(e) => setPw(e.target.value)} /></div></>);
+      body = (<><Lamby text="Let's make it official!" /><div className="ob-form"><input aria-label="Name" placeholder="First name" autoComplete="given-name" value={name} onChange={(e) => setName(e.target.value)} /><input aria-label="Email" placeholder="Email" type="email" inputMode="email" autoCapitalize="none" autoCorrect="off" spellCheck={false} autoComplete="email" value={email} onChange={(e) => setEmail(e.target.value)} /><input aria-label="Password" placeholder="Create a password" type="password" autoComplete="new-password" value={pw} onChange={(e) => setPw(e.target.value)} /></div></>);
       foot = (<><Btn label={busy ? "CREATING..." : "CREATE PROFILE"} onClick={createProfile} disabled={busy} /><div className="ob-fine">By continuing you agree to our <Link to="/terms">Terms</Link> and <Link to="/privacy">Privacy Policy</Link>. <Link to="/auth">I already have an account</Link></div></>);
       break;
     case "mistakes":

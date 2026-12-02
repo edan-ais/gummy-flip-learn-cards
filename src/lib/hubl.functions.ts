@@ -43,10 +43,19 @@ export const studySignUp = createServerFn({ method: "POST" })
     const { ip, origin } = requestInfo();
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
     try {
-      if (!(await allowed(supabaseAdmin, data.email, ip))) return GENERIC;
-      // Auto-approved account; no built-in auth email is sent by the admin API.
+      // Creating the account never waits on the email throttle (accounts are auto-approved, the email is only a welcome note).
+      // A loose per-IP cap on account creation only stops mass sign-ups.
+      const since = new Date(Date.now() - 3600_000).toISOString();
+      const ipKey = `su:${await sha(ip)}`;
+      const { count } = await supabaseAdmin.from("auth_mail_throttle").select("id", { count: "exact", head: true }).eq("key", ipKey).gte("created_at", since);
+      if ((count ?? 0) >= 40) return GENERIC;
+      await supabaseAdmin.from("auth_mail_throttle").insert({ key: ipKey });
       const created = await supabaseAdmin.auth.admin.createUser({ email: data.email, password: data.password, email_confirm: true });
-      if (created.error) return GENERIC;
+      if (created.error) {
+        console.error("studylamb signup create failed", created.error.message);
+        return GENERIC;
+      }
+      if (!(await allowed(supabaseAdmin, data.email, ip))) return GENERIC;
       const link = await supabaseAdmin.auth.admin.generateLink({ type: "magiclink", email: data.email });
       const hash = link.data?.properties?.hashed_token;
       if (link.error || !hash) return GENERIC;

@@ -2587,7 +2587,7 @@ body { min-height: 100dvh; }
 .ob-sub { font-weight: 700; color: #6b7c8f; font-size: 16px; }
 .ob-sub.big { font-size: 22px; color: inherit; font-weight: 900; }
 .ob-bignum { font-size: 84px; font-weight: 900; color: #3e6fa3; line-height: 1; }
-.ob-bignum.fire { color: #f08a24; font-size: 110px; }
+.ob-bignum.fire { color: #f08a24; font-size: 88px; }
 .ob-flame { color: #f08a24; }
 .ob-spin { width: 36px; height: 36px; border-radius: 50%; border: 5px solid #dbe5ef; border-top-color: #3e6fa3; animation: ob-rot 1s linear infinite; }
 @keyframes ob-rot { to { transform: rotate(360deg); } }
@@ -2622,3 +2622,16 @@ body { min-height: 100dvh; }
 .ob-road li { display: flex; flex-direction: column; gap: 2px; background: #fff; border-left: 6px solid #3e6fa3; border-radius: 14px; padding: 12px 14px; }
 .ob-road li span { color: #6b7c8f; font-size: 14px; font-weight: 600; }
 .ob-form input[type=date] { width: 100%; }
+
+.ob-igwrap { position: relative; display: grid; place-items: center; width: 200px; height: 200px; }
+.ob-igwrap.lit .ob-ignite { animation: ob-boom 1.4s ease-out forwards; background: #ffd9a8; }
+.ob-ember { position: absolute; left: 50%; top: 50%; width: 14px; height: 14px; margin: -7px; border-radius: 50%; background: radial-gradient(circle, #ffd54a, #f08a24); opacity: 0; animation: ob-ember 1.2s ease-out forwards; }
+@keyframes ob-boom { 0% { transform: scale(1); } 25% { transform: scale(1.3) rotate(-6deg); } 50% { transform: scale(.95) rotate(5deg); } 75% { transform: scale(1.18); } 100% { transform: scale(1.1); } }
+@keyframes ob-ember { 0% { opacity: 1; transform: rotate(var(--a)) translateY(0) scale(1); } 100% { opacity: 0; transform: rotate(var(--a)) translateY(-120px) scale(.2); } }
+.ob-flamebig { color: #f08a24; animation: ob-flick 1.1s ease-in-out infinite; transform-origin: 50% 100%; }
+@keyframes ob-flick { 0%,100% { transform: scale(1) rotate(-3deg); } 50% { transform: scale(1.12, 1.2) rotate(3deg); } }
+.ob-bignum.pop { animation: ob-pop .7s cubic-bezier(.2,1.6,.4,1) both; }
+@keyframes ob-pop { from { transform: scale(0); opacity: 0; } to { transform: scale(1); opacity: 1; } }
+.ob-week span.on { animation: ob-bounce .6s ease-out both; }
+@keyframes ob-bounce { 0% { transform: scale(.4); } 60% { transform: scale(1.35); } 100% { transform: scale(1); } }
+@media (prefers-reduced-motion: reduce) { .ob-flamebig, .ob-ignite, .ob-igwrap.lit .ob-ignite { animation: none; } }

@@ -43,8 +43,10 @@ function Auth() {
   const submit = async (e: React.FormEvent) => {
     e.preventDefault();
     setBusy(true);
-    if (mode === "up") await studySignUp({ data: { email, password: pw } }).catch(() => null);
-    const r = await supabase.auth.signInWithPassword({ email, password: pw });
+    const em = email.trim().toLowerCase();
+    if (mode === "up") await studySignUp({ data: { email: em, password: pw } }).catch(() => null);
+    let r = await supabase.auth.signInWithPassword({ email: em, password: pw });
+    if (r.error && mode === "up") { await new Promise((ok) => setTimeout(ok, 1200)); r = await supabase.auth.signInWithPassword({ email: em, password: pw }); }
     setBusy(false);
     if (r.error) return toast.error(mode === "up" ? "Not yet. Check your email, or try signing in." : r.error.message);
   };
@@ -65,7 +67,7 @@ function Auth() {
       {(
         <div className="gummy-card space-y-3 animate-pop">
           <form onSubmit={submit} className="space-y-3">
-            <input className="gummy-input" type="email" required placeholder="Email" value={email} onChange={(e) => setEmail(e.target.value)} autoComplete="email" />
+            <input className="gummy-input" type="email" inputMode="email" autoCapitalize="none" autoCorrect="off" required placeholder="Email" value={email} onChange={(e) => setEmail(e.target.value)} autoComplete="email" />
             <input className="gummy-input" type="password" required minLength={6} placeholder="Password" value={pw} onChange={(e) => setPw(e.target.value)} autoComplete={mode === "in" ? "current-password" : "new-password"} />
             <Button type="submit" className="gummy-btn w-full" data-variant="primary" disabled={busy}>
               {mode === "in" ? "Sign in" : "Create account"}

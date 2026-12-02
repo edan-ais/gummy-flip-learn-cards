@@ -10,6 +10,7 @@ const Input = z.object({
   name: z.string().max(200),
   mime: z.string().max(100),
   b64: z.string().max(5_000_000).optional(), // pdf or image, base64
+  topic: z.string().max(120).optional(), // subject when no notes
   text: z.string().max(60_000).optional(), // docx or text already read in the browser
 });
 
@@ -23,7 +24,7 @@ export const quickSession = createServerFn({ method: "POST" })
   .handler(async ({ data }) => {
     const none = { ok: false as const, questions: [] as { q: string; a: string[]; c: number; ok: string }[] };
     try {
-      if (!data.b64 && !(data.text && data.text.trim().length > 80)) return none;
+      if (!data.b64 && !(data.text && data.text.trim().length > 80) && !data.topic?.trim()) return none;
       const req = getRequest();
       const ip = req.headers.get("cf-connecting-ip") ?? req.headers.get("x-forwarded-for")?.split(",")[0]?.trim() ?? "unknown";
       const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
@@ -47,7 +48,9 @@ export const quickSession = createServerFn({ method: "POST" })
         ? data.mime === "application/pdf"
           ? { type: "file" as const, filename: data.name || "notes.pdf", data: data.b64, mediaType: "application/pdf" }
           : { type: "image" as const, image: new URL(`data:${data.mime};base64,${data.b64}`) }
-        : { type: "text" as const, text: data.text!.slice(0, 40_000) };
+        : data.text && data.text.trim().length > 80
+          ? { type: "text" as const, text: data.text.slice(0, 40_000) }
+          : { type: "text" as const, text: `No notes were uploaded. The student is studying: ${data.topic!.trim()}. Write 4 sensible, accurate, beginner-to-intermediate questions on core ideas every student in this subject must know. Each must have one clearly correct answer and plausible wrong options. No trick questions.` };
       const out = await Promise.race([
         aiObject(
           "You write quick recall questions for a student's first study session, using ONLY facts stated in the student's own material. Write 4 short multiple choice questions (2 or 3 options each, one correct). Keep each question under 110 characters and each option under 60. 'why' is one friendly sentence under 90 characters, in the voice of a kind study buddy, saying why the answer is right. Never invent facts that are not in the material.",
