@@ -3,7 +3,7 @@
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { useRef, useState } from "react";
 import { useIsMobile } from "@/hooks/use-mobile";
-import { Headphones, Layers, Mic, PencilLine, RefreshCw, Upload, X } from "lucide-react";
+import { ChevronLeft, Headphones, Layers, Mic, PencilLine, RefreshCw, Upload, X } from "lucide-react";
 import lamby from "@/assets/professor-lamby.png.asset.json";
 import { persistPendingUpload } from "@/lib/pending-upload";
 
@@ -81,7 +81,7 @@ function Onboarding() {
   const mobile = useIsMobile();
   const touch = useRef<{ x: number; y: number } | null>(null);
   const fileRef = useRef<HTMLInputElement>(null);
-  const [step, setStep] = useState(0);
+  const [step, setStep] = useState(1);
   const [style, setStyle] = useState<string>("see");
   const [moodIdx, setMoodIdx] = useState(0);
   const [supportShown, setSupportShown] = useState(true);
@@ -92,8 +92,10 @@ function Onboarding() {
   const [drag, setDrag] = useState(false);
 
   const go = (n: number) => {
-    if (n >= 0 && n <= 6) setStep(n);
+    if (n >= 1 && n <= 6) setStep(n);
   };
+  // Back steps through the screens; from the first one it returns to the welcome page.
+  const back = () => (step <= 1 ? nav({ to: "/" }) : go(step - 1));
 
   const mood = MOODS[moodIdx];
   const pickMood = (i: number) => {
@@ -165,6 +167,7 @@ function Onboarding() {
         if (step === 4 && Math.abs(dx) > 60 && Math.abs(dx) > Math.abs(dy)) pickMood(moodIdx + (dx < 0 ? 1 : -1));
         else if (dy < -60 && Math.abs(dy) > Math.abs(dx)) go(step + 1);
       }}>
+      <button type="button" className="onb-back" onClick={back} aria-label="Back"><ChevronLeft size={22} aria-hidden /></button>
       {/* Web-only brand panel; hidden on phones by CSS */}
       <aside className="onb-brand">
         <div className="onb-wordmark">StudyLamb</div>

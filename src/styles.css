@@ -2463,3 +2463,69 @@ html[data-font="lexend"] {
 
 /* One corner for every button and chip, beating utility radii. */
 .gummy-btn, .gummy-chip { border-radius: var(--radius-ctl); }
+
+/* ---- Full-bleed on iPhone: paint under the status bar / home bar, pad with the safe areas ---- */
+html { background-color: var(--background, #f2f6fa); min-height: 100%; }
+body { min-height: 100dvh; }
+.auth-page { padding-top: calc(env(safe-area-inset-top) + 20px); padding-bottom: calc(env(safe-area-inset-bottom) + 24px); }
+
+/* ---- Welcome page ---- */
+.welcome-page {
+  position: relative;
+  min-height: 100dvh;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  align-items: stretch;
+  padding: calc(env(safe-area-inset-top) + 24px) 24px calc(env(safe-area-inset-bottom) + 24px);
+  background: linear-gradient(180deg, #f3ebfe 0%, var(--background) 70%);
+  max-width: 520px;
+  margin: 0 auto;
+}
+.welcome-hero { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; gap: 6px; }
+.welcome-lamby .lamby-logo { width: 220px; height: 220px; border-radius: 44px; }
+.welcome-title { margin-top: 20px; }
+.welcome-tag { font-weight: 800; color: var(--primary); }
+.welcome-sub { max-width: 28ch; color: var(--slate); margin-top: 6px; }
+.welcome-actions { display: grid; gap: 12px; padding-top: 16px; }
+.onb-lamby-float { animation: lamby-float 3.2s ease-in-out infinite; }
+@keyframes lamby-float { 0%, 100% { transform: translateY(0) rotate(-1.5deg); } 50% { transform: translateY(-12px) rotate(1.5deg); } }
+
+/* ---- Cute loading screen ---- */
+.lamby-splash { text-align: center; padding-top: calc(env(safe-area-inset-top) + 24px); padding-bottom: calc(env(safe-area-inset-bottom) + 24px); background: linear-gradient(180deg, #f3ebfe 0%, var(--background) 70%); }
+.lamby-splash-stage { position: relative; display: grid; place-items: center; width: 220px; height: 240px; }
+.lamby-splash-stage .lamby-logo { width: 180px; height: 180px; animation: lamby-hop 1.1s cubic-bezier(.3,.7,.4,1) infinite; transform-origin: 50% 100%; }
+.lamby-splash-shadow { position: absolute; bottom: 8px; width: 120px; height: 14px; border-radius: 50%; background: rgba(36,70,110,.18); animation: lamby-shadow 1.1s cubic-bezier(.3,.7,.4,1) infinite; }
+@keyframes lamby-hop {
+  0%, 100% { transform: translateY(0) scale(1.06, .92); }
+  45% { transform: translateY(-26px) scale(.96, 1.05) rotate(-3deg); }
+  70% { transform: translateY(-8px) scale(1, 1) rotate(2deg); }
+}
+@keyframes lamby-shadow { 0%, 100% { transform: scale(1); opacity: .9; } 45% { transform: scale(.6); opacity: .45; } }
+.sparkle { position: absolute; width: 10px; height: 10px; border-radius: 50%; background: #d1b3fd; animation: sparkle 1.6s ease-in-out infinite; }
+.sparkle.s1 { top: 18px; left: 16px; }
+.sparkle.s2 { top: 36px; right: 10px; background: #9fc7f2; animation-delay: .5s; }
+.sparkle.s3 { top: 4px; right: 70px; background: #ffd9a8; animation-delay: 1s; }
+@keyframes sparkle { 0%, 100% { transform: scale(0); opacity: 0; } 50% { transform: scale(1.3); opacity: 1; } }
+.lamby-splash-sub { color: var(--slate); font-weight: 700; }
+.lamby-splash-sub .dots i { font-style: normal; animation: dot-fade 1.2s infinite; }
+.lamby-splash-sub .dots i:nth-child(2) { animation-delay: .2s; }
+.lamby-splash-sub .dots i:nth-child(3) { animation-delay: .4s; }
+@keyframes dot-fade { 0%, 100% { opacity: .15; } 50% { opacity: 1; } }
+
+/* ---- Onboarding: slide in from the right, back button ---- */
+.onb-stage { animation: onb-slide-in .42s cubic-bezier(.32,.72,.35,1); }
+@keyframes onb-slide-in { from { transform: translateX(100%); } to { transform: translateX(0); } }
+.onb-back {
+  position: absolute; z-index: 5;
+  top: calc(env(safe-area-inset-top) + 10px); left: 14px;
+  width: 40px; height: 40px; display: grid; place-items: center;
+  border: 0; border-radius: 14px; background: #fff; color: var(--ink);
+  box-shadow: var(--shadow-gummy);
+}
+.onb-body { padding-top: calc(env(safe-area-inset-top) + 64px); }
+
+@media (prefers-reduced-motion: reduce) {
+  .onb-lamby-float, .lamby-splash-stage .lamby-logo, .lamby-splash-shadow, .sparkle, .onb-stage, .lamby-splash-sub .dots i { animation: none; }
+  .sparkle { display: none; }
+}

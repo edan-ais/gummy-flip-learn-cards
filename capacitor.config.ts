@@ -11,7 +11,8 @@ const config: CapacitorConfig = {
     cleartext: false,
     allowNavigation: ['gummy-flip-learn-cards.orange-smoke-b50e.workers.dev'],
   },
-  ios: { contentInset: 'automatic' },
+  // Full-bleed web view: the page paints under the status bar and home bar and pads itself with env(safe-area-inset-*).
+  ios: { contentInset: 'never', backgroundColor: '#f2f6fa' },
 };
 
 export default config;
