@@ -51,6 +51,10 @@ const LESSON = [
   { q: "The night before your exam, it's best to...", a: ["Study until 3 AM", "Review, then get a full night's sleep"], c: 1, ok: "Sleep helps your brain lock in what you learned." },
 ];
 
+function LambyClip({ name, loop = true }: { name: string; loop?: boolean }) {
+  return <video className="ob-wave" src={`/lamby/${name}.mp4`} poster={`/lamby/${name}.jpg`} autoPlay muted loop={loop} playsInline disablePictureInPicture disableRemotePlayback preload="auto" aria-hidden />;
+}
+
 function Lamby({ text, small }: { text: string; small?: boolean }) {
   return (
     <div className={`ob-lamby${small ? " small" : ""}`} role="status" aria-live="polite">
@@ -199,15 +203,15 @@ function Onboarding() {
 
   switch (step) {
     case "hi":
-      body = <div className="ob-center"><div className="ob-bubble big">I'm Professor Lamby! Your new study buddy.</div><video className="ob-wave" src="/lamby/wave.mp4" poster="/lamby/wave.jpg" autoPlay muted playsInline preload="auto" aria-label="Professor Lamby waving" /></div>;
+      body = <div className="ob-center"><div className="ob-bubble big">I'm Professor Lamby! Your new study buddy.</div><video className="ob-wave" src="/lamby/wave.mp4" poster="/lamby/wave.jpg" autoPlay muted playsInline disablePictureInPicture disableRemotePlayback preload="auto" aria-label="Professor Lamby waving" /></div>;
       foot = <Btn label="CONTINUE" onClick={next} />;
       break;
     case "big":
-      body = <div className="ob-center"><div className="ob-bubble big">Big exams ahead? Let's hatch a plan to get you ready!</div><img className="ob-hero" src={lamby.url} alt="" aria-hidden /></div>;
+      body = <div className="ob-center"><div className="ob-bubble big">Big exams ahead? Let's hatch a plan to get you ready!</div><LambyClip name="idle" /></div>;
       foot = <Btn label="CONTINUE" onClick={next} />;
       break;
     case "clip":
-      body = <div className="ob-center"><img className="ob-hero wiggle" src={lamby.url} alt="" aria-hidden /><div className="ob-sub">Let's get to know you!</div></div>;
+      body = <div className="ob-center"><LambyClip name="idle" /><div className="ob-sub">Let's get to know you!</div></div>;
       foot = <Btn label="CONTINUE" onClick={next} disabled />;
       break;
     case "what":
@@ -240,7 +244,7 @@ function Onboarding() {
       foot = (<><Btn label="CONTINUE" onClick={next} disabled={!files.length} /><Btn ghost label="SKIP FOR NOW" onClick={next} /></>);
       break;
     case "build":
-      body = <div className="ob-center"><img className="ob-hero wiggle" src={lamby.url} alt="" aria-hidden /><div className="ob-sub big">Building your personalized study plan</div><div className="ob-sub">A little Lamby magic is happening!</div><div className="ob-spin" aria-hidden /></div>;
+      body = <div className="ob-center"><LambyClip name="think" /><div className="ob-sub big">Building your personalized study plan</div><div className="ob-sub">A little Lamby magic is happening!</div><div className="ob-spin" aria-hidden /></div>;
       break;
     case "roadmap": {
       const mid = Math.max(2, Math.round(days / 2));
