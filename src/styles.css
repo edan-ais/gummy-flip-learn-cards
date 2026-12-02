@@ -2637,3 +2637,4 @@ body { min-height: 100dvh; }
 @media (prefers-reduced-motion: reduce) { .ob-flamebig, .ob-ignite, .ob-igwrap.lit .ob-ignite { animation: none; } }
 
 .ob-wave { pointer-events: none; width: min(70vw, 320px, 40vh); aspect-ratio: 1; object-fit: contain; background: #f2f6fa; }
+.ob-wave.sm { width: min(46vw, 220px, 24vh); }

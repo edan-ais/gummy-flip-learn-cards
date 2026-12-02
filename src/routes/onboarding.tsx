@@ -51,8 +51,8 @@ const LESSON = [
   { q: "The night before your exam, it's best to...", a: ["Study until 3 AM", "Review, then get a full night's sleep"], c: 1, ok: "Sleep helps your brain lock in what you learned." },
 ];
 
-function LambyClip({ name, loop = true }: { name: string; loop?: boolean }) {
-  return <video className="ob-wave" src={`/lamby/${name}.mp4`} poster={`/lamby/${name}.jpg`} autoPlay muted loop={loop} playsInline disablePictureInPicture disableRemotePlayback preload="auto" aria-hidden />;
+function LambyClip({ name, loop = true, sm = false }: { name: string; loop?: boolean; sm?: boolean }) {
+  return <video className={`ob-wave${sm ? " sm" : ""}`} src={`/lamby/${name}.mp4`} poster={`/lamby/${name}.jpg`} autoPlay muted loop={loop} playsInline disablePictureInPicture disableRemotePlayback preload="auto" aria-hidden />;
 }
 
 function Lamby({ text, small }: { text: string; small?: boolean }) {
@@ -262,7 +262,7 @@ function Onboarding() {
       break;
     }
     case "done":
-      body = <div className="ob-center"><Lamby text="You're officially a StudyLamb!" /><div className="ob-stats"><div><b>+{10 + right * 5}</b><span>TOTAL XP</span></div><div><b>{Math.round((right / LQ.length) * 100)}%</b><span>ACCURACY</span></div></div></div>;
+      body = <div className="ob-center"><Lamby text="You're officially a StudyLamb!" /><LambyClip name="cheer" sm /><div className="ob-stats"><div><b>+{10 + right * 5}</b><span>TOTAL XP</span></div><div><b>{Math.round((right / LQ.length) * 100)}%</b><span>ACCURACY</span></div></div></div>;
       foot = <Btn label="CLAIM XP" onClick={next} />;
       break;
     case "ready":
@@ -293,7 +293,7 @@ function Onboarding() {
       foot = (<><Btn label={busy ? "CREATING..." : "CREATE PROFILE"} onClick={createProfile} disabled={busy} /><div className="ob-fine">By continuing you agree to our <Link to="/terms">Terms</Link> and <Link to="/privacy">Privacy Policy</Link>. <Link to="/auth">I already have an account</Link></div></>);
       break;
     case "mistakes":
-      body = <div className="ob-center"><Lamby text="Even the smartest lambs make mistakes!" /><ul className="ob-ach"><li><Check size={20} /> Every wrong answer shows me a weak spot</li><li><Check size={20} /> I bring those cards back sooner</li><li><Check size={20} /> Your plan gets smarter with every session</li></ul></div>;
+      body = <div className="ob-center"><Lamby text="Even the smartest lambs make mistakes!" /><LambyClip name="read" sm /><ul className="ob-ach"><li><Check size={20} /> Every wrong answer shows me a weak spot</li><li><Check size={20} /> I bring those cards back sooner</li><li><Check size={20} /> Your plan gets smarter with every session</li></ul></div>;
       foot = <Btn label="CONTINUE" onClick={next} />;
       break;
     case "remind":
@@ -305,7 +305,7 @@ function Onboarding() {
       foot = (<><Btn label="I'M IN" onClick={next} /><Btn ghost label="NOT NOW" onClick={next} /></>);
       break;
     case "welcome":
-      body = <div className="ob-center"><Lamby text="Your plan is ready. Your goals are set. Let's do this!" /><img className="ob-hero" src={lamby.url} alt="" aria-hidden /></div>;
+      body = <div className="ob-center"><Lamby text="Your plan is ready. Your goals are set. Let's do this!" /><LambyClip name="thumbsup" /></div>;
       foot = <Btn label="LET'S GO" onClick={finishAuth} />;
       break;
   }
