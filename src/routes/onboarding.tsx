@@ -281,7 +281,7 @@ function Onboarding() {
       foot = <Btn label="I'M COMMITTED" onClick={() => (signed ? setI(FLOW.indexOf("mistakes")) : next())} />;
       break;
     case "bonus":
-      body = <div className="ob-center"><Lamby text="A little something from my woolly wallet!" /><Sparkles size={88} className="ob-flame" /><div className="ob-bignum">{WELCOME_GEMS}</div><div className="ob-sub">free BrainBucks</div></div>;
+      body = <div className="ob-center"><Lamby text="A little something from my woolly wallet!" /><LambyClip name="celebrating" sm /><div className="ob-bignum">{WELCOME_GEMS}</div><div className="ob-sub">free BrainBucks</div></div>;
       foot = <Btn label="CLAIM" onClick={() => (signed ? setI(FLOW.indexOf("mistakes")) : next())} />;
       break;
     case "age":
@@ -305,7 +305,7 @@ function Onboarding() {
       foot = (<><Btn label="I'M IN" onClick={next} /><Btn ghost label="NOT NOW" onClick={next} /></>);
       break;
     case "welcome":
-      body = <div className="ob-center"><Lamby text="Your plan is ready. Your goals are set. Let's do this!" /><LambyClip name="thumbsup" /></div>;
+      body = <div className="ob-center"><Lamby text="Your plan is ready. Your goals are set. Let's do this!" /><LambyClip name="celebrating" /></div>;
       foot = <Btn label="LET'S GO" onClick={finishAuth} />;
       break;
   }
