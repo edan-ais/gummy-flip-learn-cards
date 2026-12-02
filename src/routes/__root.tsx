@@ -149,6 +149,12 @@ function RootComponent() {
             <WebTopBar />
             <Outlet />
             <footer className="px-4 pb-24 pt-2 text-center text-xs text-muted-foreground">
+              <Link to="/privacy" className="underline underline-offset-2">Privacy</Link>
+              {" · "}
+              <Link to="/terms" className="underline underline-offset-2">Terms</Link>
+              {" · "}
+              <Link to="/support" className="underline underline-offset-2">Support</Link>
+              {" · "}
               <Link to="/accessibility" className="underline underline-offset-2">
                 Accessibility
               </Link>
