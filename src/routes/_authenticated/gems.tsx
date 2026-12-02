@@ -1,5 +1,8 @@
 import { createFileRoute, Link, useRouter } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
+import { useEffect } from "react";
+import { useServerFn } from "@tanstack/react-start";
+import { topUpReviewAccount } from "@/lib/iap.functions";
 import { ChevronLeft, Banknote } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { GEM_COST } from "@/lib/gems";
@@ -29,8 +32,15 @@ const USES = [
 ];
 
 function Gems() {
-  const { balance } = useGems();
+  const { balance, refresh } = useGems();
   const router = useRouter();
+  const topUp = useServerFn(topUpReviewAccount);
+  useEffect(() => {
+    // Only the App Review demo account is ever credited; the server checks the email.
+    supabase.auth.getUser().then(({ data }) => {
+      if (data.user?.email?.toLowerCase() === "studylamb.review@waiwiser.com") topUp().then((r) => { if (r.credited) refresh(); }).catch(() => {});
+    });
+  }, []);
   const ledger = useQuery({
     queryKey: ["gem-ledger"],
     queryFn: async () =>

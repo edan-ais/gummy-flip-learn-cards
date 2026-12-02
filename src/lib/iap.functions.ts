@@ -49,3 +49,21 @@ export const deleteMyAccount = createServerFn({ method: "POST" })
     if (error) throw new Error("We couldn't delete your account just now. Try again, or contact support.");
     return { ok: true };
   });
+
+/** App Review demo account: tops its balance up to 100 BrainBucks once (welcome 25 + 75), so a reviewer can try every tool. */
+const REVIEW_EMAIL = "studylamb.review@waiwiser.com";
+export const topUpReviewAccount = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .handler(async ({ context }) => {
+    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+    const { data } = await supabaseAdmin.auth.admin.getUserById(context.userId);
+    if (data.user?.email?.toLowerCase() !== REVIEW_EMAIL) return { credited: false };
+    const { error } = await supabaseAdmin.rpc("credit_gems", {
+      _user: context.userId,
+      _amount: 75,
+      _reason: "App Review demo top-up",
+      _ref: "review-topup:v1" as unknown as string,
+    });
+    if (error && !/duplicate|gem_ledger_ref_uniq/i.test(error.message)) throw new Error("Top-up failed.");
+    return { credited: !error };
+  });
