@@ -74,6 +74,15 @@ export const APPLE_PACKS = [
   { id: "gems_50", productId: `${APPLE_BUNDLE_ID}.brainbucks_50`, gems: 50, priceUsd15: 2.99, priceUsd30: 3.99 },
   { id: "gems_150", productId: `${APPLE_BUNDLE_ID}.brainbucks_150`, gems: 150, priceUsd15: 8.99, priceUsd30: 10.99 },
   { id: "gems_400", productId: `${APPLE_BUNDLE_ID}.brainbucks_400`, gems: 400, priceUsd15: 19.99, priceUsd30: 24.99 },
+  // One-time first-launch offers (second paywall): the 50 and 150 packs plus bonus BrainBucks, same price.
+  { id: "offer_boost", productId: `${APPLE_BUNDLE_ID}.offer_boost_60`, gems: 60, priceUsd15: 2.99, priceUsd30: 3.99 },
+  { id: "offer_week", productId: `${APPLE_BUNDLE_ID}.offer_exam_week_190`, gems: 190, priceUsd15: 8.99, priceUsd30: 10.99 },
+] as const;
+
+/** The two offers on the second paywall. */
+export const FIRST_OFFERS = [
+  { id: "offer_boost", name: "Starter Boost", gems: 60, note: "50 + 10 bonus", usd: 3.99 },
+  { id: "offer_week", name: "Exam Week Pack", gems: 190, note: "150 + 40 bonus", usd: 10.99 },
 ] as const;
 
 export const PAYMENT_FEE = { pct: 0.05, fixedUsd: 0.5 };

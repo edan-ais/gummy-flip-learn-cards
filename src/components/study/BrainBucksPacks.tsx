@@ -3,7 +3,7 @@ import { Banknote, Loader2 } from "lucide-react";
 import { toast } from "sonner";
 import { useServerFn } from "@tanstack/react-start";
 import { Button } from "@/components/ui/button";
-import { GEM_PACKS } from "@/lib/gems";
+import { FIRST_OFFERS, GEM_PACKS } from "@/lib/gems";
 import { supabase } from "@/integrations/supabase/client";
 import { useGems, actionError } from "@/lib/gems-client";
 import { buyWithApple, isIosApp, loadApplePrices, type ApplePrice } from "@/lib/iap";
@@ -59,5 +59,44 @@ function ApplePacks({ only, onPurchased }: { only?: string; onPurchased?: () => 
       <strong>{prices?.[pack.id] ?? "…"}</strong>
     </Button>)}
     <p className="caption">Purchases are handled by Apple and added right away.</p>
+  </div>;
+}
+
+/** Second paywall: two one-time first-launch offers. Apple in-app purchases in the iPhone app. */
+export function OfferPacks({ onPurchased }: { onPurchased?: () => void }) {
+  const [ios, setIos] = useState(false);
+  useEffect(() => setIos(isIosApp()), []);
+  const redeem = useServerFn(redeemApplePurchase);
+  const { refresh } = useGems();
+  const [prices, setPrices] = useState<ApplePrice | null>(null);
+  const [busy, setBusy] = useState<string | null>(null);
+  useEffect(() => { if (ios) loadApplePrices().then(setPrices).catch(() => setPrices({})); }, [ios]);
+
+  const buy = async (id: string, gems: number) => {
+    if (!ios) return toast("Purchases aren't available yet. No payment was taken.");
+    setBusy(id);
+    try {
+      const { data } = await supabase.auth.getUser();
+      if (!data.user) throw new Error("Sign in to buy BrainBucks.");
+      const jws = await buyWithApple(id, data.user.id);
+      await redeem({ data: { jws } });
+      refresh();
+      toast.success(`${gems} BrainBucks added.`);
+      onPurchased?.();
+    } catch (e) {
+      const msg = e instanceof Error ? e.message : "";
+      if (!/cancel/i.test(msg)) actionError(e, "The purchase didn't go through.");
+    } finally {
+      setBusy(null);
+    }
+  };
+
+  return <div className="brainbucks-packs">
+    {FIRST_OFFERS.map((o) => <Button key={o.id} variant="outline" className="brainbucks-pack" disabled={busy !== null || (ios && !prices?.[o.id])} onClick={() => void buy(o.id, o.gems)}>
+      {busy === o.id ? <Loader2 className="animate-spin" size={22} /> : <Banknote className="gem-icon" size={22} />}
+      <span><b>{o.name}</b><br />{o.gems} BrainBucks <small>({o.note})</small></span>
+      <strong>{ios ? prices?.[o.id] ?? "…" : `$${o.usd.toFixed(2)}`}</strong>
+    </Button>)}
+    <p className="caption">{ios ? "One-time offers. Handled by Apple and added right away." : "Purchases coming soon"}</p>
   </div>;
 }
