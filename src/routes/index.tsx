@@ -30,8 +30,7 @@ function Landing() {
       <div className="welcome-hero">
         <div className="welcome-lamby onb-lamby-float"><BrandLogo /></div>
         <h1 className="page-title welcome-title">StudyLamb</h1>
-        <p className="welcome-tag">Recall it. Draw it. Hear it.</p>
-        <p className="welcome-sub">Your notes, turned into flashcards, podcasts and practice. Calm and at your pace.</p>
+        <p className="welcome-tag">Study smarter. Stress less. Ace your finals!</p>
       </div>
       <div className="welcome-actions">
         <Link to="/onboarding" className="gummy-btn w-full" data-variant="primary">Get started</Link>

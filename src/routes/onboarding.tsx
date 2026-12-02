@@ -1,7 +1,8 @@
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
-import { X, Check, Bell, Flame, Sparkles } from "lucide-react";
+import { X, Check, Bell, Flame, Sparkles, Upload } from "lucide-react";
+import { persistPendingUpload } from "@/lib/pending-upload";
 import lamby from "@/assets/professor-lamby.png.asset.json";
 import { supabase } from "@/integrations/supabase/client";
 import { studySignUp } from "@/lib/hubl.functions";
@@ -18,35 +19,30 @@ export const Route = createFileRoute("/onboarding")({
 });
 
 type Step =
-  | "hi" | "seven" | "clip" | "what" | "build" | "know" | "why" | "goal" | "cards" | "remind" | "widget" | "achieve"
-  | "start" | "gauge" | "lesson" | "done" | "habit" | "ignite" | "born" | "streakgoal" | "bonus" | "age" | "profile" | "phone" | "friends" | "addfriend" | "welcome";
+  | "hi" | "big" | "clip" | "what" | "when" | "know" | "grade" | "time" | "opps" | "format" | "upload" | "build" | "roadmap"
+  | "start" | "lesson" | "done" | "ready" | "ignite" | "born" | "commit" | "bonus" | "age" | "profile" | "mistakes"
+  | "remind" | "widget" | "welcome";
 
-const FLOW: Step[] = ["hi", "seven", "clip", "what", "build", "know", "why", "goal", "cards", "remind", "widget", "achieve", "start", "gauge", "lesson", "done", "habit", "ignite", "born", "streakgoal", "bonus", "age", "profile", "phone", "friends", "addfriend", "welcome"];
-const COUNTED: Step[] = ["what", "know", "why", "goal", "remind", "widget", "start"];
+const FLOW: Step[] = ["hi", "big", "clip", "what", "when", "know", "grade", "time", "opps", "format", "upload", "build", "roadmap", "start", "lesson", "done", "ready", "ignite", "born", "commit", "bonus", "age", "profile", "mistakes", "remind", "widget", "welcome"];
+const COUNTED: Step[] = ["what", "when", "know", "grade", "time", "format", "upload"];
 
 const WHAT = ["Psychology", "Biology", "History", "Math", "Nursing or medicine", "Language class", "Law or business", "Something else"];
+const WHEN = [
+  { t: "This week", d: 7 },
+  { t: "In about 2 weeks", d: 14 },
+  { t: "In about a month", d: 30 },
+  { t: "More than a month away", d: 60 },
+];
 const KNOW = [
-  { t: "I'm brand new to it", n: 1 },
-  { t: "I know a few basics", n: 2 },
-  { t: "I can follow most of class", n: 3 },
-  { t: "I know most of it", n: 4 },
-  { t: "I'm cramming for an exam", n: 5 },
+  { t: "Not at all", n: 1 },
+  { t: "A little", n: 2 },
+  { t: "Somewhat", n: 3 },
+  { t: "Pretty well", n: 4 },
+  { t: "Very prepared", n: 5 },
 ];
-const WHY = [
-  { t: "Pass an upcoming exam", e: "📝" },
-  { t: "Raise my grade", e: "📈" },
-  { t: "Remember more, forget less", e: "🧠" },
-  { t: "Study with less stress", e: "😌" },
-  { t: "Keep up with class", e: "🎒" },
-  { t: "Just curious", e: "✨" },
-];
-const GOALS = [
-  { m: 5, t: "Casual" },
-  { m: 10, t: "Regular" },
-  { m: 15, t: "Serious" },
-  { m: 20, t: "Intense" },
-];
-const STREAKS = [7, 14, 30, 50];
+const GRADES = ["Just pass", "A C", "A B", "An A", "Ace it"];
+const TIMES = [5, 10, 15, 30, 60];
+const FORMATS = ["Multiple choice", "Written answers", "Essays", "Problem solving", "A combination", "Not sure yet"];
 const LESSON = [
   { q: "Which works better for remembering?", a: ["Re-reading your notes", "Testing yourself with flashcards"], c: 1, ok: "Yes! Recall beats re-reading." },
   { q: "The best time to review a card is...", a: ["Right when you're about to forget it", "Never, once is enough"], c: 0, ok: "Spot on. That's spaced review." },
@@ -67,11 +63,16 @@ function Onboarding() {
   const nav = useNavigate();
   const [i, setI] = useState(0);
   const step = FLOW[i];
-  const [what, setWhat] = useState("");
+  const [what, setWhat] = useState<string[]>([]);
+  const [whenIdx, setWhenIdx] = useState<number | null>(null);
+  const [whenDate, setWhenDate] = useState("");
   const [know, setKnow] = useState(0);
-  const [why, setWhy] = useState<string[]>([]);
-  const [goal, setGoal] = useState(10);
-  const [streak, setStreak] = useState(7);
+  const [grade, setGrade] = useState("");
+  const [minutes, setMinutes] = useState(15);
+  const [format, setFormat] = useState("");
+  const [files, setFiles] = useState<File[]>([]);
+  const fileRef = useRef<HTMLInputElement>(null);
+  const [commit, setCommit] = useState(0);
   const [qi, setQi] = useState(0);
   const [pick, setPick] = useState<number | null>(null);
   const [right, setRight] = useState(0);
@@ -79,7 +80,6 @@ function Onboarding() {
   const [email, setEmail] = useState("");
   const [pw, setPw] = useState("");
   const [age, setAge] = useState("");
-  const [phone, setPhone] = useState("");
   const [busy, setBusy] = useState(false);
   const [signed, setSigned] = useState(false);
 
@@ -88,11 +88,8 @@ function Onboarding() {
   }, []);
   useEffect(() => {
     if (step !== "clip" && step !== "build") return;
-    const t = setTimeout(() => setI((n) => n + 1), step === "clip" ? 2400 : 2200);
+    const t = setTimeout(() => setI((n) => n + 1), step === "clip" ? 2400 : 2600);
     return () => clearTimeout(t);
-  }, [step]);
-  useEffect(() => {
-    if (step === "habit" || step === "ignite") return;
   }, [step]);
 
   const next = () => setI((n) => Math.min(n + 1, FLOW.length - 1));
@@ -101,23 +98,24 @@ function Onboarding() {
   const pct = counted >= 0 ? ((counted + 1) / (COUNTED.length + 1)) * 100 : 0;
   const showBar = counted >= 0 || step === "lesson";
   const lessonPct = ((qi + (pick !== null ? 1 : 0)) / LESSON.length) * 100;
-  const cards = goal * 5;
-  const startScore = know <= 1 ? 20 : know === 2 ? 40 : know === 3 ? 60 : 80;
-  const savePhone = async () => {
-    const digits = phone.replace(/[^0-9+]/g, "");
-    if (digits.replace(/\D/g, "").length < 7) return toast("Enter a phone number, or tap Skip.");
-    await supabase.auth.updateUser({ data: { phone_contact: digits } }).catch(() => null);
-    next();
+
+  const days = (() => {
+    if (whenDate) {
+      const d = Math.ceil((new Date(`${whenDate}T00:00:00`).getTime() - Date.now()) / 86400000);
+      if (Number.isFinite(d)) return Math.min(365, Math.max(1, d));
+    }
+    return whenIdx !== null ? WHEN[whenIdx].d : 14;
+  })();
+  const courseName = what.filter((w) => w !== "Something else").join(", ");
+  const score = Math.min(60, 10 + know * 6 + right * 5);
+  const goalDays = commit || days;
+
+  const toggle = (list: string[], v: string, set: (x: string[]) => void) => set(list.includes(v) ? list.filter((x) => x !== v) : [...list, v]);
+
+  const addFiles = (list: FileList | null) => {
+    if (!list) return;
+    setFiles((cur) => [...cur, ...Array.from(list)].slice(0, 12));
   };
-  const invite = async () => {
-    const text = "Study with me on StudyLamb! https://studylamb.waiwiser.com";
-    try {
-      if (navigator.share) await navigator.share({ title: "StudyLamb", text, url: "https://studylamb.waiwiser.com" });
-      else { await navigator.clipboard.writeText(text); toast("Invite link copied. Paste it to a friend."); }
-    } catch { /* cancelled */ }
-    next();
-  };
-  const finishAuth = () => nav({ to: "/start", replace: true });
 
   const createProfile = async () => {
     if (!name.trim() || !email.includes("@") || pw.length < 6) return toast("Add your name, a real email, and a password with 6+ characters.");
@@ -126,13 +124,27 @@ function Onboarding() {
     const r = await supabase.auth.signInWithPassword({ email, password: pw });
     setBusy(false);
     if (r.error) return toast.error("That email may already have an account. Try signing in.");
-    await supabase.auth.updateUser({ data: { name: name.trim(), age: age ? Number(age) : null } }).catch(() => null);
-    try { localStorage.setItem("studylamb.onboarding", JSON.stringify({ name, what, know, why, goal, streak })); } catch { /* ignore */ }
+    await supabase.auth.updateUser({ data: { name: name.trim(), age: age ? Number(age) : null, final_days: days, target_grade: grade } }).catch(() => null);
+    try { localStorage.setItem("studylamb.onboarding", JSON.stringify({ name, what, days, know, grade, minutes, format })); } catch { /* ignore */ }
     next();
+  };
+  const finishAuth = async () => {
+    try { localStorage.setItem("studylamb-onboarded", "1"); } catch { /* private browsing */ }
+    if (files.length) {
+      try {
+        await persistPendingUpload({ files, courseName: courseName || undefined });
+        const course = courseName ? `&course=${encodeURIComponent(courseName)}` : "";
+        return nav({ to: "/start", search: { next: `/exams/new?pending=1${course}` }, replace: true });
+      } catch { /* fall through to the plain handoff */ }
+    }
+    nav({ to: "/start", replace: true });
   };
 
   const Btn = ({ label, onClick, disabled, ghost }: { label: string; onClick: () => void; disabled?: boolean; ghost?: boolean }) => (
     <button type="button" className={`ob-btn${ghost ? " ghost" : ""}`} onClick={onClick} disabled={disabled}>{label}</button>
+  );
+  const Opt = ({ label, on, onClick, sub }: { label: string; on?: boolean; onClick: () => void; sub?: string }) => (
+    <button type="button" className={`ob-opt${sub ? " split" : ""}${on ? " on" : ""}`} onClick={onClick}>{sub ? <><b>{label}</b><span>{sub}</span></> : label}</button>
   );
 
   let body: React.ReactNode = null;
@@ -140,113 +152,114 @@ function Onboarding() {
 
   switch (step) {
     case "hi":
-      body = <div className="ob-center"><div className="ob-bubble big">Hi there! I'm Professor Lamby!</div><img className="ob-hero" src={lamby.url} alt="Professor Lamby" /></div>;
+      body = <div className="ob-center"><div className="ob-bubble big">I'm Professor Lamby! Your new study buddy.</div><img className="ob-hero" src={lamby.url} alt="Professor Lamby" /></div>;
       foot = <Btn label="CONTINUE" onClick={next} />;
       break;
-    case "seven":
-      body = <div className="ob-center"><div className="ob-bubble big">Just 7 quick questions, then your first lesson!</div><img className="ob-hero" src={lamby.url} alt="" aria-hidden /></div>;
+    case "big":
+      body = <div className="ob-center"><div className="ob-bubble big">Big exams ahead? Let's hatch a plan to get you ready!</div><img className="ob-hero" src={lamby.url} alt="" aria-hidden /></div>;
       foot = <Btn label="CONTINUE" onClick={next} />;
       break;
     case "clip":
-      body = <div className="ob-center"><img className="ob-hero wiggle" src={lamby.url} alt="" aria-hidden /><div className="ob-sub">Lamby is getting a clipboard...</div></div>;
+      body = <div className="ob-center"><img className="ob-hero wiggle" src={lamby.url} alt="" aria-hidden /><div className="ob-sub">Let's get to know you!</div></div>;
       foot = <Btn label="CONTINUE" onClick={next} disabled />;
       break;
     case "what":
-      body = (<><Lamby text="What are you studying?" /><div className="ob-list">{WHAT.map((w) => <button type="button" key={w} className={`ob-opt${what === w ? " on" : ""}`} onClick={() => { setWhat(w); setTimeout(next, 220); }}>{w}</button>)}</div></>);
+      body = (<><Lamby text="What are you studying? Pick all that apply." /><div className="ob-list">{WHAT.map((w) => <Opt key={w} label={w} on={what.includes(w)} onClick={() => toggle(what, w, setWhat)} />)}</div></>);
+      foot = <Btn label="CONTINUE" onClick={next} disabled={!what.length} />;
       break;
-    case "build":
-      body = <div className="ob-center"><img className="ob-hero wiggle" src={lamby.url} alt="" aria-hidden /><div className="ob-sub">Building your {what || "study"} plan...</div><div className="ob-spin" aria-hidden /></div>;
+    case "when":
+      body = (<><Lamby text="When is your final?" /><div className="ob-list">{WHEN.map((w, n) => <Opt key={w.t} label={w.t} on={whenIdx === n && !whenDate} onClick={() => { setWhenIdx(n); setWhenDate(""); }} />)}</div><div className="ob-form"><input aria-label="Exact date of your final" type="date" min={new Date().toISOString().slice(0, 10)} value={whenDate} onChange={(e) => setWhenDate(e.target.value)} /></div><div className="ob-fine">Or pick the exact date.</div></>);
+      foot = <Btn label="CONTINUE" onClick={next} disabled={whenIdx === null && !whenDate} />;
       break;
     case "know":
-      body = (<><Lamby text={`How much ${what && what !== "Something else" ? what : "of it"} do you know?`} /><div className="ob-list">{KNOW.map((k) => <button type="button" key={k.t} className={`ob-opt bars${know === k.n ? " on" : ""}`} onClick={() => { setKnow(k.n); setTimeout(next, 220); }}><span className="ob-sig" aria-hidden>{[1, 2, 3, 4, 5].map((b) => <i key={b} className={b <= k.n ? "f" : ""} style={{ height: 6 + b * 3 }} />)}</span>{k.t}</button>)}</div></>);
+      body = (<><Lamby text="How prepared do you feel?" /><div className="ob-list">{KNOW.map((k) => <button type="button" key={k.t} className={`ob-opt bars${know === k.n ? " on" : ""}`} onClick={() => { setKnow(k.n); setTimeout(next, 220); }}><span className="ob-sig" aria-hidden>{[1, 2, 3, 4, 5].map((b) => <i key={b} className={b <= k.n ? "f" : ""} style={{ height: 6 + b * 3 }} />)}</span>{k.t}</button>)}</div></>);
       break;
-    case "why":
-      body = (<><Lamby text={why.length ? "Yay! I can help with that." : "Why are you studying?"} /><div className="ob-list">{WHY.map((w) => { const on = why.includes(w.t); return <button type="button" key={w.t} className={`ob-opt${on ? " on" : ""}`} onClick={() => setWhy(on ? why.filter((x) => x !== w.t) : [...why, w.t])}><span className="ob-emo" aria-hidden>{w.e}</span>{w.t}</button>; })}</div></>);
-      foot = <Btn label="CONTINUE" onClick={next} disabled={!why.length} />;
+    case "grade":
+      body = (<><Lamby text="What grade are you aiming for?" /><div className="ob-list">{GRADES.map((g) => <Opt key={g} label={g} on={grade === g} onClick={() => { setGrade(g); setTimeout(next, 220); }} />)}</div></>);
       break;
-    case "goal":
-      body = (<><Lamby text="What's your daily study goal?" /><div className="ob-list">{GOALS.map((g) => <button type="button" key={g.m} className={`ob-opt split${goal === g.m ? " on" : ""}`} onClick={() => setGoal(g.m)}><b>{g.t}</b><span>{g.m} min / day</span></button>)}</div></>);
-      foot = <Btn label="I'M COMMITTED" onClick={next} />;
-      break;
-    case "cards":
-      body = <div className="ob-center"><Lamby text={`That's ${cards} cards in your first week!`} /><div className="ob-bignum">{cards}</div><div className="ob-sub">cards, one calm session a day</div></div>;
+    case "time":
+      body = (<><Lamby text="How much time can we study together each day?" /><div className="ob-list">{TIMES.map((m) => <Opt key={m} label={`${m} minutes`} on={minutes === m} onClick={() => setMinutes(m)} />)}</div></>);
       foot = <Btn label="CONTINUE" onClick={next} />;
       break;
-    case "remind":
-      body = <div className="ob-center"><Lamby text="I'll remind you to study." /><div className="ob-notif"><Bell size={22} /><div><b>StudyLamb</b><br />Time for today's {goal} minutes!</div></div></div>;
-      foot = (<><Btn label="REMIND ME TO STUDY" onClick={async () => { try { if ("Notification" in window && Notification.permission === "default") await Notification.requestPermission(); } catch { /* ignore */ } next(); }} /><Btn ghost label="NOT NOW" onClick={next} /></>);
-      break;
-    case "widget":
-      body = <div className="ob-center"><Lamby text="I'll cheer you on from your home screen!" /><div className="ob-phone" aria-hidden><div className="ob-wgt"><img src={lamby.url} alt="" /><div><b>3 cards due</b><br />7 day streak</div></div></div></div>;
-      foot = (<><Btn label="I'M IN" onClick={next} /><Btn ghost label="NOT NOW" onClick={next} /></>);
-      break;
-    case "achieve":
-      body = <div className="ob-center"><Lamby text="Here's what you can do in 3 months!" /><ul className="ob-ach"><li><Check size={20} /> Remember what you study</li><li><Check size={20} /> Walk into exams calm</li><li><Check size={20} /> Make studying a habit</li></ul></div>;
+    case "opps":
+      body = <div className="ob-center"><Lamby text={`That's ${days} ${days === 1 ? "opportunity" : "opportunities"} to get better before your final!`} /><div className="ob-bignum">{days}</div><div className="ob-sub">chances to practice, {minutes} minutes at a time</div></div>;
       foot = <Btn label="CONTINUE" onClick={next} />;
       break;
+    case "format":
+      body = (<><Lamby text="What does your final look like?" /><div className="ob-list">{FORMATS.map((f) => <Opt key={f} label={f} on={format === f} onClick={() => { setFormat(f); setTimeout(next, 220); }} />)}</div></>);
+      break;
+    case "upload":
+      body = (<><Lamby text="Show me what you're studying!" /><div className="ob-drop" role="button" tabIndex={0} aria-label="Choose files to upload" onClick={() => fileRef.current?.click()} onKeyDown={(e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); fileRef.current?.click(); } }}><Upload size={28} aria-hidden /><b>Upload notes, photos, PDFs, slides or study guides</b></div><input ref={fileRef} type="file" hidden multiple accept=".pdf,image/*,.docx,.txt,.md,text/plain,.pptx" onChange={(e) => { addFiles(e.target.files); e.target.value = ""; }} />{files.length > 0 && <div className="ob-fine"><b>{files.length} {files.length === 1 ? "file" : "files"} added</b>: {files.slice(0, 2).map((f) => f.name).join(", ")}{files.length > 2 ? ` and ${files.length - 2} more` : ""}</div>}</>);
+      foot = (<><Btn label="CONTINUE" onClick={next} disabled={!files.length} /><Btn ghost label="SKIP FOR NOW" onClick={next} /></>);
+      break;
+    case "build":
+      body = <div className="ob-center"><img className="ob-hero wiggle" src={lamby.url} alt="" aria-hidden /><div className="ob-sub big">Building your personalized study plan</div><div className="ob-sub">A little Lamby magic is happening!</div><div className="ob-spin" aria-hidden /></div>;
+      break;
+    case "roadmap": {
+      const mid = Math.max(2, Math.round(days / 2));
+      body = (<><Lamby text="Your personalized roadmap to finals day" /><ol className="ob-road"><li><b>Today</b><span>First study session and a baseline score</span></li><li><b>Day 2 to {Math.max(2, mid)}</b><span>{minutes} minutes a day on your weak spots</span></li><li><b>Day {mid + 1} to {Math.max(mid + 1, days - 1)}</b><span>Practice questions{format ? ` in your ${format.toLowerCase()} style` : ""}</span></li><li><b>Finals day{days > 1 ? `, day ${days}` : ""}</b><span>You're ready{grade ? `. Goal: ${grade.toLowerCase()}` : ""}</span></li></ol></>);
+      foot = <Btn label="CONTINUE" onClick={next} />;
+      break;
+    }
     case "start":
-      body = (<><Lamby text="Where would you like to start?" /><div className="ob-list"><button type="button" className="ob-opt tall" onClick={next}><b>Start from scratch</b><span>Learn the basics with me</span></button><button type="button" className="ob-opt tall" onClick={next}><b>Find my level</b><span>Recommended</span></button></div></>);
-      break;
-    case "gauge":
-      body = <div className="ob-center"><Lamby text={`Since you know ${know >= 3 ? "a lot" : "a little"}, let's start at Score ${startScore}.`} /><div className="ob-gauge" style={{ ["--p" as string]: `${startScore}%` }}><div><b>{startScore}</b><span>START SCORE</span></div></div></div>;
-      foot = <Btn label="START LESSON 1" onClick={() => { setQi(0); setPick(null); setRight(0); next(); }} />;
+      body = (<><Lamby text="Let's see what you already know!" /><div className="ob-list"><button type="button" className="ob-opt tall" onClick={next}><b>Start from scratch</b><span>Learn the basics with me</span></button><button type="button" className="ob-opt tall" onClick={next}><b>Test my knowledge</b><span>Recommended</span></button></div></>);
       break;
     case "lesson": {
       const L = LESSON[qi];
-      body = (<><Lamby small text={pick === null ? "Tap your answer." : pick === L.c ? L.ok : "Not quite. Now you know!"} /><div className="ob-q">{L.q}</div><div className="ob-list">{L.a.map((a, n) => <button type="button" key={a} disabled={pick !== null} className={`ob-opt${pick === n ? (n === L.c ? " right" : " wrong") : pick !== null && n === L.c ? " right" : ""}`} onClick={() => { setPick(n); if (n === L.c) setRight((r) => r + 1); }}>{a}</button>)}</div></>);
+      body = (<><Lamby small text={pick === null ? "First study session. Tap your answer." : pick === L.c ? L.ok : "Not quite. Now you know!"} /><div className="ob-q">{L.q}</div><div className="ob-list">{L.a.map((a, n) => <button type="button" key={a} disabled={pick !== null} className={`ob-opt${pick === n ? (n === L.c ? " right" : " wrong") : pick !== null && n === L.c ? " right" : ""}`} onClick={() => { setPick(n); if (n === L.c) setRight((r) => r + 1); }}>{a}</button>)}</div></>);
       foot = <Btn label={qi === LESSON.length - 1 ? "FINISH" : "CONTINUE"} disabled={pick === null} onClick={() => { if (qi === LESSON.length - 1) next(); else { setQi(qi + 1); setPick(null); } }} />;
       break;
     }
     case "done":
-      body = <div className="ob-center"><Lamby text="You're a StudyLamb!" /><div className="ob-stats"><div><b>+{10 + right * 5}</b><span>TOTAL XP</span></div><div><b>{Math.round((right / LESSON.length) * 100)}%</b><span>ACCURACY</span></div></div></div>;
+      body = <div className="ob-center"><Lamby text="You're officially a StudyLamb!" /><div className="ob-stats"><div><b>+{10 + right * 5}</b><span>TOTAL XP</span></div><div><b>{Math.round((right / LESSON.length) * 100)}%</b><span>ACCURACY</span></div></div></div>;
       foot = <Btn label="CLAIM XP" onClick={next} />;
       break;
-    case "habit":
-      body = <div className="ob-center"><Lamby text="Nice job! Now let's build a habit of studying every day." /><Flame size={96} className="ob-flame" /></div>;
+    case "ready":
+      body = <div className="ob-center"><Lamby text="Your initial exam readiness score. Look how much room we have to grow!" /><div className="ob-gauge" style={{ ["--p" as string]: `${score}%` }}><div><b>{score}</b><span>READINESS</span></div></div></div>;
       foot = <Btn label="CONTINUE" onClick={next} />;
       break;
     case "ignite":
-      body = <div className="ob-center"><Lamby text="Tap to ignite your streak!" /><button type="button" className="ob-ignite" onClick={next} aria-label="Ignite streak"><Flame size={90} /></button></div>;
+      body = <div className="ob-center"><Lamby text="Let's get fired up!" /><button type="button" className="ob-ignite" onClick={next} aria-label="Ignite streak"><Flame size={90} /></button><div className="ob-sub">Tap the flame to ignite your streak</div></div>;
       break;
     case "born":
-      body = <div className="ob-center"><div className="ob-bignum fire">1</div><div className="ob-sub big">day streak. A streak is born!</div><div className="ob-week" aria-hidden>{["M", "T", "W", "T", "F", "S", "S"].map((d, n) => <span key={n} className={n === 0 ? "on" : ""}>{d}</span>)}</div></div>;
+      body = <div className="ob-center"><div className="ob-bignum fire">1</div><div className="ob-sub big">day streak</div><div className="ob-sub">Every great achievement starts with day one!</div><div className="ob-week" aria-hidden>{["M", "T", "W", "T", "F", "S", "S"].map((d, n) => <span key={n} className={n === 0 ? "on" : ""}>{d}</span>)}</div></div>;
       foot = <Btn label="CONTINUE" onClick={next} />;
       break;
-    case "streakgoal":
-      body = (<><Lamby text="Let's set a streak goal!" /><div className="ob-list">{STREAKS.map((d) => <button type="button" key={d} className={`ob-opt split${streak === d ? " on" : ""}`} onClick={() => setStreak(d)}><b>{d} days</b><span>{d === 7 ? "Good start" : d === 14 ? "Solid" : d === 30 ? "Strong" : "Legend"}</span></button>)}</div></>);
-      foot = <Btn label="COMMIT" onClick={next} />;
+    case "commit":
+      body = (<><Lamby text="Commit to studying until finals day!" /><div className="ob-list"><Opt label="Until my final" sub={`${days} ${days === 1 ? "day" : "days"}`} on={commit === 0 || commit === days} onClick={() => setCommit(0)} /><Opt label="Two weeks first" sub="14 days" on={commit === 14 && days !== 14} onClick={() => setCommit(14)} /><Opt label="One week first" sub="7 days" on={commit === 7 && days !== 7} onClick={() => setCommit(7)} /></div></>);
+      foot = <Btn label="I'M COMMITTED" onClick={() => (signed ? setI(FLOW.indexOf("mistakes")) : next())} />;
       break;
     case "bonus":
-      body = <div className="ob-center"><Lamby text={`Here are ${WELCOME_GEMS} BrainBucks to start you off!`} /><Sparkles size={88} className="ob-flame" /><div className="ob-bignum">{WELCOME_GEMS}</div></div>;
-      foot = <Btn label="CLAIM" onClick={() => (signed ? setI(FLOW.indexOf("friends")) : next())} />;
+      body = <div className="ob-center"><Lamby text="A little something from my woolly wallet!" /><Sparkles size={88} className="ob-flame" /><div className="ob-bignum">{WELCOME_GEMS}</div><div className="ob-sub">free BrainBucks</div></div>;
+      foot = <Btn label="CLAIM" onClick={() => (signed ? setI(FLOW.indexOf("mistakes")) : next())} />;
       break;
     case "age":
       body = (<><Lamby text="How old are you?" /><div className="ob-form"><input aria-label="Age" placeholder="Age" inputMode="numeric" value={age} onChange={(e) => setAge(e.target.value.replace(/\D/g, "").slice(0, 3))} /></div><div className="ob-fine">Only used to tailor tips. It is never shown to anyone.</div></>);
       foot = <Btn label="CONTINUE" onClick={next} disabled={!age || Number(age) < 5} />;
       break;
-    case "phone":
-      body = (<><Lamby text="Want study reminders and help finding friends by phone number?" /><div className="ob-form"><input aria-label="Phone number" placeholder="Phone number" type="tel" autoComplete="tel" value={phone} onChange={(e) => setPhone(e.target.value)} /></div><div className="ob-fine">Optional. We only use it to help friends find you. We never text marketing.</div></>);
-      foot = (<><Btn label="CONTINUE" onClick={savePhone} /><Btn ghost label="SKIP" onClick={next} /></>);
-      break;
-    case "friends":
-      body = <div className="ob-center"><Lamby text="Studying is better with friends. Let's find some!" /><div className="ob-bignum">👯</div><div className="ob-sub">Send a friend an invite link</div></div>;
-      foot = (<><Btn label="FIND FRIENDS" onClick={next} /><Btn ghost label="NOT NOW" onClick={next} /></>);
-      break;
-    case "addfriend":
-      body = <div className="ob-center"><Lamby text="Share StudyLamb with your first friend." /><div className="ob-notif"><div><b>studylamb.waiwiser.com</b><br />Tap below to text, message or copy it.</div></div></div>;
-      foot = (<><Btn label="SHARE LINK" onClick={invite} /><Btn ghost label="SKIP" onClick={next} /></>);
-      break;
     case "profile":
-      body = (<><Lamby text="Don't lose your progress! Let's create a profile." /><div className="ob-form"><input aria-label="Name" placeholder="First name" autoComplete="given-name" value={name} onChange={(e) => setName(e.target.value)} /><input aria-label="Email" placeholder="Email" type="email" autoComplete="email" value={email} onChange={(e) => setEmail(e.target.value)} /><input aria-label="Password" placeholder="Create a password" type="password" autoComplete="new-password" value={pw} onChange={(e) => setPw(e.target.value)} /></div></>);
+      body = (<><Lamby text="Let's make it official!" /><div className="ob-form"><input aria-label="Name" placeholder="First name" autoComplete="given-name" value={name} onChange={(e) => setName(e.target.value)} /><input aria-label="Email" placeholder="Email" type="email" autoComplete="email" value={email} onChange={(e) => setEmail(e.target.value)} /><input aria-label="Password" placeholder="Create a password" type="password" autoComplete="new-password" value={pw} onChange={(e) => setPw(e.target.value)} /></div></>);
       foot = (<><Btn label={busy ? "CREATING..." : "CREATE PROFILE"} onClick={createProfile} disabled={busy} /><div className="ob-fine">By continuing you agree to our <Link to="/terms">Terms</Link> and <Link to="/privacy">Privacy Policy</Link>. <Link to="/auth">I already have an account</Link></div></>);
       break;
+    case "mistakes":
+      body = <div className="ob-center"><Lamby text="Even the smartest lambs make mistakes!" /><ul className="ob-ach"><li><Check size={20} /> Every wrong answer shows me a weak spot</li><li><Check size={20} /> I bring those cards back sooner</li><li><Check size={20} /> Your plan gets smarter with every session</li></ul></div>;
+      foot = <Btn label="CONTINUE" onClick={next} />;
+      break;
+    case "remind":
+      body = <div className="ob-center"><Lamby text="I'll give you a little nudge when it's time to study!" /><div className="ob-notif"><Bell size={22} /><div><b>StudyLamb</b><br />Time for today's {minutes} minutes!</div></div></div>;
+      foot = (<><Btn label="REMIND ME TO STUDY" onClick={async () => { try { if ("Notification" in window && Notification.permission === "default") await Notification.requestPermission(); } catch { /* ignore */ } next(); }} /><Btn ghost label="NOT NOW" onClick={next} /></>);
+      break;
+    case "widget":
+      body = <div className="ob-center"><Lamby text="Keep your finals countdown right on your home screen!" /><div className="ob-phone" aria-hidden><div className="ob-wgt"><img src={lamby.url} alt="" /><div><b>{days} {days === 1 ? "day" : "days"} to finals</b><br />{goalDays} day streak goal</div></div></div></div>;
+      foot = (<><Btn label="I'M IN" onClick={next} /><Btn ghost label="NOT NOW" onClick={next} /></>);
+      break;
     case "welcome":
-      body = <div className="ob-center"><Lamby text={`Welcome${name ? `, ${name}` : ""}! Your profile is ready.`} /><img className="ob-hero" src={lamby.url} alt="" aria-hidden /></div>;
-      foot = <Btn label="CONTINUE" onClick={finishAuth} />;
+      body = <div className="ob-center"><Lamby text="Your plan is ready. Your goals are set. Let's do this!" /><img className="ob-hero" src={lamby.url} alt="" aria-hidden /></div>;
+      foot = <Btn label="LET'S GO" onClick={finishAuth} />;
       break;
   }
 
-  const showBack = i > 2 && step !== "welcome" && step !== "phone" && step !== "friends" && step !== "addfriend" && step !== "build" && step !== "profile";
+  const showBack = i > 2 && !["welcome", "build", "profile", "mistakes", "ignite", "born", "bonus"].includes(step);
 
   return (
     <div className="ob-root" data-step={step}>
