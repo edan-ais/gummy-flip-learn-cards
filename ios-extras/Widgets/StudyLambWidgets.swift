@@ -1,7 +1,7 @@
 import WidgetKit
 import SwiftUI
 
-private let group = "group.com.waiwiser.studylamb"
+private let group = "group.com.waiwiser.studylamb" // shared storage is skipped until the App Group can be provisioned
 
 struct Snap: TimelineEntry {
     let date: Date
