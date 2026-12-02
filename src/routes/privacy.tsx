@@ -31,7 +31,7 @@ function PrivacyPage() {
       </LegalSection>
 
       <LegalSection heading="AI processing of your notes">
-        <p>To build study sets, read-aloud audio and podcast episodes, StudyLamb sends the text of your notes (and, for photos and scans, the image) to AI and speech service providers that process them on our behalf. They process the content only to return results to StudyLamb. We ask them not to use it to train their own models. Please do not upload material you are not allowed to share.</p>
+        <p>To build study sets, read-aloud audio and podcast episodes, StudyLamb sends the text of your notes (and, for photos and scans, the image) to AI and speech service providers that process them on our behalf. They process the content only to return results to StudyLamb. Please do not upload material you are not allowed to share.</p>
       </LegalSection>
 
       <LegalSection heading="Who we share data with">
