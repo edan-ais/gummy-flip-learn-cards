@@ -199,7 +199,7 @@ function Onboarding() {
 
   switch (step) {
     case "hi":
-      body = <div className="ob-center"><div className="ob-bubble big">I'm Professor Lamby! Your new study buddy.</div><img className="ob-hero" src={lamby.url} alt="Professor Lamby" /></div>;
+      body = <div className="ob-center"><div className="ob-bubble big">I'm Professor Lamby! Your new study buddy.</div><video className="ob-wave" src="/lamby/wave.mp4" poster="/lamby/wave.jpg" autoPlay muted playsInline preload="auto" aria-label="Professor Lamby waving" /></div>;
       foot = <Btn label="CONTINUE" onClick={next} />;
       break;
     case "big":

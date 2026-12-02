@@ -2635,3 +2635,5 @@ body { min-height: 100dvh; }
 .ob-week span.on { animation: ob-bounce .6s ease-out both; }
 @keyframes ob-bounce { 0% { transform: scale(.4); } 60% { transform: scale(1.35); } 100% { transform: scale(1); } }
 @media (prefers-reduced-motion: reduce) { .ob-flamebig, .ob-ignite, .ob-igwrap.lit .ob-ignite { animation: none; } }
+
+.ob-wave { width: min(70vw, 320px, 40vh); aspect-ratio: 1; object-fit: contain; background: transparent; -webkit-mask-image: radial-gradient(ellipse 50% 50% at 50% 50%, #000 82%, transparent 100%); mask-image: radial-gradient(ellipse 50% 50% at 50% 50%, #000 82%, transparent 100%); }
