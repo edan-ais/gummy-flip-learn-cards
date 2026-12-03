@@ -2643,3 +2643,8 @@ body { min-height: 100dvh; }
 
 .ob-cite { font-size: 12.5px; font-weight: 700; color: #2e4560; margin: -4px 0 6px; text-align: center; }
 .ob-cite a { color: #3c6aa3; text-decoration: underline; padding: 6px 4px; display: inline-block; }
+
+.ob-pay { justify-content: flex-start; gap: 14px; }
+.ob-pay .brainbucks-packs { width: 100%; }
+.ob-pay .brainbucks-pack { height: auto; min-height: 54px; background: #fff; }
+.ob-pay .caption { font-size: 12px; color: #2e4560; text-align: center; }

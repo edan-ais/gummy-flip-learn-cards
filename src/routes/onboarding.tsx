@@ -8,7 +8,8 @@ import lamby from "@/assets/professor-lamby.png.asset.json";
 import { supabase } from "@/integrations/supabase/client";
 import { studySignUp } from "@/lib/hubl.functions";
 import { quickSession } from "@/lib/quick-session.functions";
-import { WELCOME_GEMS } from "@/lib/gems";
+import { WELCOME_GEMS, GEM_COST } from "@/lib/gems";
+import { BrainBucksPacks, OfferPacks } from "@/components/study/BrainBucksPacks";
 
 export const Route = createFileRoute("/onboarding")({
   head: () => ({
@@ -24,9 +25,9 @@ export const Route = createFileRoute("/onboarding")({
 type Step =
   | "hi" | "big" | "clip" | "what" | "when" | "know" | "grade" | "time" | "opps" | "format" | "upload" | "build" | "roadmap"
   | "start" | "lesson" | "done" | "ready" | "ignite" | "born" | "commit" | "bonus" | "age" | "profile" | "mistakes"
-  | "remind" | "widget" | "welcome";
+  | "remind" | "widget" | "welcome" | "pay1" | "pay2";
 
-const FLOW: Step[] = ["hi", "big", "clip", "what", "when", "know", "grade", "time", "opps", "format", "upload", "build", "roadmap", "start", "lesson", "done", "ready", "ignite", "born", "commit", "bonus", "age", "profile", "mistakes", "remind", "widget", "welcome"];
+const FLOW: Step[] = ["hi", "big", "clip", "what", "when", "know", "grade", "time", "opps", "format", "upload", "build", "roadmap", "start", "age", "profile", "pay1", "lesson", "done", "ready", "ignite", "born", "commit", "bonus", "mistakes", "remind", "widget", "pay2", "welcome"];
 const COUNTED: Step[] = ["what", "when", "know", "grade", "time", "format", "upload"];
 
 const WHAT = ["Psychology", "Biology", "History", "Math", "Nursing or medicine", "Language class", "Law or business", "Something else"];
@@ -181,11 +182,20 @@ function Onboarding() {
 
   // Navigation is tied to the screen it was triggered from, so double taps, mashing and late timers can never skip a screen.
   const at = i;
-  const next = () => setI((n) => (n === at ? Math.min(n + 1, FLOW.length - 1) : n));
+  const paid = useRef(false);
+  const target = (from: number) => {
+    let t = from + 1;
+    if (FLOW[t] === "age" && signed) t = FLOW.indexOf("pay1");
+    // The second deal is skipped once the first was bought, and only ever shown one time.
+    if (FLOW[t] === "pay2") { let seen = false; try { seen = localStorage.getItem("studylamb.offer2") === "1"; } catch { /* ignore */ } if (paid.current || seen) t += 1; }
+    return Math.min(t, FLOW.length - 1);
+  };
+  const next = () => setI((n) => (n === at ? target(n) : n));
   const back = () => setI((n) => (n === at ? Math.max(n - 1, 0) : n));
   const timers = useRef<ReturnType<typeof setTimeout>[]>([]);
   const later = (fn: () => void, ms: number) => { timers.current.push(setTimeout(fn, ms)); };
   useEffect(() => () => { timers.current.forEach(clearTimeout); timers.current = []; }, [step]);
+  useEffect(() => { if (step === "pay2") { try { localStorage.setItem("studylamb.offer2", "1"); } catch { /* ignore */ } } }, [step]);
   const locked = useRef(false);
   useEffect(() => { locked.current = false; }, [step, qi]);
   const counted = COUNTED.indexOf(step);
@@ -341,11 +351,11 @@ function Onboarding() {
       break;
     case "commit":
       body = (<><Lamby text="Commit to studying until finals day!" /><div className="ob-list"><Opt label="Until my final" sub={`${days} ${days === 1 ? "day" : "days"}`} on={commit === 0 || commit === days} onClick={() => setCommit(0)} /><Opt label="Two weeks first" sub="14 days" on={commit === 14 && days !== 14} onClick={() => setCommit(14)} /><Opt label="One week first" sub="7 days" on={commit === 7 && days !== 7} onClick={() => setCommit(7)} /></div></>);
-      foot = <Btn label="I'M COMMITTED" onClick={() => (signed ? setI(FLOW.indexOf("mistakes")) : next())} />;
+      foot = <Btn label="I'M COMMITTED" onClick={() => next()} />;
       break;
     case "bonus":
       body = <div className="ob-center"><Lamby text="A little something from my woolly wallet!" /><LambyClip name="celebrating" sm /><div className="ob-bignum">{WELCOME_GEMS}</div><div className="ob-sub">free BrainBucks</div></div>;
-      foot = <Btn label="CLAIM" onClick={() => (signed ? setI(FLOW.indexOf("mistakes")) : next())} />;
+      foot = <Btn label="CLAIM" onClick={() => next()} />;
       break;
     case "age":
       body = (<><Lamby text="How old are you?" /><div className="ob-form"><input aria-label="Age" placeholder="Age" inputMode="numeric" value={age} onChange={(e) => setAge(e.target.value.replace(/\D/g, "").slice(0, 3))} /></div><div className="ob-fine">Only used to tailor tips. It is never shown to anyone.</div></>);
@@ -354,6 +364,14 @@ function Onboarding() {
     case "profile":
       body = (<><Lamby text="Let's make it official!" /><div className="ob-form"><input aria-label="Name" placeholder="First name" autoComplete="given-name" value={name} onChange={(e) => setName(e.target.value)} /><input aria-label="Email" placeholder="Email" type="email" inputMode="email" autoCapitalize="none" autoCorrect="off" spellCheck={false} autoComplete="email" value={email} onChange={(e) => setEmail(e.target.value)} /><input aria-label="Password" placeholder="Create a password" type="password" autoComplete="new-password" value={pw} onChange={(e) => setPw(e.target.value)} /></div></>);
       foot = (<><Btn label={busy ? "CREATING..." : "CREATE PROFILE"} onClick={createProfile} disabled={busy} /><div className="ob-fine">By continuing you agree to our <Link to="/terms">Terms</Link> and <Link to="/privacy">Privacy Policy</Link>. <Link to="/auth">I already have an account</Link></div></>);
+      break;
+    case "pay1":
+      body = <div className="ob-center ob-pay"><Lamby text="Power up Lamby!" /><div className="ob-sub">You start with {WELCOME_GEMS} free BrainBucks. Get more any time for new study sets, podcasts and read-aloud.</div><BrainBucksPacks onPurchased={() => { paid.current = true; next(); }} /></div>;
+      foot = <Btn ghost label="MAYBE LATER" onClick={next} />;
+      break;
+    case "pay2":
+      body = <div className="ob-center ob-pay"><Lamby text="Two first-timer offers!" /><div className="ob-sub">Bonus BrainBucks, once, at the same price. Never shown again.</div><OfferPacks onPurchased={() => { paid.current = true; next(); }} /></div>;
+      foot = <Btn ghost label="NO THANKS" onClick={next} />;
       break;
     case "mistakes":
       body = <div className="ob-center"><Lamby text="Even the smartest lambs make mistakes!" /><LambyClip name="read" sm /><ul className="ob-ach"><li><Check size={20} /> Every wrong answer shows me a weak spot</li><li><Check size={20} /> I bring those cards back sooner</li><li><Check size={20} /> Your plan gets smarter with every session</li></ul></div>;
@@ -373,7 +391,7 @@ function Onboarding() {
       break;
   }
 
-  const showBack = i > 2 && !["welcome", "build", "profile", "mistakes", "ignite", "born", "bonus"].includes(step);
+  const showBack = i > 2 && !["welcome", "build", "profile", "mistakes", "ignite", "born", "bonus", "pay1", "pay2", "lesson"].includes(step);
 
   return (
     <div className="ob-root" data-step={step}>
