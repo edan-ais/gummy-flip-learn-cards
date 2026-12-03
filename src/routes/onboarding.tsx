@@ -320,7 +320,7 @@ function Onboarding() {
       body = (<><Lamby text="How prepared do you feel?" /><div className="ob-list">{KNOW.map((k) => <button type="button" key={k.t} className={`ob-opt bars${know === k.n ? " on" : ""}`} onClick={() => { setKnow(k.n); later(next, 700); }}><span className="ob-sig" aria-hidden>{[1, 2, 3, 4, 5].map((b) => <i key={b} className={b <= k.n ? "f" : ""} style={{ height: 6 + b * 3 }} />)}</span>{k.t}</button>)}</div></>);
       break;
     case "grade":
-      body = (<><Lamby text="What grade are you aiming for?" /><div className="ob-list">{GRADES.map((g) => <Opt key={g} label={g} on={grade.includes(g)} onClick={() => toggle(grade, g, setGrade)} />)}</div><div className="ob-fine">Pick all that apply</div></>);
+      body = (<><Lamby text="What grade are you aiming for?" /><div className="ob-list">{GRADES.map((g) => <Opt key={g} label={g} on={grade.includes(g)} onClick={() => setGrade([g])} />)}</div></>);
       foot = <Btn label="CONTINUE" onClick={next} disabled={!grade.length} />;
       break;
     case "time":
