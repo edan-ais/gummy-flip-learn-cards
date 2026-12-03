@@ -54,10 +54,19 @@ const LESSON = [
   { q: "The night before your exam, it's best to...", a: ["Study until 3 AM", "Review, then get a full night's sleep"], c: 1, ok: "Sleep helps your brain lock in what you learned.", s: { t: "Stickgold, 2005", u: "https://www.nature.com/articles/nature04286" } },
 ];
 
-function LambyClip({ name, loop = true, sm = false }: { name: string; loop?: boolean; sm?: boolean }) {
+function LambyClip({ name, loop = true, sm = false, still = false }: { name: string; loop?: boolean; sm?: boolean; still?: boolean }) {
   const ref = useRef<HTMLVideoElement>(null);
   useEffect(() => {
     const v = ref.current;
+    if (still) {
+      // No idle motion: match the page color to the still picture and stop.
+      const cv = document.createElement("canvas"); cv.width = 24; cv.height = 24;
+      const cx = cv.getContext("2d", { willReadFrequently: true });
+      const im = new Image();
+      im.onload = () => { try { if (!cx) return; cx.drawImage(im, 0, 0, 24, 24); const d = cx.getImageData(0, 0, 24, 24).data; let r = 0, g = 0, b = 0, n = 0; for (let y = 0; y < 24; y++) for (let x = 0; x < 24; x++) { if (!((x < 3 || x > 20) && (y < 3 || y > 20))) continue; const k = (y * 24 + x) * 4; r += d[k]; g += d[k + 1]; b += d[k + 2]; n++; } document.querySelector<HTMLElement>(".ob-root")?.style.setProperty("--ob-bg", `rgb(${Math.round(r / n)},${Math.round(g / n)},${Math.round(b / n)})`); } catch { /* ignore */ } };
+      im.src = `/lamby/${name}.jpg`;
+      return;
+    }
     if (!v) return;
     const cv = document.createElement("canvas");
     cv.width = 24; cv.height = 24;
@@ -86,7 +95,8 @@ function LambyClip({ name, loop = true, sm = false }: { name: string; loop?: boo
     };
     requestAnimationFrame(tick);
     return () => { alive = false; };
-  }, [name]);
+  }, [name, still]);
+  if (still) return <img className={`ob-wave${sm ? " sm" : ""}`} src={`/lamby/${name}.jpg`} alt="" aria-hidden />;
   return <video ref={ref} className={`ob-wave${sm ? " sm" : ""}`} src={`/lamby/${name}.mp4`} poster={`/lamby/${name}.jpg`} autoPlay muted loop={loop} playsInline disablePictureInPicture disableRemotePlayback preload="auto" aria-hidden />;
 }
 
@@ -190,8 +200,21 @@ function Onboarding() {
     if (FLOW[t] === "pay2") { let seen = false; try { seen = localStorage.getItem("studylamb.offer2") === "1"; } catch { /* ignore */ } if (paid.current || seen) t += 1; }
     return Math.min(t, FLOW.length - 1);
   };
-  const next = () => setI((n) => (n === at ? target(n) : n));
-  const back = () => setI((n) => (n === at ? Math.max(n - 1, 0) : n));
+  // Let the screen's entrance animation finish before a tap moves on. A tap during the settle window is queued (only the latest one) and runs the moment the animation ends.
+  const settleAt = useRef(0);
+  const queued = useRef<(() => void) | null>(null);
+  const queueTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  useEffect(() => { settleAt.current = Date.now() + 480; }, [i]);
+  useEffect(() => () => { if (queueTimer.current) clearTimeout(queueTimer.current); }, []);
+  const settled = (fn: () => void) => () => {
+    const wait = settleAt.current - Date.now();
+    if (wait <= 0) return fn();
+    queued.current = fn;
+    if (queueTimer.current) return;
+    queueTimer.current = setTimeout(() => { queueTimer.current = null; const f = queued.current; queued.current = null; f?.(); }, wait);
+  };
+  const next = settled(() => setI((n) => (n === at ? target(n) : n)));
+  const back = settled(() => setI((n) => (n === at ? Math.max(n - 1, 0) : n)));
   const timers = useRef<ReturnType<typeof setTimeout>[]>([]);
   const later = (fn: () => void, ms: number) => { timers.current.push(setTimeout(fn, ms)); };
   useEffect(() => () => { timers.current.forEach(clearTimeout); timers.current = []; }, [step]);
@@ -282,7 +305,7 @@ function Onboarding() {
       foot = <Btn label="CONTINUE" onClick={next} />;
       break;
     case "clip":
-      body = <div className="ob-center"><LambyClip name="idle" /><div className="ob-sub">Let's get to know you!</div></div>;
+      body = <div className="ob-center"><LambyClip name="idle" still /><div className="ob-sub">Let's get to know you!</div></div>;
       foot = <Btn label="CONTINUE" onClick={next} disabled />;
       break;
     case "what":

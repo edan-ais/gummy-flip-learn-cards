@@ -2949,3 +2949,9 @@ body { min-height: 100dvh; }
   .exam-layout > .page, .exam-layout:not([data-home="true"]) > .page { padding-top: 24px; }
   .exam-layout .fit-page, .exam-layout .pod-page { padding-top: 24px; }
 }
+
+/* Exact-date field: same width as the option buttons on every phone (iOS gives date inputs a wide intrinsic size). */
+.ob-form { width: 100%; min-width: 0; }
+.ob-form input[type=date] { display: block; box-sizing: border-box; width: 100%; min-width: 0; max-width: 100%; -webkit-appearance: none; appearance: none; text-align: left; color: var(--ink, #1d2b3a); font-family: inherit; font-weight: 700; }
+.ob-form input[type=date]::-webkit-date-and-time-value { text-align: left; min-width: 0; }
+.ob-form input[type=date]::-webkit-calendar-picker-indicator { margin-inline-start: 6px; }
