@@ -20,6 +20,7 @@ export type Database = {
           id: string
           key: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           id?: string
@@ -42,6 +43,7 @@ export type Database = {
           section_id: string | null
           source: string
         }
+        ComputedFields: never
         Insert: {
           a: string
           exam_id: string
@@ -86,6 +88,7 @@ export type Database = {
           owner_id: string | null
           title: string
         }
+        ComputedFields: never
         Insert: {
           color?: string
           created_at?: string
@@ -111,17 +114,18 @@ export type Database = {
           finished: boolean
           id: string
           question_ids: string[]
-          results: Json
+          results: NonNullable<Json>
           retake_of: string | null
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           exam_id: string
           finished?: boolean
           id?: string
           question_ids: string[]
-          results?: Json
+          results?: NonNullable<Json>
           retake_of?: string | null
           user_id: string
         }
@@ -131,7 +135,7 @@ export type Database = {
           finished?: boolean
           id?: string
           question_ids?: string[]
-          results?: Json
+          results?: NonNullable<Json>
           retake_of?: string | null
           user_id?: string
         }
@@ -153,6 +157,7 @@ export type Database = {
           updated_at: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           due_date?: string | null
           exam_id: string
@@ -189,6 +194,7 @@ export type Database = {
           status: string
           title: string
         }
+        ComputedFields: never
         Insert: {
           course_id: string
           created_at?: string
@@ -230,6 +236,7 @@ export type Database = {
           ref: string | null
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           delta: number
@@ -254,6 +261,7 @@ export type Database = {
           updated_at: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           balance?: number
           updated_at?: string
@@ -277,6 +285,7 @@ export type Database = {
           name: string
           storage_path: string | null
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           exam_id: string
@@ -316,6 +325,7 @@ export type Database = {
           source: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           body: string
           created_at?: string
@@ -355,6 +365,7 @@ export type Database = {
           storage_paths: string[]
           title: string
         }
+        ComputedFields: never
         Insert: {
           audio_urls?: string[]
           detail?: string
@@ -401,19 +412,20 @@ export type Database = {
           created_at: string
           display_name: string | null
           id: string
-          settings: Json
+          settings: NonNullable<Json>
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           display_name?: string | null
           id: string
-          settings?: Json
+          settings?: NonNullable<Json>
         }
         Update: {
           created_at?: string
           display_name?: string | null
           id?: string
-          settings?: Json
+          settings?: NonNullable<Json>
         }
         Relationships: []
       }
@@ -426,6 +438,7 @@ export type Database = {
           q: string
           section_id: string | null
         }
+        ComputedFields: never
         Insert: {
           a: string
           exam_id: string
@@ -472,6 +485,7 @@ export type Database = {
           updated_at: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           due_at?: string
           ease?: number
@@ -514,6 +528,7 @@ export type Database = {
           summary: string
           title: string
         }
+        ComputedFields: never
         Insert: {
           exam_id: string
           id?: string
@@ -547,6 +562,7 @@ export type Database = {
           user_id: string
           value: string | null
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           exam_id: string
@@ -585,7 +601,7 @@ export type Database = {
         Args: { _amount: number; _reason: string; _ref: string; _user: string }
         Returns: undefined
       }
-      ensure_wallet: { Args: never; Returns: number }
+      ensure_wallet: { Args: Record<PropertyKey, never>; Returns: number }
       refund_gems: { Args: { _cost: number; _reason: string }; Returns: number }
       spend_gems: { Args: { _cost: number; _reason: string }; Returns: number }
     }
