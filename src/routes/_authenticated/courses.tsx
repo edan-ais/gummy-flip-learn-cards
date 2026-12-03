@@ -133,6 +133,7 @@ function Courses() {
   const ownCourses = data.filter((c) => !c.is_sample);
   const featured = data.find((c) => c.exams.some((e) => e.id === lastExam))
     ?? ownCourses.find((c) => c.exams.some((e) => e.status === "ready"))
+    ?? ownCourses.find((c) => c.exams.length > 0)
     ?? data.find((c) => c.exams.length > 0);
   const continueExam = featured?.exams.find((e) => e.id === lastExam)
     ?? featured?.exams.find((e) => e.status === "ready") ?? featured?.exams[0];

@@ -21,7 +21,7 @@ function Start() {
     (async () => {
       const target = safeNext(next);
       if (target) return nav({ to: target, replace: true });
-      const { data } = await supabase.from("exams").select("id").order("is_sample", { ascending: false }).order("created_at").limit(1);
+      const { data } = await supabase.from("exams").select("id").order("is_sample", { ascending: true }).order("created_at", { ascending: false }).limit(1);
       if (!alive) return;
       const id = data?.[0]?.id;
       if (id) nav({ to: "/exam/$examId", params: { examId: id }, replace: true });

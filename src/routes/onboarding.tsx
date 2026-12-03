@@ -17,7 +17,7 @@ export const Route = createFileRoute("/onboarding")({
       { title: "Welcome · StudyLamb" },
       { name: "description", content: "Meet Professor Lamby and set up your study plan." },
     ],
-    links: [{ rel: "preload", as: "image", href: "/lamby/wave.jpg" }, { rel: "preload", as: "image", href: "/lamby/idle.jpg" }],
+    links: [{ rel: "preload", as: "image", href: "/lamby/wave.jpg" }, { rel: "preload", as: "image", href: "/lamby/idle.jpg" }, { rel: "preload", as: "image", href: "/lamby/thumbsup.jpg" }],
   }),
   component: Onboarding,
 });
@@ -305,7 +305,7 @@ function Onboarding() {
       foot = <Btn label="CONTINUE" onClick={next} />;
       break;
     case "clip":
-      body = <div className="ob-center"><LambyClip name="idle" still /><div className="ob-sub">Let's get to know you!</div></div>;
+      body = <div className="ob-center"><LambyClip name="thumbsup" loop={false} /><div className="ob-sub">Let's get to know you!</div></div>;
       foot = <Btn label="CONTINUE" onClick={next} disabled />;
       break;
     case "what":
