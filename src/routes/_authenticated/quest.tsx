@@ -4,6 +4,14 @@ import { useSettings } from "@/lib/settings";
 import { useTodayReviews } from "@/lib/streak";
 
 export const Route = createFileRoute("/_authenticated/quest")({
+  head: () => ({ meta: [
+    { title: "Daily quests · StudyLamb" },
+    { name: "description", content: "Follow your daily study goal in StudyLamb." },
+    { property: "og:title", content: "Daily quests · StudyLamb" },
+    { property: "og:description", content: "Follow your daily study goal in StudyLamb." },
+    { property: "og:type", content: "website" },
+    { name: "twitter:card", content: "summary" },
+  ] }),
   component: Quests,
 });
 

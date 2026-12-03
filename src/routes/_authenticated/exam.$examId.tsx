@@ -4,6 +4,7 @@ import { examQuery } from "@/lib/exam-data";
 import { ExamHeader, ExamTabBar } from "@/components/study/Shell";
 import { GoalCelebration } from "@/components/study/GoalCelebration";
 import { isScript } from "@/lib/scripts";
+import { useEffect } from "react";
 
 export const Route = createFileRoute("/_authenticated/exam/$examId")({
   loader: ({ context, params }) => context.queryClient.ensureQueryData(examQuery(params.examId)),
@@ -25,6 +26,9 @@ function ExamLayout() {
   const { data } = useSuspenseQuery(examQuery(examId));
   const { user } = Route.useRouteContext();
   const { pathname } = useLocation();
+  useEffect(() => {
+    try { localStorage.setItem(`studylamb.continue.${user.id}`, examId); } catch { /* Storage can be disabled. */ }
+  }, [examId, user.id]);
   const home = pathname.replace(/\/$/, "").endsWith(examId);
   return (
     <div className="exam-layout" data-home={home}>

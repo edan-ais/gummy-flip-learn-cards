@@ -1,6 +1,14 @@
 import { createFileRoute } from "@tanstack/react-router";
 
 export const Route = createFileRoute("/_authenticated/leaderboard")({
+  head: () => ({ meta: [
+    { title: "Leaderboard · StudyLamb" },
+    { name: "description", content: "View your StudyLamb leaderboard." },
+    { property: "og:title", content: "Leaderboard · StudyLamb" },
+    { property: "og:description", content: "View your StudyLamb leaderboard." },
+    { property: "og:type", content: "website" },
+    { name: "twitter:card", content: "summary" },
+  ] }),
   component: Leaderboard,
 });
 
