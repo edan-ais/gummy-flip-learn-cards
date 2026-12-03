@@ -9,6 +9,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { studySignUp } from "@/lib/hubl.functions";
 import { quickSession } from "@/lib/quick-session.functions";
 import { WELCOME_GEMS, GEM_COST } from "@/lib/gems";
+import { askForReminders } from "@/lib/reminders";
 import { BrainBucksPacks, OfferPacks } from "@/components/study/BrainBucksPacks";
 
 export const Route = createFileRoute("/onboarding")({
@@ -25,9 +26,9 @@ export const Route = createFileRoute("/onboarding")({
 type Step =
   | "hi" | "big" | "clip" | "what" | "when" | "know" | "grade" | "time" | "opps" | "format" | "upload" | "build" | "roadmap"
   | "start" | "lesson" | "done" | "ready" | "ignite" | "born" | "commit" | "bonus" | "age" | "profile" | "mistakes"
-  | "remind" | "widget" | "welcome" | "pay1" | "pay2";
+  | "remind" | "widget" | "widgethow" | "welcome" | "pay1" | "pay2";
 
-const FLOW: Step[] = ["hi", "big", "clip", "what", "when", "know", "grade", "time", "opps", "format", "upload", "build", "roadmap", "start", "age", "profile", "pay1", "lesson", "done", "ready", "ignite", "born", "commit", "bonus", "mistakes", "remind", "widget", "pay2", "welcome"];
+const FLOW: Step[] = ["hi", "big", "clip", "what", "when", "know", "grade", "time", "opps", "format", "upload", "build", "roadmap", "start", "age", "profile", "pay1", "lesson", "done", "ready", "ignite", "born", "commit", "bonus", "mistakes", "remind", "widget", "widgethow", "pay2", "welcome"];
 const COUNTED: Step[] = ["what", "when", "know", "grade", "time", "format", "upload"];
 
 const WHAT = ["Psychology", "Biology", "History", "Math", "Nursing or medicine", "Language class", "Law or business", "Something else"];
@@ -157,6 +158,7 @@ function Onboarding() {
   const [age, setAge] = useState("");
   const [busy, setBusy] = useState(false);
   const [lit, setLit] = useState(false);
+  const [heat, setHeat] = useState(0);
   const [qs, setQs] = useState<typeof LESSON | null>(null);
   const [personal, setPersonal] = useState(false);
   const genRef = useRef<Promise<typeof LESSON | null> | null>(null);
@@ -214,6 +216,7 @@ function Onboarding() {
     queueTimer.current = setTimeout(() => { queueTimer.current = null; const f = queued.current; queued.current = null; f?.(); }, wait);
   };
   const next = settled(() => setI((n) => (n === at ? target(n) : n)));
+  const skipTwo = settled(() => setI((n) => (n === at ? target(target(n)) : n)));
   const back = settled(() => setI((n) => (n === at ? Math.max(n - 1, 0) : n)));
   const timers = useRef<ReturnType<typeof setTimeout>[]>([]);
   const later = (fn: () => void, ms: number) => { timers.current.push(setTimeout(fn, ms)); };
@@ -366,7 +369,7 @@ function Onboarding() {
       foot = <Btn label="CONTINUE" onClick={next} />;
       break;
     case "ignite":
-      body = <div className="ob-center"><Lamby text={lit ? "WHOOSH! Look at that!" : "Let's get fired up!"} /><div className={`ob-igwrap${lit ? " lit" : ""}`}><button type="button" className="ob-ignite" disabled={lit} onClick={() => { if (locked.current) return; locked.current = true; setLit(true); later(() => { setLit(false); next(); }, 1500); }} aria-label="Ignite streak"><Flame size={90} /></button>{lit && [0, 1, 2, 3, 4, 5, 6, 7].map((n) => <i key={n} className="ob-ember" style={{ ["--a" as string]: `${n * 45}deg`, animationDelay: `${n * 40}ms` }} />)}</div><div className="ob-sub">{lit ? "Your streak is on fire!" : "Tap the flame to ignite your streak"}</div></div>;
+      body = <div className="ob-center"><Lamby text={lit ? "WHOOSH! Look at that!" : heat ? "More! More!" : "Let's get fired up!"} /><div className={`ob-igwrap${lit ? " lit" : ""}`}><button type="button" className="ob-ignite" disabled={lit} onClick={() => { if (locked.current) return; if (heat + 1 < 7) return setHeat(heat + 1); locked.current = true; setHeat(7); setLit(true); later(() => { setLit(false); setHeat(0); next(); }, 1500); }} aria-label="Tap to grow your streak flame"><span className="ob-flamegrow" key={heat} style={{ ["--s" as string]: String(1 + heat * 0.16) }}><Flame size={90} /></span></button>{lit && [0, 1, 2, 3, 4, 5, 6, 7].map((n) => <i key={n} className="ob-ember" style={{ ["--a" as string]: `${n * 45}deg`, animationDelay: `${n * 40}ms` }} />)}</div><div className="ob-sub">{lit ? "Your streak is on fire!" : heat ? "Keep tapping! Make it grow!" : "Tap the flame to grow your streak"}</div></div>;
       break;
     case "born":
       body = <div className="ob-center"><div className="ob-flamebig" aria-hidden><Flame size={64} /></div><div className="ob-bignum fire pop">1</div><div className="ob-sub big">day streak</div><div className="ob-sub">Every great achievement starts with day one!</div><div className="ob-week" aria-hidden>{["M", "T", "W", "T", "F", "S", "S"].map((d, n) => <span key={n} className={n === 0 ? "on" : ""} style={n === 0 ? { animationDelay: "700ms" } : undefined}>{d}</span>)}</div></div>;
@@ -402,11 +405,15 @@ function Onboarding() {
       break;
     case "remind":
       body = <div className="ob-center"><Lamby text="I'll give you a little nudge when it's time to study!" /><div className="ob-notif"><Bell size={22} /><div><b>StudyLamb</b><br />Time for today's {minutes} minutes!</div></div></div>;
-      foot = (<><Btn label="REMIND ME TO STUDY" onClick={async () => { try { if ("Notification" in window && Notification.permission === "default") await Notification.requestPermission(); } catch { /* ignore */ } next(); }} /><Btn ghost label="NOT NOW" onClick={next} /></>);
+      foot = (<><Btn label="REMIND ME TO STUDY" onClick={async () => { try { await askForReminders(Number(minutes) || 15); } catch { /* ignore */ } next(); }} /><Btn ghost label="NOT NOW" onClick={next} /></>);
       break;
     case "widget":
       body = <div className="ob-center"><Lamby text="Keep your finals countdown right on your home screen!" /><div className="ob-phone" aria-hidden><div className="ob-wgt"><img src={lamby.url} alt="" /><div><b>{days} {days === 1 ? "day" : "days"} to finals</b><br />{goalDays} day streak goal</div></div></div></div>;
-      foot = (<><Btn label="I'M IN" onClick={next} /><Btn ghost label="NOT NOW" onClick={next} /></>);
+      foot = (<><Btn label="I'M IN" onClick={next} /><Btn ghost label="NOT NOW" onClick={skipTwo} /></>);
+      break;
+    case "widgethow":
+      body = <div className="ob-center"><Lamby text="Here's how to add it. It takes 30 seconds!" /><ol className="ob-howto">{["Touch and hold an empty spot on your Home Screen until the apps wiggle.", "Tap the + button in the top left corner.", "Search for StudyLamb, or scroll down the list and tap it.", "Pick Cards due or Study streak, then tap Add Widget.", "Tap Done. Your finals countdown is now on your Home Screen."].map((t, n) => <li key={n}><span>{n + 1}</span><p>{t}</p></li>)}</ol><div className="ob-fine">Widgets show up after the app has been opened once.</div></div>;
+      foot = <Btn label="GOT IT" onClick={next} />;
       break;
     case "welcome":
       body = <div className="ob-center"><Lamby text="Your plan is ready. Your goals are set. Let's do this!" /><LambyClip name="celebrating" /></div>;

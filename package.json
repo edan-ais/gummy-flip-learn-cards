@@ -19,6 +19,7 @@
   "dependencies": {
     "@ai-sdk/openai": "^4.0.96",
     "@capacitor/core": "7.6.9",
+    "@capacitor/local-notifications": "^7.0.0",
     "@capgo/native-purchases": "7.19.3",
     "@hookform/resolvers": "^5.2.2",
     "@lovable.dev/cloud-auth-js": "^1.2.0",
