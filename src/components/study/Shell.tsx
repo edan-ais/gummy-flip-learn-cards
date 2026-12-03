@@ -1,5 +1,8 @@
-import { Link, useLocation, useParams } from "@tanstack/react-router";
-import { Layers, Brain, Headphones, PenLine, Play, Pause, Loader2, Home, X, Flame, Banknote, GraduationCap, Gem, MoreHorizontal, Trophy, Gift, Map, Settings2 } from "lucide-react";
+import { Link, useLocation, useNavigate, useParams } from "@tanstack/react-router";
+import { useQueryClient } from "@tanstack/react-query";
+import { DropdownMenu, DropdownMenuTrigger, DropdownMenuContent, DropdownMenuItem } from "@/components/ui/dropdown-menu";
+import { SyllabusUpload } from "@/components/study/SyllabusUpload";
+import { Layers, Brain, Headphones, PenLine, Play, Pause, Loader2, Home, X, Flame, Banknote, GraduationCap, Gem, Plus, ScrollText, Trophy, Gift, Map, Settings2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { useEffect, useState, type ReactNode } from "react";
 import { usePlayer } from "@/lib/player";
@@ -161,12 +164,39 @@ export function AppTopBar({ name, today, settingsOnly = false }: { name: string;
 
 const APP_TABS = [
   { to: "/courses", label: "Classes", icon: GraduationCap },
-  { to: "/subscription", label: "Subscription", icon: Gem },
-  { to: "/more", label: "More", icon: MoreHorizontal },
-  { to: "/leaderboard", label: "Leaderboard", icon: Trophy },
-  { to: "/quest", label: "Quest", icon: Gift },
+  { to: "/add", label: "Add", icon: Plus },
   { to: "/roadmap", label: "Roadmap", icon: Map },
+  { to: "/quest", label: "Quest", icon: Gift },
+  { to: "/leaderboard", label: "Leaderboard", icon: Trophy },
+  { to: "/subscription", label: "Subscription", icon: Gem },
 ] as const;
+
+/** Add button in the bottom bar: new class, new script, final review, upload a syllabus. */
+function AddTab() {
+  const nav = useNavigate();
+  const qc = useQueryClient();
+  const { pathname } = useLocation();
+  const ask = (kind: "class" | "final") => {
+    if (pathname.startsWith("/courses")) window.dispatchEvent(new CustomEvent("studylamb:add", { detail: kind }));
+    else { try { sessionStorage.setItem("studylamb.add", kind); } catch { /* ignore */ } nav({ to: "/courses" }); }
+  };
+  return (
+    <DropdownMenu>
+      <DropdownMenuTrigger asChild>
+        <button type="button" className="tab" data-active={false} aria-label="Add">
+          <span className="tab-icon"><Plus size={22} /></span>
+          <span className="tab-label">Add</span>
+        </button>
+      </DropdownMenuTrigger>
+      <DropdownMenuContent side="top" align="center">
+        <DropdownMenuItem onSelect={() => ask("class")}><Plus /> New class</DropdownMenuItem>
+        <DropdownMenuItem onSelect={() => nav({ to: "/scripts/new" })}><ScrollText /> New script</DropdownMenuItem>
+        <DropdownMenuItem onSelect={() => ask("final")}><GraduationCap /> Final review</DropdownMenuItem>
+        <div className="px-2 py-1"><SyllabusUpload onDone={() => qc.invalidateQueries({ queryKey: ["courses"] })} compact /></div>
+      </DropdownMenuContent>
+    </DropdownMenu>
+  );
+}
 
 /** App-level bottom bar (class pages use ExamTabBar instead). */
 export function AppTabBar() {
@@ -174,6 +204,7 @@ export function AppTabBar() {
   return (
     <nav className="tabbar app-tabbar" aria-label="App sections">
       {APP_TABS.map(({ to, label, icon: Icon }) => {
+        if (label === "Add") return <AddTab key="add" />;
         const active = pathname.startsWith(to);
         return (
           <Link key={to} to={to} className="tab" data-active={active}>

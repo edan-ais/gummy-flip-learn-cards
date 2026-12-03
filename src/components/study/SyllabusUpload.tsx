@@ -1,0 +1,62 @@
+import { useRef, useState } from "react";
+import { useServerFn } from "@tanstack/react-start";
+import { actionError, useSpendGuard } from "@/lib/gems-client";
+import { GEM_COST, filesCost } from "@/lib/gems";
+import { FileUp, Loader2 } from "lucide-react";
+import { toast } from "sonner";
+import { supabase } from "@/integrations/supabase/client";
+import { processSyllabus } from "@/lib/study.functions";
+import { Button } from "@/components/ui/button";
+
+/** Upload a syllabus; AI reads it and creates the class with its major exams. */
+export function SyllabusUpload({ onDone, compact = false }: { onDone: () => Promise<unknown>; compact?: boolean }) {
+  const spend = useSpendGuard();
+  const run = useServerFn(processSyllabus);
+  const [busy, setBusy] = useState(false);
+  const ref = useRef<HTMLInputElement>(null);
+
+  const handle = async (files: FileList | null) => {
+    const f = files?.[0];
+    if (!f) return;
+    const ok = f.type === "application/pdf" || f.type.startsWith("image/") || f.name.endsWith(".docx") || f.type.startsWith("text/");
+    if (!ok) return toast.error("Use a PDF, photo, Word (.docx) or text file.");
+    if (f.size > 25 * 1024 * 1024) return toast.error("That file is over 25 MB.");
+    const needsRead = !f.name.endsWith(".docx") && !f.type.startsWith("text/");
+    if (!(await spend.confirmSpend(GEM_COST.parseBase + (needsRead ? filesCost([f.size]) : 0)))) return;
+    setBusy(true);
+    try {
+      const { data: u } = await supabase.auth.getUser();
+      if (!u.user) throw new Error("Please sign in to add your syllabus.");
+      let text = "";
+      let path: string | undefined;
+      if (f.name.endsWith(".docx")) {
+        const mammoth = await import("mammoth");
+        text = (await mammoth.extractRawText({ arrayBuffer: await f.arrayBuffer() })).value;
+      } else if (f.type.startsWith("text/")) {
+        text = await f.text();
+      } else {
+        path = `${u.user.id}/syllabus/${crypto.randomUUID()}-${f.name.replace(/[^\w.-]/g, "_")}`;
+        const { error } = await supabase.storage.from("materials").upload(path, f, { contentType: f.type || undefined });
+        if (error) throw error;
+      }
+      const r = await run({ data: { name: f.name, mime: f.type || "text/plain", text: text || undefined, path } });
+      toast.success(`Added ${r.created.length} class${r.created.length === 1 ? "" : "es"} with ${r.created.reduce((n, c) => n + c.exams, 0)} exams from your syllabus.`);
+      await onDone();
+    } catch (e) {
+      actionError(e, "We couldn't read that syllabus. Try a clearer file.");
+    } finally {
+      setBusy(false);
+      if (ref.current) ref.current.value = "";
+    }
+  };
+
+  return (
+    <>
+      {spend.dialog}
+      <Button variant="outline" className={compact ? "gummy-chip" : "gummy-btn w-full"} onClick={() => ref.current?.click()} disabled={busy}>
+        {busy ? <Loader2 className="animate-spin" size={18} /> : <FileUp size={18} />} Upload a syllabus
+      </Button>
+      <input ref={ref} type="file" hidden accept=".pdf,image/*,.docx,.txt,.md,text/plain" onChange={(e) => handle(e.target.files)} />
+    </>
+  );
+}

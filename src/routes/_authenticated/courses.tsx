@@ -4,11 +4,11 @@ import { useServerFn } from "@tanstack/react-start";
 import { useEffect, useRef, useState } from "react";
 import { actionError, useSpendGuard } from "@/lib/gems-client";
 import { GEM_COST, filesCost } from "@/lib/gems";
-import { Plus, ChevronRight, Loader2, AlertCircle, Trash2, Pencil, FileUp, Check, GraduationCap, MoreHorizontal, ScrollText } from "lucide-react";
+import { Plus, ChevronRight, Loader2, AlertCircle, Trash2, Pencil, Check, GraduationCap, MoreHorizontal } from "lucide-react";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
 import { ClassArtwork } from "@/components/study/ClassArtwork";
-import { buildFinalReview, processSyllabus } from "@/lib/study.functions";
+import { buildFinalReview } from "@/lib/study.functions";
 import { Button } from "@/components/ui/button";
 import { DeleteDialog } from "@/components/study/DeleteDialog";
 import { DropdownMenu, DropdownMenuTrigger, DropdownMenuContent, DropdownMenuItem } from "@/components/ui/dropdown-menu";
@@ -54,6 +54,14 @@ function Courses() {
   useEffect(() => {
     try { setLastExam(localStorage.getItem(`studylamb.continue.${user.id}`)); } catch { /* Storage can be disabled. */ }
   }, [user.id]);
+  // The bottom bar's Add button asks this page to open "new class" or "final review".
+  useEffect(() => {
+    const run = (k: string | null) => { if (k === "class") { setPicking(false); setAdding(true); } else if (k === "final") { setAdding(false); setPicking(true); } };
+    try { const k = sessionStorage.getItem("studylamb.add"); if (k) { sessionStorage.removeItem("studylamb.add"); run(k); } } catch { /* ignore */ }
+    const on = (e: Event) => run((e as CustomEvent<string>).detail);
+    window.addEventListener("studylamb:add", on);
+    return () => window.removeEventListener("studylamb:add", on);
+  }, []);
   const [title, setTitle] = useState("");
   const [color, setColor] = useState<string>("mint");
   const [picking, setPicking] = useState(false);
@@ -141,15 +149,6 @@ function Courses() {
         }} />}
       <header className="classes-heading">
         <h1 className="sr-only">Classes</h1>
-        {!adding && !picking && <DropdownMenu>
-          <DropdownMenuTrigger asChild><Button variant="ghost" size="icon" aria-label="Class tools" title="Class tools"><MoreHorizontal /></Button></DropdownMenuTrigger>
-          <DropdownMenuContent align="end">
-            <DropdownMenuItem onSelect={() => setAdding(true)}><Plus /> New class</DropdownMenuItem>
-            <DropdownMenuItem asChild><Link to="/scripts/new"><ScrollText /> New script</Link></DropdownMenuItem>
-            {ownCourses.length > 0 && <DropdownMenuItem onSelect={() => setPicking(true)}><GraduationCap /> Final review</DropdownMenuItem>}
-            <div className="px-2 py-1"><SyllabusUpload onDone={refresh} compact /></div>
-          </DropdownMenuContent>
-        </DropdownMenu>}
       </header>
       {featured && continueExam && !picking && !adding && <section className="continue-feature" aria-label="Continue studying">
         <p className="eyebrow">{lastExam === continueExam.id ? "Pick up where you left off" : "Ready when you are"}</p>
@@ -247,58 +246,5 @@ function Courses() {
         ) : null}
       </div>
     </main>
-  );
-}
-
-/** Upload a syllabus; AI reads it and creates the class with its major exams. */
-function SyllabusUpload({ onDone, compact = false }: { onDone: () => Promise<unknown>; compact?: boolean }) {
-  const spend = useSpendGuard();
-  const run = useServerFn(processSyllabus);
-  const [busy, setBusy] = useState(false);
-  const ref = useRef<HTMLInputElement>(null);
-
-  const handle = async (files: FileList | null) => {
-    const f = files?.[0];
-    if (!f) return;
-    const ok = f.type === "application/pdf" || f.type.startsWith("image/") || f.name.endsWith(".docx") || f.type.startsWith("text/");
-    if (!ok) return toast.error("Use a PDF, photo, Word (.docx) or text file.");
-    if (f.size > 25 * 1024 * 1024) return toast.error("That file is over 25 MB.");
-    const needsRead = !f.name.endsWith(".docx") && !f.type.startsWith("text/");
-    if (!(await spend.confirmSpend(GEM_COST.parseBase + (needsRead ? filesCost([f.size]) : 0)))) return;
-    setBusy(true);
-    try {
-      const { data: u } = await supabase.auth.getUser();
-      if (!u.user) throw new Error("Please sign in to add your syllabus.");
-      let text = "";
-      let path: string | undefined;
-      if (f.name.endsWith(".docx")) {
-        const mammoth = await import("mammoth");
-        text = (await mammoth.extractRawText({ arrayBuffer: await f.arrayBuffer() })).value;
-      } else if (f.type.startsWith("text/")) {
-        text = await f.text();
-      } else {
-        path = `${u.user.id}/syllabus/${crypto.randomUUID()}-${f.name.replace(/[^\w.-]/g, "_")}`;
-        const { error } = await supabase.storage.from("materials").upload(path, f, { contentType: f.type || undefined });
-        if (error) throw error;
-      }
-      const r = await run({ data: { name: f.name, mime: f.type || "text/plain", text: text || undefined, path } });
-      toast.success(`Added ${r.created.length} class${r.created.length === 1 ? "" : "es"} with ${r.created.reduce((n, c) => n + c.exams, 0)} exams from your syllabus.`);
-      await onDone();
-    } catch (e) {
-      actionError(e, "We couldn't read that syllabus. Try a clearer file.");
-    } finally {
-      setBusy(false);
-      if (ref.current) ref.current.value = "";
-    }
-  };
-
-  return (
-    <>
-      {spend.dialog}
-      <Button variant="outline" className={compact ? "gummy-chip" : "gummy-btn w-full"} onClick={() => ref.current?.click()} disabled={busy}>
-        {busy ? <Loader2 className="animate-spin" size={18} /> : <FileUp size={18} />} Upload a syllabus
-      </Button>
-      <input ref={ref} type="file" hidden accept=".pdf,image/*,.docx,.txt,.md,text/plain" onChange={(e) => handle(e.target.files)} />
-    </>
   );
 }

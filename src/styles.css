@@ -2955,3 +2955,6 @@ body { min-height: 100dvh; }
 .ob-form input[type=date] { display: block; box-sizing: border-box; width: 100%; min-width: 0; max-width: 100%; -webkit-appearance: none; appearance: none; text-align: left; color: var(--ink, #1d2b3a); font-family: inherit; font-weight: 700; }
 .ob-form input[type=date]::-webkit-date-and-time-value { text-align: left; min-width: 0; }
 .ob-form input[type=date]::-webkit-calendar-picker-indicator { margin-inline-start: 6px; }
+
+/* Bottom bar "Add" is a button, not a link: look the same as the other tabs. */
+button.tab { background: none; border: 0; padding: 0; font: inherit; color: var(--muted-foreground); cursor: pointer; }
