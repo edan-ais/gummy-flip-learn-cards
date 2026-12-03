@@ -2,15 +2,14 @@ import { createFileRoute, Link, useRouter } from "@tanstack/react-router";
 import { useSuspenseQuery, useQueryClient } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
 import { useState } from "react";
-import { ChevronLeft, ClipboardCheck, RefreshCw, Settings2, Target, Loader2, AlertCircle, Pencil } from "lucide-react";
+import { ClipboardCheck, RefreshCw, Target, Loader2, AlertCircle, Pencil } from "lucide-react";
 import { toast } from "sonner";
 import { actionError } from "@/lib/gems-client";
 import { examQuery } from "@/lib/exam-data";
 import { mastery } from "@/lib/srs";
 import { useSettings } from "@/lib/settings";
 import { processExam } from "@/lib/study.functions";
-import { ProgressChip } from "@/components/study/Shell";
-import { GemChip, LowBalanceNudge } from "@/lib/gems-client";
+import { LowBalanceNudge } from "@/lib/gems-client";
 import { paceLabel, type PlanKind } from "@/lib/pacing";
 import { NotesPanel } from "@/components/study/NotesPanel";
 import { supabase } from "@/integrations/supabase/client";
@@ -52,7 +51,6 @@ function ExamHome() {
   const own = !data.exam.is_sample;
 
   if (isScript(data.materials)) return <main className="page">
-    <div className="mb-4 flex items-center justify-between"><Link to="/courses" className="gummy-icon" aria-label="Back to classes"><ChevronLeft /></Link><GemChip /></div>
     <p className="eyebrow">Word-for-word script</p><h1 className="page-title">{data.exam.title}</h1>
     <div className="mt-4 flex flex-wrap gap-2"><Link to="/exam/$examId/memorize" params={{ examId }} className="gummy-btn">Memorize</Link><Link to="/exam/$examId/podcast" params={{ examId }} className="gummy-chip">Listen</Link><Button variant="outline" className="gummy-chip" onClick={() => setEditingScript(!editingScript)}><Pencil size={16} /> {editingScript ? "Cancel edit" : "Edit script"}</Button></div>
     <div className="mt-5">{editingScript ? <ScriptEditor examId={examId} courseId={data.exam.course_id} initialTitle={data.exam.title} initialText={data.materials.find((m) => m.mime === SCRIPT_MIME)?.extracted_text ?? ""} onSaved={async () => { await qc.invalidateQueries({ queryKey: ["exam", examId] }); await qc.invalidateQueries({ queryKey: ["courses"] }); setEditingScript(false); toast.success("Script saved."); }} /> : <p className="whitespace-pre-wrap leading-relaxed">{data.materials.find((m) => m.mime === SCRIPT_MIME)?.extracted_text}</p>}</div>
@@ -61,9 +59,6 @@ function ExamHome() {
   if (data.exam.status !== "ready")
     return (
       <main className="page">
-        <Link to="/courses" className="gummy-icon mb-4" aria-label="Back">
-          <ChevronLeft />
-        </Link>
         <div className="gummy-card flex flex-col items-center gap-3 py-10 text-center">
           {data.exam.status === "failed" ? <AlertCircle className="text-destructive" size={36} /> : <Loader2 className="animate-spin text-primary" size={36} />}
           <h1 className="text-lg font-extrabold">{data.exam.status === "failed" ? "We couldn't build this study set" : "Building your study set…"}</h1>
@@ -97,19 +92,7 @@ function ExamHome() {
 
   return (
     <main className="page">
-      <div className="mb-4 flex items-center justify-between">
-        <Link to="/courses" className="gummy-icon" aria-label="All courses">
-          <ChevronLeft />
-        </Link>
-        <div className="flex items-center gap-2">
-          <LowBalanceNudge />
-          <GemChip />
-          <ProgressChip today={data.today} />
-          <Link to="/settings" className="gummy-icon" aria-label="Settings">
-            <Settings2 size={18} />
-          </Link>
-        </div>
-      </div>
+      <LowBalanceNudge />
       <div className="exam-home-grid">
       <div className="exam-overview">
       <p className="eyebrow">{data.exam.course?.title}</p>

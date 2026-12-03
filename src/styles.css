@@ -2929,3 +2929,23 @@ body { min-height: 100dvh; }
   .app-frame:has(.continue-classes) .continue-classes { margin-left: max(200px, calc((100vw - 920px) / 2)); margin-right: 0; max-width: calc(100% - 200px); width: min(1120px, calc(100% - 200px)); }
   .app-frame:has(.continue-classes) .app-tabbar .tab-label { font-size: 14px; }
 }
+/* One class header and stable navigation dimensions. */
+.continue-classes > .classes-heading { justify-content: flex-end; }
+.app-topbar .top-chip, .app-topbar .goal-chip { height: 40px; min-height: 40px; border-radius: 999px; font-size: 0.875rem; padding-inline: 10px; }
+.app-topbar .goal-chip { gap: 5px; }
+@media (max-width: 1023px) {
+  .app-tabbar, .study-tabbar { height: 68px; align-items: stretch; }
+  .app-tabbar .tab, .study-tabbar .tab { justify-content: center; padding: 4px 0; }
+  .app-tabbar .tab-label, .study-tabbar .tab-label { font-size: 8.5px; line-height: 1.5; }
+  .app-frame:has(.exam-layout) .app-topbar { position: sticky; top: 0; }
+  .exam-layout .fit-page { padding-top: 16px; height: calc(100dvh - 60px - env(safe-area-inset-top)); }
+  .exam-layout > .page, .exam-layout:not([data-home="true"]) > .page { padding-top: 18px; }
+}
+@media (min-width: 1024px) {
+  .study-tabbar, .app-frame:has(.continue-classes) .app-tabbar { width: 200px; }
+  .exam-layout { padding-left: 200px; }
+  .app-frame:has(.exam-layout) > .app-topbar { margin-left: 200px; }
+  .study-tabbar .tab-label { font-size: 14px; }
+  .exam-layout > .page, .exam-layout:not([data-home="true"]) > .page { padding-top: 24px; }
+  .exam-layout .fit-page, .exam-layout .pod-page { padding-top: 24px; }
+}

@@ -140,7 +140,7 @@ function Courses() {
           await refresh();
         }} />}
       <header className="classes-heading">
-        <div><p className="eyebrow">StudyLamb</p><h1 className="page-title">Your classes</h1></div>
+        <h1 className="sr-only">Classes</h1>
         {!adding && !picking && <DropdownMenu>
           <DropdownMenuTrigger asChild><Button variant="ghost" size="icon" aria-label="Class tools" title="Class tools"><MoreHorizontal /></Button></DropdownMenuTrigger>
           <DropdownMenuContent align="end">

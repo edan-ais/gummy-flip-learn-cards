@@ -27,7 +27,7 @@ function Shell() {
   const name = String(user.user_metadata?.name ?? user.email ?? "");
   return (
     <>
-      <AppTopBar name={name} />
+      {!inClass && <AppTopBar name={name} />}
       <Outlet />
       {!inClass && <AppTabBar />}
     </>

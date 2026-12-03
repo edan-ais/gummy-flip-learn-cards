@@ -1,5 +1,5 @@
 import { Link, useLocation, useParams } from "@tanstack/react-router";
-import { Layers, Brain, Headphones, PenLine, Play, Pause, ChevronLeft, Settings2, Loader2, Home, X, Flame, Banknote, GraduationCap, Gem, MoreHorizontal, Trophy, Gift, Map } from "lucide-react";
+import { Layers, Brain, Headphones, PenLine, Play, Pause, Loader2, Home, X, Flame, Banknote, GraduationCap, Gem, MoreHorizontal, Trophy, Gift, Map } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { useEffect, useState, type ReactNode } from "react";
 import { usePlayer } from "@/lib/player";
@@ -19,7 +19,7 @@ const TABS = [
 export function ExamTabBar({ examId, title, script = false }: { examId: string; title?: string; script?: boolean }) {
   const { pathname } = useLocation();
   return (
-    <nav className="tabbar" aria-label="Study sections">
+    <nav className="tabbar study-tabbar" aria-label="Study sections">
       <Link to="/courses" className="web-only side-brand" aria-label="All classes">
         <BrandLogo compact />
         <span>StudyLamb</span>
@@ -30,6 +30,10 @@ export function ExamTabBar({ examId, title, script = false }: { examId: string; 
           <p className="side-exam-title">{title}</p>
         </div>
       )}
+      <Link to="/courses" className="tab" data-active={false}>
+        <span className="tab-icon"><GraduationCap size={22} /></span>
+        <span className="tab-label">Classes</span>
+      </Link>
       {TABS.filter((tab) => !script || tab.label === "Home" || tab.label === "Listen" || tab.label === "Memorize").map(({ to, label, icon: Icon }) => {
         const path = to.replace("$examId", examId);
         const active = label === "Home" ? pathname.replace(/\/$/, "") === path : pathname.startsWith(path) || (label === "Practice" && pathname.endsWith("/sample-exam"));
@@ -42,10 +46,6 @@ export function ExamTabBar({ examId, title, script = false }: { examId: string; 
           </Link>
         );
       })}
-      <div className="web-only side-foot">
-        <Link to="/courses" className="side-link"><ChevronLeft size={16} /> All classes</Link>
-        <Link to="/settings" className="side-link"><Settings2 size={16} /> Settings</Link>
-      </div>
     </nav>
   );
 }
@@ -60,7 +60,6 @@ export function WebTopBar() {
       <nav className="web-topnav">
         <Link to="/courses" data-active={pathname.startsWith("/courses")}>Classes</Link>
         <Link to="/subscription" data-active={pathname.startsWith("/subscription")}>Subscription</Link>
-        <Link to="/settings" data-active={pathname.startsWith("/settings")}>Settings</Link>
       </nav>
     </header>
   );
@@ -129,7 +128,7 @@ function Timer() {
 }
 
 /** Top bar on every signed-in screen: profile top left, streak and BrainBucks top right. */
-export function AppTopBar({ name }: { name: string }) {
+export function AppTopBar({ name, today }: { name: string; today?: number }) {
   const streak = useStreak();
   const { balance } = useGems();
   const initial = (name || "").trim().charAt(0).toUpperCase() || "🐑";
@@ -143,6 +142,7 @@ export function AppTopBar({ name }: { name: string }) {
           <Flame size={16} className="streak-icon" aria-hidden />
           {streak ?? "…"}
         </span>
+        {today !== undefined && <ProgressChip today={today} />}
         <Link to="/subscription" className="top-chip" aria-label={`${balance ?? "…"} BrainBucks. Get more`}>
           <Banknote size={16} className="gem-icon" aria-hidden />
           {balance ?? "…"}
@@ -178,18 +178,6 @@ export function AppTabBar() {
         );
       })}
     </nav>
-  );
-}
-
-export function ExamHeader({ examId, today }: { examId: string; today: number }) {
-  return (
-    <header className="exam-header">
-      <Link to="/exam/$examId" params={{ examId }} className="gummy-icon sm" aria-label="Exam home">
-        <ChevronLeft size={18} />
-      </Link>
-      <span className="flex-1" />
-      <ProgressChip today={today} />
-    </header>
   );
 }
 

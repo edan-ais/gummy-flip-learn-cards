@@ -1,7 +1,7 @@
 import { createFileRoute, Outlet, useLocation } from "@tanstack/react-router";
 import { useSuspenseQuery } from "@tanstack/react-query";
 import { examQuery } from "@/lib/exam-data";
-import { ExamHeader, ExamTabBar } from "@/components/study/Shell";
+import { AppTopBar, ExamTabBar } from "@/components/study/Shell";
 import { GoalCelebration } from "@/components/study/GoalCelebration";
 import { isScript } from "@/lib/scripts";
 import { useEffect } from "react";
@@ -31,11 +31,13 @@ function ExamLayout() {
   }, [examId, user.id]);
   const home = pathname.replace(/\/$/, "").endsWith(examId);
   return (
+    <>
+    <AppTopBar name={String(user.user_metadata?.name ?? user.email ?? "")} today={data.today} />
     <div className="exam-layout" data-home={home}>
-      {!home && <ExamHeader examId={examId} today={data.today} />}
       <Outlet />
       <ExamTabBar examId={examId} title={data.exam.title} script={isScript(data.materials)} />
       <GoalCelebration today={data.today} userId={user.id} />
     </div>
+    </>
   );
 }

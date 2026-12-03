@@ -1,5 +1,7 @@
 # Roadmap
 
+- [x] Simplify class headers, unify navigation size with Classes first, and show daily progress plus one BrainBucks balance in the shared header; signed-in phone and laptop verified.
+
 - [x] Build Continue-first classes with circular artwork, collapsible exams and tucked-away management; signed-in phone and laptop navigation, resume and new-class form verified.
 
 - [x] Unify script and class Memorize on-card typing, controls, feedback and drawing; exact scoring tests pass; signed-in script advances all three rounds, drawing persists, phone/laptop checked and temporary test removed.
