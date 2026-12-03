@@ -2,12 +2,11 @@ import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { queryOptions, useQueryClient, useSuspenseQuery } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
 import { useRef, useState } from "react";
-import { GemChip, LowBalanceNudge, actionError, useSpendGuard } from "@/lib/gems-client";
+import { actionError, useSpendGuard } from "@/lib/gems-client";
 import { GEM_COST, filesCost } from "@/lib/gems";
-import { Plus, Settings2, ChevronRight, Loader2, AlertCircle, Trash2, LogOut, Pencil, FileUp, Check, GraduationCap, MoreHorizontal, ScrollText } from "lucide-react";
+import { Plus, ChevronRight, Loader2, AlertCircle, Trash2, Pencil, FileUp, Check, GraduationCap, MoreHorizontal, ScrollText } from "lucide-react";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
-import { Page } from "@/components/study/Shell";
 import { BrandLogo } from "@/components/study/BrandLogo";
 import { buildFinalReview, processSyllabus } from "@/lib/study.functions";
 import { Button } from "@/components/ui/button";
@@ -121,31 +120,7 @@ function Courses() {
   const ownCourses = data.filter((c) => !c.is_sample);
 
   return (
-    <Page
-      eyebrow="StudyLamb"
-      title="Your classes"
-      action={
-        <div className="flex items-center gap-2">
-          <LowBalanceNudge />
-          <GemChip />
-          <Link to="/settings" className="gummy-icon" aria-label="Settings">
-            <Settings2 size={18} />
-          </Link>
-          <button
-            className="gummy-icon"
-            aria-label="Sign out"
-            onClick={async () => {
-              await qc.cancelQueries();
-              qc.clear();
-              await supabase.auth.signOut();
-              nav({ to: "/auth", replace: true });
-            }}
-          >
-            <LogOut size={18} />
-          </button>
-        </div>
-      }
-    >
+    <main className="page">
       {deleting && <DeleteDialog title={`Delete this ${deleting.kind}?`}
         description={deleting.kind === "class" ? "This also removes its exams and study materials. This can't be undone." : "This removes the exam and its study materials. This can't be undone."}
         onClose={() => setDeleting(null)} onConfirm={async () => {
@@ -264,7 +239,7 @@ function Courses() {
           </div>
         ) : null}
       </div>
-    </Page>
+    </main>
   );
 }
 

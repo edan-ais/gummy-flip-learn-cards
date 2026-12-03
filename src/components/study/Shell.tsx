@@ -1,10 +1,12 @@
 import { Link, useLocation, useParams } from "@tanstack/react-router";
-import { Layers, Brain, Headphones, PenLine, Play, Pause, ChevronLeft, Settings2, Loader2, Home, X } from "lucide-react";
+import { Layers, Brain, Headphones, PenLine, Play, Pause, ChevronLeft, Settings2, Loader2, Home, X, Flame, Banknote, GraduationCap, Gem, MoreHorizontal, Trophy, Gift, Map } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { useEffect, useState, type ReactNode } from "react";
 import { usePlayer } from "@/lib/player";
 import { useSettings } from "@/lib/settings";
 import { BrandLogo } from "@/components/study/BrandLogo";
+import { useGems } from "@/lib/gems-client";
+import { useStreak } from "@/lib/streak";
 
 const TABS = [
   { to: "/exam/$examId", label: "Home", icon: Home },
@@ -57,7 +59,7 @@ export function WebTopBar() {
       <Link to="/courses" className="side-brand"><BrandLogo compact /><span>StudyLamb</span></Link>
       <nav className="web-topnav">
         <Link to="/courses" data-active={pathname.startsWith("/courses")}>Classes</Link>
-        <Link to="/gems" data-active={pathname.startsWith("/gems")}>BrainBucks</Link>
+        <Link to="/subscription" data-active={pathname.startsWith("/subscription")}>Subscription</Link>
         <Link to="/settings" data-active={pathname.startsWith("/settings")}>Settings</Link>
       </nav>
     </header>
@@ -126,17 +128,67 @@ function Timer() {
   );
 }
 
-export function ExamHeader({ title, examId, today }: { title: string; examId: string; today: number }) {
+/** Top bar on every signed-in screen: profile top left, streak and BrainBucks top right. */
+export function AppTopBar({ name }: { name: string }) {
+  const streak = useStreak();
+  const { balance } = useGems();
+  const initial = (name || "").trim().charAt(0).toUpperCase() || "🐑";
+  return (
+    <header className="app-topbar">
+      <Link to="/profile" className="top-avatar" aria-label="Your profile">
+        {initial}
+      </Link>
+      <div className="top-stats">
+        <span className="top-chip" aria-label={`${streak ?? 0} day streak`}>
+          <Flame size={16} className="streak-icon" aria-hidden />
+          {streak ?? "…"}
+        </span>
+        <Link to="/subscription" className="top-chip" aria-label={`${balance ?? "…"} BrainBucks. Get more`}>
+          <Banknote size={16} className="gem-icon" aria-hidden />
+          {balance ?? "…"}
+        </Link>
+      </div>
+    </header>
+  );
+}
+
+const APP_TABS = [
+  { to: "/courses", label: "Classes", icon: GraduationCap },
+  { to: "/subscription", label: "Subscription", icon: Gem },
+  { to: "/more", label: "More", icon: MoreHorizontal },
+  { to: "/leaderboard", label: "Leaderboard", icon: Trophy },
+  { to: "/quest", label: "Quest", icon: Gift },
+  { to: "/roadmap", label: "Roadmap", icon: Map },
+] as const;
+
+/** App-level bottom bar (class pages use ExamTabBar instead). */
+export function AppTabBar() {
+  const { pathname } = useLocation();
+  return (
+    <nav className="tabbar app-tabbar" aria-label="App sections">
+      {APP_TABS.map(({ to, label, icon: Icon }) => {
+        const active = pathname.startsWith(to);
+        return (
+          <Link key={to} to={to} className="tab" data-active={active}>
+            <span className="tab-icon">
+              <Icon size={22} strokeWidth={active ? 2.5 : 2} />
+            </span>
+            <span className="tab-label">{label}</span>
+          </Link>
+        );
+      })}
+    </nav>
+  );
+}
+
+export function ExamHeader({ examId, today }: { examId: string; today: number }) {
   return (
     <header className="exam-header">
       <Link to="/exam/$examId" params={{ examId }} className="gummy-icon sm" aria-label="Exam home">
         <ChevronLeft size={18} />
       </Link>
-      <p className="min-w-0 flex-1 truncate text-sm font-extrabold">{title}</p>
+      <span className="flex-1" />
       <ProgressChip today={today} />
-      <Link to="/settings" className="gummy-icon sm" aria-label="Settings">
-        <Settings2 size={16} />
-      </Link>
     </header>
   );
 }

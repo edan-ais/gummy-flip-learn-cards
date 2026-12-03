@@ -98,7 +98,7 @@ export function useSpendGuard() {
 export function GemChip() {
   const { balance } = useGems();
   return (
-    <Link to="/gems" className="goal-chip gem-chip" aria-label={`${balance ?? "…"} BrainBucks. Get more`}>
+    <Link to="/subscription" className="goal-chip gem-chip" aria-label={`${balance ?? "…"} BrainBucks. Get more`}>
       <Banknote size={16} className="gem-icon" />
       <span>{balance ?? "…"}</span>
     </Link>

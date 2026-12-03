@@ -1,7 +1,8 @@
-import { createFileRoute, Outlet, redirect } from "@tanstack/react-router";
+import { createFileRoute, Outlet, redirect, useLocation } from "@tanstack/react-router";
 import { useEffect } from "react";
 import { syncWidgets } from "@/lib/widget-sync";
 import { supabase } from "@/integrations/supabase/client";
+import { AppTabBar, AppTopBar } from "@/components/study/Shell";
 
 export const Route = createFileRoute("/_authenticated")({
   ssr: false,
@@ -14,11 +15,21 @@ export const Route = createFileRoute("/_authenticated")({
 });
 
 function Shell() {
+  const { user } = Route.useRouteContext();
+  const { pathname } = useLocation();
+  const inClass = pathname.startsWith("/exam/");
   useEffect(() => {
     syncWidgets();
     const on = () => document.visibilityState === "visible" && syncWidgets();
     document.addEventListener("visibilitychange", on);
     return () => document.removeEventListener("visibilitychange", on);
   }, []);
-  return <Outlet />;
+  const name = String(user.user_metadata?.name ?? user.email ?? "");
+  return (
+    <>
+      <AppTopBar name={name} />
+      <Outlet />
+      {!inClass && <AppTabBar />}
+    </>
+  );
 }

@@ -28,7 +28,7 @@ function ExamLayout() {
   const home = pathname.replace(/\/$/, "").endsWith(examId);
   return (
     <div className="exam-layout" data-home={home}>
-      {!home && <ExamHeader title={data.exam.title} examId={examId} today={data.today} />}
+      {!home && <ExamHeader examId={examId} today={data.today} />}
       <Outlet />
       <ExamTabBar examId={examId} title={data.exam.title} script={isScript(data.materials)} />
       <GoalCelebration today={data.today} userId={user.id} />
