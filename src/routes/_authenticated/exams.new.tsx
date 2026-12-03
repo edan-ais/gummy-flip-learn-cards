@@ -33,6 +33,8 @@ export const Route = createFileRoute("/_authenticated/exams/new")({
   component: NewExam,
 });
 
+import { shrinkImage } from "@/lib/shrink-image";
+
 type Item = { id: string; file?: File; text?: string; name: string; kind: "pdf" | "image" | "doc" | "text"; hash?: string };
 
 async function hashFile(f: File) {
@@ -86,7 +88,10 @@ function NewExam() {
   const addFiles = async (files: FileList | null) => {
     const next: Item[] = [];
     const known = await knownHashes();
-    for (const f of Array.from(files ?? [])) {
+    const picked = Array.from(files ?? []);
+    const prep = picked.some((x) => x.type.startsWith("image/")) ? toast.loading("Getting your photos ready…") : null;
+    for (let f of picked) {
+      if (f.type.startsWith("image/")) f = await shrinkImage(f);
       const k = kindOf(f);
       if (!k) {
         toast.error(`${f.name}: use PDF, photos, Word (.docx) or text files.`);
@@ -103,6 +108,7 @@ function NewExam() {
       }
       next.push({ id: crypto.randomUUID(), file: f, name: f.name, kind: k, hash });
     }
+    if (prep) toast.dismiss(prep);
     setItems((x) => [...x, ...next]);
   };
 

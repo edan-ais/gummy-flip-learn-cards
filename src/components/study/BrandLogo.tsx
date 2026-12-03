@@ -7,11 +7,7 @@ export function BrandLogo({ compact = false }: { compact?: boolean }) {
 export function StudySplash() {
   return (
     <div className="study-splash lamby-splash" role="status" aria-label="Loading StudyLamb">
-      <div className="lamby-splash-stage" aria-hidden>
-        <i className="sparkle s1" /><i className="sparkle s2" /><i className="sparkle s3" />
-        <BrandLogo />
-        <span className="lamby-splash-shadow" />
-      </div>
+      <video className="ob-wave splash-clip" src="/lamby/idle.mp4" poster="/lamby/idle.jpg" autoPlay muted loop playsInline disablePictureInPicture aria-hidden />
       <h1 className="page-title">StudyLamb</h1>
       <p className="lamby-splash-sub">Lamby is getting your desk ready<span className="dots" aria-hidden><i>.</i><i>.</i><i>.</i></span></p>
     </div>

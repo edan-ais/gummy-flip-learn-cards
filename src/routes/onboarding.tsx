@@ -1,6 +1,7 @@
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
+import { shrinkImage } from "@/lib/shrink-image";
 import { X, Check, Bell, Flame, Sparkles, Upload } from "lucide-react";
 import { persistPendingUpload } from "@/lib/pending-upload";
 import lamby from "@/assets/professor-lamby.png.asset.json";
@@ -15,6 +16,7 @@ export const Route = createFileRoute("/onboarding")({
       { title: "Welcome · StudyLamb" },
       { name: "description", content: "Meet Professor Lamby and set up your study plan." },
     ],
+    links: [{ rel: "preload", as: "image", href: "/lamby/wave.jpg" }, { rel: "preload", as: "image", href: "/lamby/idle.jpg" }],
   }),
   component: Onboarding,
 });
@@ -45,10 +47,10 @@ const GRADES = ["Just pass", "C", "B", "A", "A+"];
 const TIMES = [5, 10, 15, 30, 60];
 const FORMATS = ["Multiple choice", "Written answers", "Essays", "Problem solving", "A combination", "Not sure yet"];
 const LESSON = [
-  { q: "You just read a chapter. What helps you remember it longest?", a: ["Read it through a second time", "Close the book and recall what you can"], c: 1, ok: "Pulling it from memory beats re-reading." },
-  { q: "You have 4 hours to study this week. To remember it weeks later, it's best to...", a: ["Do one 4-hour session the night before", "Do four 1-hour sessions on different days"], c: 1, ok: "Spreading study out beats cramming for lasting memory." },
-  { q: "Practicing math. Which order teaches you more?", a: ["Mix different problem types together", "Finish one type, then move to the next"], c: 0, ok: "Mixing types trains you to pick the right method." },
-  { q: "The night before your exam, it's best to...", a: ["Study until 3 AM", "Review, then get a full night's sleep"], c: 1, ok: "Sleep helps your brain lock in what you learned." },
+  { q: "You just read a chapter. What helps you remember it longest?", a: ["Read it through a second time", "Close the book and recall what you can"], c: 1, ok: "Pulling it from memory beats re-reading.", s: { t: "Roediger & Karpicke, 2006", u: "https://pubmed.ncbi.nlm.nih.gov/16507066/" } },
+  { q: "You have 4 hours to study this week. To remember it weeks later, it's best to...", a: ["Do one 4-hour session the night before", "Do four 1-hour sessions on different days"], c: 1, ok: "Spreading study out beats cramming for lasting memory.", s: { t: "Cepeda et al., 2006", u: "https://pubmed.ncbi.nlm.nih.gov/16719566/" } },
+  { q: "Practicing math. Which order teaches you more?", a: ["Mix different problem types together", "Finish one type, then move to the next"], c: 0, ok: "Mixing types trains you to pick the right method.", s: { t: "Rohrer & Taylor, 2007", u: "https://link.springer.com/article/10.1007/s11251-007-9015-8" } },
+  { q: "The night before your exam, it's best to...", a: ["Study until 3 AM", "Review, then get a full night's sleep"], c: 1, ok: "Sleep helps your brain lock in what you learned.", s: { t: "Stickgold, 2005", u: "https://www.nature.com/articles/nature04286" } },
 ];
 
 function LambyClip({ name, loop = true, sm = false }: { name: string; loop?: boolean; sm?: boolean }) {
@@ -129,9 +131,9 @@ function Onboarding() {
   const [whenIdx, setWhenIdx] = useState<number | null>(null);
   const [whenDate, setWhenDate] = useState("");
   const [know, setKnow] = useState(0);
-  const [grade, setGrade] = useState("");
+  const [grade, setGrade] = useState<string[]>([]);
   const [minutes, setMinutes] = useState(15);
-  const [format, setFormat] = useState("");
+  const [format, setFormat] = useState<string[]>([]);
   const [files, setFiles] = useState<File[]>([]);
   const fileRef = useRef<HTMLInputElement>(null);
   const [commit, setCommit] = useState(0);
@@ -151,6 +153,11 @@ function Onboarding() {
 
   useEffect(() => {
     supabase.auth.getSession().then(({ data }) => setSigned(!!data.session));
+  }, []);
+  // Warm the other Lamby clips in the background so later screens start instantly.
+  useEffect(() => {
+    const t = setTimeout(() => { ["idle", "think", "cheer", "read", "celebrating"].forEach((n) => { fetch(`/lamby/${n}.mp4`).catch(() => null); }); }, 1500);
+    return () => clearTimeout(t);
   }, []);
   useEffect(() => {
     if (step !== "clip") return;
@@ -172,12 +179,19 @@ function Onboarding() {
     return () => { alive = false; };
   }, [step]);
 
-  const next = () => setI((n) => Math.min(n + 1, FLOW.length - 1));
-  const back = () => setI((n) => Math.max(n - 1, 0));
+  // Navigation is tied to the screen it was triggered from, so double taps, mashing and late timers can never skip a screen.
+  const at = i;
+  const next = () => setI((n) => (n === at ? Math.min(n + 1, FLOW.length - 1) : n));
+  const back = () => setI((n) => (n === at ? Math.max(n - 1, 0) : n));
+  const timers = useRef<ReturnType<typeof setTimeout>[]>([]);
+  const later = (fn: () => void, ms: number) => { timers.current.push(setTimeout(fn, ms)); };
+  useEffect(() => () => { timers.current.forEach(clearTimeout); timers.current = []; }, [step]);
+  const locked = useRef(false);
+  useEffect(() => { locked.current = false; }, [step, qi]);
   const counted = COUNTED.indexOf(step);
   const pct = counted >= 0 ? ((counted + 1) / (COUNTED.length + 1)) * 100 : 0;
   const showBar = counted >= 0 || step === "lesson";
-  const LQ = qs ?? LESSON;
+  const LQ: { q: string; a: string[]; c: number; ok: string; s?: { t: string; u: string } }[] = qs ?? LESSON;
   const lessonPct = ((qi + (pick !== null ? 1 : 0)) / LQ.length) * 100;
 
   const days = (() => {
@@ -193,25 +207,40 @@ function Onboarding() {
 
   const toggle = (list: string[], v: string, set: (x: string[]) => void) => set(list.includes(v) ? list.filter((x) => x !== v) : [...list, v]);
 
-  const addFiles = (list: FileList | null) => {
-    if (!list) return;
-    setFiles((cur) => [...cur, ...Array.from(list)].slice(0, 12));
+  const [prepping, setPrepping] = useState(0);
+  const [fileErr, setFileErr] = useState("");
+  // Copy the picked files first: clearing the input empties the live FileList, which used to drop every upload.
+  const addFiles = async (list: FileList | null) => {
+    const picked = list ? Array.from(list) : [];
+    if (!picked.length) return;
+    setFileErr("");
+    setPrepping((n) => n + picked.length);
+    const out: File[] = [];
+    for (const f of picked) {
+      try { out.push(await shrinkImage(f)); } catch { setFileErr(`Couldn't read ${f.name}. Try a different file.`); }
+      setPrepping((n) => Math.max(0, n - 1));
+    }
+    setFiles((cur) => [...cur, ...out].slice(0, 12));
   };
 
   const createProfile = async () => {
     if (!name.trim() || !/^\S+@\S+\.\S+$/.test(email.trim()) || pw.length < 6) return toast("Add your name, a real email, and a password with 6+ characters.");
+    if (locked.current) return;
+    locked.current = true;
     setBusy(true);
     const em = email.trim().toLowerCase();
     await studySignUp({ data: { email: em, password: pw } }).catch(() => null);
     let r = await supabase.auth.signInWithPassword({ email: em, password: pw });
     if (r.error) { await new Promise((ok) => setTimeout(ok, 1200)); r = await supabase.auth.signInWithPassword({ email: em, password: pw }); }
     setBusy(false);
-    if (r.error) return toast.error("That email may already have an account. Try signing in.");
-    await supabase.auth.updateUser({ data: { name: name.trim(), age: age ? Number(age) : null, final_days: days, target_grade: grade } }).catch(() => null);
+    if (r.error) { locked.current = false; return toast.error("That email may already have an account. Try signing in."); }
+    await supabase.auth.updateUser({ data: { name: name.trim(), age: age ? Number(age) : null, final_days: days, target_grade: [...grade].sort((a, b) => GRADES.indexOf(b) - GRADES.indexOf(a))[0] ?? "" } }).catch(() => null);
     try { localStorage.setItem("studylamb.onboarding", JSON.stringify({ name, what, days, know, grade, minutes, format })); } catch { /* ignore */ }
     next();
   };
   const finishAuth = async () => {
+    if (locked.current) return;
+    locked.current = true;
     try { localStorage.setItem("studylamb-onboarded", "1"); } catch { /* private browsing */ }
     if (files.length) {
       try {
@@ -255,10 +284,11 @@ function Onboarding() {
       foot = <Btn label="CONTINUE" onClick={next} disabled={whenIdx === null && !whenDate} />;
       break;
     case "know":
-      body = (<><Lamby text="How prepared do you feel?" /><div className="ob-list">{KNOW.map((k) => <button type="button" key={k.t} className={`ob-opt bars${know === k.n ? " on" : ""}`} onClick={() => { setKnow(k.n); setTimeout(next, 700); }}><span className="ob-sig" aria-hidden>{[1, 2, 3, 4, 5].map((b) => <i key={b} className={b <= k.n ? "f" : ""} style={{ height: 6 + b * 3 }} />)}</span>{k.t}</button>)}</div></>);
+      body = (<><Lamby text="How prepared do you feel?" /><div className="ob-list">{KNOW.map((k) => <button type="button" key={k.t} className={`ob-opt bars${know === k.n ? " on" : ""}`} onClick={() => { setKnow(k.n); later(next, 700); }}><span className="ob-sig" aria-hidden>{[1, 2, 3, 4, 5].map((b) => <i key={b} className={b <= k.n ? "f" : ""} style={{ height: 6 + b * 3 }} />)}</span>{k.t}</button>)}</div></>);
       break;
     case "grade":
-      body = (<><Lamby text="What grade are you aiming for?" /><div className="ob-list">{GRADES.map((g) => <Opt key={g} label={g} on={grade === g} onClick={() => { setGrade(g); setTimeout(next, 700); }} />)}</div></>);
+      body = (<><Lamby text="What grade are you aiming for?" /><div className="ob-list">{GRADES.map((g) => <Opt key={g} label={g} on={grade.includes(g)} onClick={() => toggle(grade, g, setGrade)} />)}</div><div className="ob-fine">Pick all that apply</div></>);
+      foot = <Btn label="CONTINUE" onClick={next} disabled={!grade.length} />;
       break;
     case "time":
       body = (<><Lamby text="How much time can we study together each day?" /><div className="ob-list">{TIMES.map((m) => <Opt key={m} label={`${m} minutes`} on={minutes === m} onClick={() => setMinutes(m)} />)}</div></>);
@@ -269,18 +299,19 @@ function Onboarding() {
       foot = <Btn label="CONTINUE" onClick={next} />;
       break;
     case "format":
-      body = (<><Lamby text="What does your final look like?" /><div className="ob-list">{FORMATS.map((f) => <Opt key={f} label={f} on={format === f} onClick={() => { setFormat(f); setTimeout(next, 700); }} />)}</div></>);
+      body = (<><Lamby text="What does your final look like?" /><div className="ob-list">{FORMATS.map((f) => <Opt key={f} label={f} on={format.includes(f)} onClick={() => toggle(format, f, setFormat)} />)}</div><div className="ob-fine">Pick all that apply</div></>);
+      foot = <Btn label="CONTINUE" onClick={next} disabled={!format.length} />;
       break;
     case "upload":
-      body = (<><Lamby text="Show me what you're studying!" /><div className="ob-drop" role="button" tabIndex={0} aria-label="Choose files to upload" onClick={() => fileRef.current?.click()} onKeyDown={(e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); fileRef.current?.click(); } }}><Upload size={28} aria-hidden /><b>Upload notes, photos, PDFs, slides or study guides</b></div><input ref={fileRef} type="file" hidden multiple accept=".pdf,image/*,.docx,.txt,.md,text/plain,.pptx" onChange={(e) => { addFiles(e.target.files); e.target.value = ""; }} />{files.length > 0 && <div className="ob-fine"><b>{files.length} {files.length === 1 ? "file" : "files"} added</b>: {files.slice(0, 2).map((f) => f.name).join(", ")}{files.length > 2 ? ` and ${files.length - 2} more` : ""}</div>}</>);
-      foot = (<><Btn label="CONTINUE" onClick={next} disabled={!files.length} /><Btn ghost label="SKIP FOR NOW" onClick={next} /></>);
+      body = (<><Lamby text="Show me what you're studying!" /><div className="ob-drop" role="button" tabIndex={0} aria-label="Choose files to upload" onClick={() => fileRef.current?.click()} onKeyDown={(e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); fileRef.current?.click(); } }}><Upload size={28} aria-hidden /><b>Upload notes, photos, PDFs, slides or study guides</b></div><input ref={fileRef} type="file" hidden multiple accept=".pdf,image/*,.docx,.txt,.md,text/plain,.pptx" onChange={(e) => { const l = e.target.files; void addFiles(l); e.target.value = ""; }} />{prepping > 0 && <div className="ob-fine" role="status">Getting your {prepping === 1 ? "file" : "files"} ready…</div>}{fileErr && <div className="ob-fine" role="alert">{fileErr}</div>}{files.length > 0 && <div className="ob-fine"><b>{files.length} {files.length === 1 ? "file" : "files"} added</b>: {files.slice(0, 2).map((f) => f.name).join(", ")}{files.length > 2 ? ` and ${files.length - 2} more` : ""}</div>}</>);
+      foot = (<><Btn label="CONTINUE" onClick={next} disabled={!files.length || prepping > 0} /><Btn ghost label="SKIP FOR NOW" onClick={next} /></>);
       break;
     case "build":
       body = <div className="ob-center"><LambyClip name="think" /><div className="ob-sub big">Building your personalized study plan</div><div className="ob-sub">A little Lamby magic is happening!</div><div className="ob-spin" aria-hidden /></div>;
       break;
     case "roadmap": {
       const mid = Math.max(2, Math.round(days / 2));
-      body = (<><Lamby text="Your personalized roadmap to finals day" /><ol className="ob-road"><li><b>Today</b><span>First study session and a baseline score</span></li><li><b>Day 2 to {Math.max(2, mid)}</b><span>{minutes} minutes a day on your weak spots</span></li><li><b>Day {mid + 1} to {Math.max(mid + 1, days - 1)}</b><span>Practice questions{format ? ` in your ${format.toLowerCase()} style` : ""}</span></li><li><b>Finals day{days > 1 ? `, day ${days}` : ""}</b><span>You're ready{grade ? `. Goal: ${grade}` : ""}</span></li></ol></>);
+      body = (<><Lamby text="Your personalized roadmap to finals day" /><ol className="ob-road"><li><b>Today</b><span>First study session and a baseline score</span></li><li><b>Day 2 to {Math.max(2, mid)}</b><span>{minutes} minutes a day on your weak spots</span></li><li><b>Day {mid + 1} to {Math.max(mid + 1, days - 1)}</b><span>Practice questions{format.length ? ` in your ${format.join(" and ").toLowerCase()} style` : ""}</span></li><li><b>Finals day{days > 1 ? `, day ${days}` : ""}</b><span>You're ready{grade ? `. Goal: ${grade}` : ""}</span></li></ol></>);
       foot = <Btn label="CONTINUE" onClick={next} />;
       break;
     }
@@ -289,7 +320,7 @@ function Onboarding() {
       break;
     case "lesson": {
       const L = LQ[qi];
-      body = (<><Lamby small text={pick === null ? personal ? "Questions from YOUR notes. Tap your answer." : "First study session. Tap your answer." : pick === L.c ? L.ok : "Not quite. Now you know!"} /><div className="ob-q">{L.q}</div><div className="ob-list">{L.a.map((a, n) => <button type="button" key={a} disabled={pick !== null} className={`ob-opt${pick === n ? (n === L.c ? " right" : " wrong") : pick !== null && n === L.c ? " right" : ""}`} onClick={() => { setPick(n); if (n === L.c) setRight((r) => r + 1); }}>{a}</button>)}</div></>);
+      body = (<><Lamby small text={pick === null ? personal ? "Questions from YOUR notes. Tap your answer." : "First study session. Tap your answer." : pick === L.c ? L.ok : "Not quite. Now you know!"} /><div className="ob-q">{L.q}</div><div className="ob-cite">{L.s ? <a href={L.s.u} target="_blank" rel="noopener noreferrer">Source: {L.s.t} ↗</a> : <span>From your own notes</span>}</div><div className="ob-list">{L.a.map((a, n) => <button type="button" key={a} disabled={pick !== null} className={`ob-opt${pick === n ? (n === L.c ? " right" : " wrong") : pick !== null && n === L.c ? " right" : ""}`} onClick={() => { if (locked.current || pick !== null) return; locked.current = true; setPick(n); if (n === L.c) setRight((r) => r + 1); }}>{a}</button>)}</div></>);
       foot = <Btn label={qi === LQ.length - 1 ? "FINISH" : "CONTINUE"} disabled={pick === null} onClick={() => { if (qi === LQ.length - 1) next(); else { setQi(qi + 1); setPick(null); } }} />;
       break;
     }
@@ -302,7 +333,7 @@ function Onboarding() {
       foot = <Btn label="CONTINUE" onClick={next} />;
       break;
     case "ignite":
-      body = <div className="ob-center"><Lamby text={lit ? "WHOOSH! Look at that!" : "Let's get fired up!"} /><div className={`ob-igwrap${lit ? " lit" : ""}`}><button type="button" className="ob-ignite" disabled={lit} onClick={() => { setLit(true); setTimeout(() => { setLit(false); next(); }, 1500); }} aria-label="Ignite streak"><Flame size={90} /></button>{lit && [0, 1, 2, 3, 4, 5, 6, 7].map((n) => <i key={n} className="ob-ember" style={{ ["--a" as string]: `${n * 45}deg`, animationDelay: `${n * 40}ms` }} />)}</div><div className="ob-sub">{lit ? "Your streak is on fire!" : "Tap the flame to ignite your streak"}</div></div>;
+      body = <div className="ob-center"><Lamby text={lit ? "WHOOSH! Look at that!" : "Let's get fired up!"} /><div className={`ob-igwrap${lit ? " lit" : ""}`}><button type="button" className="ob-ignite" disabled={lit} onClick={() => { if (locked.current) return; locked.current = true; setLit(true); later(() => { setLit(false); next(); }, 1500); }} aria-label="Ignite streak"><Flame size={90} /></button>{lit && [0, 1, 2, 3, 4, 5, 6, 7].map((n) => <i key={n} className="ob-ember" style={{ ["--a" as string]: `${n * 45}deg`, animationDelay: `${n * 40}ms` }} />)}</div><div className="ob-sub">{lit ? "Your streak is on fire!" : "Tap the flame to ignite your streak"}</div></div>;
       break;
     case "born":
       body = <div className="ob-center"><div className="ob-flamebig" aria-hidden><Flame size={64} /></div><div className="ob-bignum fire pop">1</div><div className="ob-sub big">day streak</div><div className="ob-sub">Every great achievement starts with day one!</div><div className="ob-week" aria-hidden>{["M", "T", "W", "T", "F", "S", "S"].map((d, n) => <span key={n} className={n === 0 ? "on" : ""} style={n === 0 ? { animationDelay: "700ms" } : undefined}>{d}</span>)}</div></div>;
