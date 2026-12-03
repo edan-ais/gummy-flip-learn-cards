@@ -7,9 +7,9 @@ const config: CapacitorConfig = {
   appName: 'StudyLamb',
   webDir: 'native-shell',
   server: {
-    url: 'https://gummy-flip-learn-cards.orange-smoke-b50e.workers.dev',
+    url: 'https://studylamb.waiwiser.com',
     cleartext: false,
-    allowNavigation: ['gummy-flip-learn-cards.orange-smoke-b50e.workers.dev'],
+    allowNavigation: ['studylamb.waiwiser.com'],
   },
   // Full-bleed web view: the page paints under the status bar and home bar and pads itself with env(safe-area-inset-*).
   ios: { contentInset: 'never', backgroundColor: '#c4a7f5' },
