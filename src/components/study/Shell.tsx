@@ -1,5 +1,5 @@
 import { Link, useLocation, useParams } from "@tanstack/react-router";
-import { Layers, Brain, Headphones, PenLine, Play, Pause, Loader2, Home, X, Flame, Banknote, GraduationCap, Gem, MoreHorizontal, Trophy, Gift, Map } from "lucide-react";
+import { Layers, Brain, Headphones, PenLine, Play, Pause, Loader2, Home, X, Flame, Banknote, GraduationCap, Gem, MoreHorizontal, Trophy, Gift, Map, Settings2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { useEffect, useState, type ReactNode } from "react";
 import { usePlayer } from "@/lib/player";
@@ -128,10 +128,17 @@ function Timer() {
 }
 
 /** Top bar on every signed-in screen: profile top left, streak and BrainBucks top right. */
-export function AppTopBar({ name, today }: { name: string; today?: number }) {
+export function AppTopBar({ name, today, settingsOnly = false }: { name: string; today?: number; settingsOnly?: boolean }) {
   const streak = useStreak();
   const { balance } = useGems();
   const initial = (name || "").trim().charAt(0).toUpperCase() || "🐑";
+  // On the Settings screen the bar shows just the settings button: no avatar, streak or BrainBucks.
+  if (settingsOnly) return (
+    <header className="app-topbar settings-only">
+      <span />
+      <Link to="/settings" className="top-chip top-settings" aria-label="Settings" aria-current="page"><Settings2 size={20} aria-hidden /></Link>
+    </header>
+  );
   return (
     <header className="app-topbar">
       <Link to="/profile" className="top-avatar" aria-label="Your profile">
