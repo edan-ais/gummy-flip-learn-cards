@@ -52,7 +52,39 @@ const LESSON = [
 ];
 
 function LambyClip({ name, loop = true, sm = false }: { name: string; loop?: boolean; sm?: boolean }) {
-  return <video className={`ob-wave${sm ? " sm" : ""}`} src={`/lamby/${name}.mp4`} poster={`/lamby/${name}.jpg`} autoPlay muted loop={loop} playsInline disablePictureInPicture disableRemotePlayback preload="auto" aria-hidden />;
+  const ref = useRef<HTMLVideoElement>(null);
+  useEffect(() => {
+    const v = ref.current;
+    if (!v) return;
+    const cv = document.createElement("canvas");
+    cv.width = 24; cv.height = 24;
+    const cx = cv.getContext("2d", { willReadFrequently: true });
+    if (!cx) return;
+    const apply = (src: CanvasImageSource) => {
+      try {
+        cx.drawImage(src, 0, 0, 24, 24);
+        const d = cx.getImageData(0, 0, 24, 24).data;
+        let r = 0, g = 0, b = 0, n = 0;
+        for (let y = 0; y < 24; y++) for (let x = 0; x < 24; x++) {
+          if (!((x < 3 || x > 20) && (y < 3 || y > 20))) continue;
+          const i = (y * 24 + x) * 4; r += d[i]; g += d[i + 1]; b += d[i + 2]; n++;
+        }
+        document.querySelector<HTMLElement>(".ob-root")?.style.setProperty("--ob-bg", `rgb(${Math.round(r / n)},${Math.round(g / n)},${Math.round(b / n)})`);
+      } catch { /* ignore */ }
+    };
+    const img = new Image();
+    img.onload = () => { if (v.readyState < 2) apply(img); };
+    img.src = `/lamby/${name}.jpg`;
+    let alive = true, last = 0;
+    const tick = (t: number) => {
+      if (!alive) return;
+      if (t - last > 100 && v.readyState >= 2) { last = t; apply(v); }
+      requestAnimationFrame(tick);
+    };
+    requestAnimationFrame(tick);
+    return () => { alive = false; };
+  }, [name]);
+  return <video ref={ref} className={`ob-wave${sm ? " sm" : ""}`} src={`/lamby/${name}.mp4`} poster={`/lamby/${name}.jpg`} autoPlay muted loop={loop} playsInline disablePictureInPicture disableRemotePlayback preload="auto" aria-hidden />;
 }
 
 function Lamby({ text, small }: { text: string; small?: boolean }) {

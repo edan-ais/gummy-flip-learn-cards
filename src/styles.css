@@ -2551,7 +2551,7 @@ body { min-height: 100dvh; }
 @media (prefers-reduced-motion: reduce) { .lamby-talk-pic, .lamby-talk-bubble { animation: none; } }
 
 /* ---- Onboarding v2: one screen at a time, never scrolls ---- */
-.ob-root { position: fixed; inset: 0; z-index: 60; display: flex; flex-direction: column; overflow: hidden; background: var(--ob-bg, #c5a8f6); color: var(--ink, #1d2b3a); padding: env(safe-area-inset-top) 18px calc(env(safe-area-inset-bottom) + 14px); height: 100dvh; }
+.ob-root { position: fixed; inset: 0; z-index: 60; display: flex; flex-direction: column; overflow: hidden; background: var(--ob-bg, #c4a7f5); color: var(--ink, #1d2b3a); padding: env(safe-area-inset-top) 18px calc(env(safe-area-inset-bottom) + 14px); height: 100dvh; }
 .ob-top { display: flex; align-items: center; gap: 10px; height: 52px; flex-shrink: 0; }
 .ob-x { width: 32px; height: 32px; display: grid; place-items: center; font-size: 28px; color: #2e4560; background: none; border: 0; }
 .ob-bar { flex: 1; height: 14px; border-radius: 9px; background: rgba(255,255,255,.6); overflow: hidden; }
