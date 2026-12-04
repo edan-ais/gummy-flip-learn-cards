@@ -1,0 +1,87 @@
+import { createFileRoute } from "@tanstack/react-router";
+import { useQuery } from "@tanstack/react-query";
+import { useMemo, useState } from "react";
+import { ChevronLeft, ChevronRight, Flame } from "lucide-react";
+import { supabase } from "@/integrations/supabase/client";
+
+export const Route = createFileRoute("/_authenticated/streak")({
+  head: () => ({ meta: [
+    { title: "Streak · StudyLamb" },
+    { name: "description", content: "Your StudyLamb study streak." },
+    { property: "og:title", content: "Streak · StudyLamb" },
+    { property: "og:description", content: "Your StudyLamb study streak." },
+    { property: "og:type", content: "website" },
+    { name: "twitter:card", content: "summary" },
+  ] }),
+  component: StreakPage,
+});
+
+const key = (d: Date) => `${d.getFullYear()}-${d.getMonth()}-${d.getDate()}`;
+
+function StreakPage() {
+  const q = useQuery({
+    queryKey: ["streak-days"],
+    staleTime: 60_000,
+    queryFn: async () => {
+      const { data } = await supabase.from("review_state").select("updated_at").limit(5000);
+      return (data ?? []).map((r) => new Date(r.updated_at));
+    },
+  });
+  const [offset, setOffset] = useState(0);
+  const stats = useMemo(() => {
+    const days = new Set((q.data ?? []).map(key));
+    const d = new Date();
+    if (!days.has(key(d))) d.setDate(d.getDate() - 1);
+    let current = 0;
+    while (days.has(key(d))) { current++; d.setDate(d.getDate() - 1); }
+    const sorted = [...new Set((q.data ?? []).map((x) => new Date(x.getFullYear(), x.getMonth(), x.getDate()).getTime()))].sort((a, b) => a - b);
+    let best = 0, run = 0, prev = 0;
+    for (const t of sorted) {
+      run = prev && Math.round((t - prev) / 86400000) === 1 ? run + 1 : 1;
+      best = Math.max(best, run);
+      prev = t;
+    }
+    return { days, current, best, total: sorted.length };
+  }, [q.data]);
+
+  const today = new Date();
+  const first = new Date(today.getFullYear(), today.getMonth() + offset, 1);
+  const count = new Date(first.getFullYear(), first.getMonth() + 1, 0).getDate();
+  const cells: (number | null)[] = [...Array(first.getDay()).fill(null), ...Array.from({ length: count }, (_, i) => i + 1)];
+
+  return (
+    <main className="page streak-page">
+      <section className="gummy-card streak-hero animate-rise" style={{ textAlign: "center", padding: 24 }}>
+        <Flame size={44} className="streak-icon" aria-hidden />
+        <div className="font-display" style={{ fontSize: 56, fontWeight: 800, lineHeight: 1 }}>{stats.current}</div>
+        <p className="text-muted-foreground">{stats.current === 1 ? "day streak" : "day streak"}</p>
+        <p className="text-sm" style={{ marginTop: 8 }}>
+          {stats.current > 0 ? "Review a card every day to keep it going." : "Review a card today to start a streak."}
+        </p>
+        <div style={{ display: "flex", justifyContent: "center", gap: 32, marginTop: 16 }}>
+          <div><strong style={{ fontSize: 22 }}>{stats.best}</strong><div className="text-xs text-muted-foreground">Best streak</div></div>
+          <div><strong style={{ fontSize: 22 }}>{stats.total}</strong><div className="text-xs text-muted-foreground">Days studied</div></div>
+        </div>
+      </section>
+      <section className="gummy-card" style={{ padding: 16, marginTop: 12 }}>
+        <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", marginBottom: 8 }}>
+          <button type="button" className="gummy-icon sm" aria-label="Previous month" onClick={() => setOffset(offset - 1)}><ChevronLeft size={18} /></button>
+          <strong>{first.toLocaleDateString(undefined, { month: "long", year: "numeric" })}</strong>
+          <button type="button" className="gummy-icon sm" aria-label="Next month" disabled={offset >= 0} onClick={() => setOffset(offset + 1)}><ChevronRight size={18} /></button>
+        </div>
+        <div style={{ display: "grid", gridTemplateColumns: "repeat(7, 1fr)", gap: 6, textAlign: "center" }}>
+          {["S", "M", "T", "W", "T", "F", "S"].map((d, i) => <span key={i} className="text-xs text-muted-foreground">{d}</span>)}
+          {cells.map((n, i) => {
+            if (n === null) return <span key={i} />;
+            const on = stats.days.has(key(new Date(first.getFullYear(), first.getMonth(), n)));
+            return (
+              <span key={i} aria-label={on ? `Studied on day ${n}` : undefined}
+                style={{ aspectRatio: "1", display: "grid", placeItems: "center", borderRadius: 999, fontSize: 13, fontWeight: 700,
+                  background: on ? "var(--primary)" : "transparent", color: on ? "var(--primary-foreground)" : "inherit", opacity: on ? 1 : .6 }}>{n}</span>
+            );
+          })}
+        </div>
+      </section>
+    </main>
+  );
+}
