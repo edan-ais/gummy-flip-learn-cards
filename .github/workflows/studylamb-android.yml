@@ -13,8 +13,12 @@ on:
         description: 'Version name shown to users'
         type: string
         default: '1.0.0'
+      release_tag:
+        description: 'If set, also publish the signed AAB as a GitHub release with this tag'
+        type: string
+        default: ''
 permissions:
-  contents: read
+  contents: write
 jobs:
   android:
     runs-on: ubuntu-latest
@@ -69,6 +73,13 @@ jobs:
               }
           }
           GRADLE
+      - name: Raise SDK levels (min 24, compile and target 36)
+        run: |
+          set -euo pipefail
+          V=android/variables.gradle
+          sed -i -E 's/minSdkVersion = [0-9]+/minSdkVersion = 24/; s/compileSdkVersion = [0-9]+/compileSdkVersion = 36/; s/targetSdkVersion = [0-9]+/targetSdkVersion = 36/' "$V"
+          echo 'android.suppressUnsupportedCompileSdk=36' >> android/gradle.properties
+          cat "$V"
       - name: Decode the upload key
         env:
           KEYSTORE_B64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
@@ -98,6 +109,16 @@ jobs:
           name: studylamb-android-aab
           path: android/app/build/outputs/bundle/release/app-release.aab
           retention-days: 30
+      - name: Publish release asset
+        if: ${{ inputs.release_tag != '' }}
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ inputs.release_tag }}
+          VNAME: ${{ inputs.version_name }}
+        run: |
+          set -euo pipefail
+          cp android/app/build/outputs/bundle/release/app-release.aab studylamb-$VNAME-upload-signed.aab
+          gh release create "$TAG" studylamb-$VNAME-upload-signed.aab --repo ${{ github.repository }} --title "StudyLamb Android AAB $VNAME (targetSdk 36)" --notes "Upload-key signed Android App Bundle for Google Play. Package com.waiwiser.studylamb. minSdk 24, targetSdk 36."
       - name: Remove job-only signing file
         if: always()
         run: rm -f "$RUNNER_TEMP/upload.jks"
