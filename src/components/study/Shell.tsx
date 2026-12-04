@@ -2,7 +2,7 @@ import { Link, useLocation, useNavigate, useParams } from "@tanstack/react-route
 import { useQueryClient } from "@tanstack/react-query";
 import { DropdownMenu, DropdownMenuTrigger, DropdownMenuContent, DropdownMenuItem } from "@/components/ui/dropdown-menu";
 import { SyllabusUpload } from "@/components/study/SyllabusUpload";
-import { Layers, Brain, Headphones, PenLine, Play, Pause, Loader2, Home, X, Flame, Banknote, GraduationCap, Gem, Plus, ScrollText, Trophy, Gift, Map, Settings2 } from "lucide-react";
+import { Layers, Brain, Headphones, PenLine, Play, Pause, Loader2, Home, X, Star, Banknote, GraduationCap, Gem, Plus, ScrollText, Trophy, Gift, Map, Settings2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { useEffect, useState, type ReactNode } from "react";
 import { usePlayer } from "@/lib/player";
@@ -149,7 +149,7 @@ export function AppTopBar({ name, today, settingsOnly = false }: { name: string;
       </Link>
       <div className="top-stats">
         <Link to="/streak" className="top-chip" aria-label={`${streak ?? 0} day streak. See your streak`}>
-          <Flame size={16} className="streak-icon" aria-hidden />
+          <Star size={16} className="streak-star" aria-hidden fill="currentColor" />
           {streak ?? "…"}
         </Link>
         {today !== undefined && <ProgressChip today={today} />}
