@@ -24,7 +24,39 @@ public class StudyLambWidgetPlugin: CAPPlugin, CAPBridgedPlugin {
 }
 
 class MainViewController: CAPBridgeViewController {
+    private var holdView: UIImageView?
+    private var loadObserver: NSKeyValueObservation?
+
     override func capacitorDidLoad() {
         bridge?.registerPluginInstance(StudyLambWidgetPlugin())
+    }
+
+    /// Keeps the Lamby launch image on screen until the web app has loaded, so there is no plain purple gap.
+    override func viewDidLoad() {
+        super.viewDidLoad()
+        guard let wv = webView, let img = UIImage(named: "Splash") else { return }
+        let v = UIImageView(image: img)
+        v.contentMode = .scaleAspectFill
+        v.clipsToBounds = true
+        v.backgroundColor = UIColor(red: 0.7686, green: 0.6549, blue: 0.9608, alpha: 1)
+        v.frame = view.bounds
+        v.autoresizingMask = [.flexibleWidth, .flexibleHeight]
+        view.addSubview(v)
+        holdView = v
+        loadObserver = wv.observe(\.estimatedProgress, options: [.new]) { [weak self] web, _ in
+            if web.estimatedProgress >= 1.0 {
+                DispatchQueue.main.async { self?.dismissHold(after: 0.5) }
+            }
+        }
+        // Never trap the user behind the image if the network is slow.
+        DispatchQueue.main.asyncAfter(deadline: .now() + 8) { [weak self] in self?.dismissHold(after: 0) }
+    }
+
+    private func dismissHold(after delay: TimeInterval) {
+        guard let v = holdView else { return }
+        holdView = nil
+        loadObserver?.invalidate()
+        loadObserver = nil
+        UIView.animate(withDuration: 0.3, delay: delay, options: [], animations: { v.alpha = 0 }, completion: { _ in v.removeFromSuperview() })
     }
 }
