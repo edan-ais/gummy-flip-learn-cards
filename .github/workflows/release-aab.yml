@@ -1,0 +1,22 @@
+name: release-aab
+on:
+  workflow_dispatch:
+permissions:
+  contents: write
+  actions: read
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Download signed AAB artifact
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh run download 47253884494 --repo ${{ github.repository }} -n studylamb-android-aab -D out
+      - name: Publish pre-release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          find out -type f
+          AAB=$(find out -name '*.aab' | head -n1)
+          cp "$AAB" studylamb-1.0.0-upload-signed.aab
+          gh release create android-aab-v1.0.0 studylamb-1.0.0-upload-signed.aab --repo ${{ github.repository }} --prerelease --title "StudyLamb Android AAB 1.0.0 (versionCode 1)" --notes "Upload-key signed Android App Bundle for Google Play. Package com.waiwiser.studylamb."
