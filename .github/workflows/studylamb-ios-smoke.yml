@@ -53,9 +53,23 @@ jobs:
             xcrun simctl io "$ID" screenshot "$RUNNER_TEMP/shot.png"
             python3 -c "import hashlib;print('screenshot bytes',len(open('$RUNNER_TEMP/shot.png','rb').read()))"
             echo "--- crash reports"
-            ls ~/Library/Logs/DiagnosticReports 2>/dev/null | head
-            for f in ~/Library/Logs/DiagnosticReports/*.ips; do [ -f "$f" ] && { echo "### $f"; head -c 4000 "$f"; }; done
-            perl -e 'alarm 60; exec @ARGV' xcrun simctl spawn "$ID" log show --last 3m --style compact --predicate 'process == "App"' | tail -40
+            for f in ~/Library/Logs/DiagnosticReports/App-*.ips; do
+              [ -f "$f" ] && python3 - "$f" <<'PY'
+          import json,sys
+          raw=open(sys.argv[1]).read()
+          nl=raw.index("\n")
+          d=json.loads(raw[nl+1:])
+          print("CRASH", d.get("exception"), d.get("termination",{}).get("indicator"))
+          imgs=d.get("usedImages",[])
+          th=d["threads"][d.get("faultingThread",0)]
+          for i,fr in enumerate(th.get("frames",[])[:25]):
+              ix=fr.get("imageIndex")
+              im=imgs[ix] if ix is not None and ix<len(imgs) else {}
+              print(i, im.get("name"), fr.get("symbol"), fr.get("sourceFile"), fr.get("sourceLine"))
+          print("ASI", json.dumps(d.get("asi"))[:1500])
+          print("LASTEXC", json.dumps(d.get("lastExceptionBacktrace"))[:1500])
+          PY
+            done
             xcrun simctl shutdown "$ID"
           done
           exit 0
