@@ -85,6 +85,10 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
       { rel: "preconnect", href: "https://fonts.googleapis.com" },
       { rel: "preconnect", href: "https://fonts.gstatic.com", crossOrigin: "anonymous" },
     ],
+    // Paint Lamby on lavender from the very first byte of HTML (inline, no stylesheet or JS wait), so the app never shows blank purple while loading.
+    styles: [
+      { children: "html{background:#cbb1fb}body::before{content:'';position:fixed;inset:0;z-index:-1;background:#cbb1fb url(/lamby/head-think.png) center/min(64vw,300px) auto no-repeat}" },
+    ],
     // Load the font without blocking the first paint (it used to hold the whole page until Google Fonts answered).
     scripts: [
       { children: "(function(){var l=document.createElement('link');l.rel='stylesheet';l.href='https://fonts.googleapis.com/css2?family=Lexend:wght@400;500;600;700&display=swap';document.head.appendChild(l);})();" },
