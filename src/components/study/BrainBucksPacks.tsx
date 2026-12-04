@@ -6,13 +6,13 @@ import { Button } from "@/components/ui/button";
 import { FIRST_OFFERS, GEM_PACKS } from "@/lib/gems";
 import { supabase } from "@/integrations/supabase/client";
 import { useGems, actionError } from "@/lib/gems-client";
-import { buyWithApple, isIosApp, loadApplePrices, type ApplePrice } from "@/lib/iap";
-import { redeemApplePurchase } from "@/lib/iap.functions";
+import { buyAndRedeem, isStoreApp, loadApplePrices, storeName, type ApplePrice } from "@/lib/iap";
+import { redeemApplePurchase, redeemGooglePurchase } from "@/lib/iap.functions";
 
-/** In the iPhone app packs are Apple in-app purchases; on the web purchases are not open yet. */
+/** In the iPhone and Android apps packs are in-app purchases; on the web purchases are not open yet. */
 export function BrainBucksPacks({ only, onPurchased }: { only?: string; onPurchased?: () => void } = {}) {
   const [ios, setIos] = useState(false);
-  useEffect(() => setIos(isIosApp()), []);
+  useEffect(() => setIos(isStoreApp()), []);
   return ios ? <ApplePacks only={only} onPurchased={onPurchased} /> : <WebPacks only={only} />;
 }
 
@@ -28,7 +28,8 @@ function WebPacks({ only }: { only?: string }) {
 }
 
 function ApplePacks({ only, onPurchased }: { only?: string; onPurchased?: () => void }) {
-  const redeem = useServerFn(redeemApplePurchase);
+  const redeemApple = useServerFn(redeemApplePurchase);
+  const redeemGoogle = useServerFn(redeemGooglePurchase);
   const { refresh } = useGems();
   const [prices, setPrices] = useState<ApplePrice | null>(null);
   const [busy, setBusy] = useState<string | null>(null);
@@ -39,8 +40,7 @@ function ApplePacks({ only, onPurchased }: { only?: string; onPurchased?: () => 
     try {
       const { data } = await supabase.auth.getUser();
       if (!data.user) throw new Error("Sign in to buy BrainBucks.");
-      const jws = await buyWithApple(packId, data.user.id);
-      await redeem({ data: { jws } });
+      await buyAndRedeem(packId, data.user.id, redeemApple, redeemGoogle);
       refresh();
       toast.success(`${gems} BrainBucks added.`);
       onPurchased?.();
@@ -58,15 +58,16 @@ function ApplePacks({ only, onPurchased }: { only?: string; onPurchased?: () => 
       <span>{pack.gems} BrainBucks</span>
       <strong>{prices?.[pack.id] ?? "…"}</strong>
     </Button>)}
-    <p className="caption">Purchases are handled by Apple and added right away.</p>
+    <p className="caption">Purchases are handled by {storeName()} and added right away.</p>
   </div>;
 }
 
 /** Second paywall: two one-time first-launch offers. Apple in-app purchases in the iPhone app. */
 export function OfferPacks({ onPurchased }: { onPurchased?: () => void }) {
   const [ios, setIos] = useState(false);
-  useEffect(() => setIos(isIosApp()), []);
-  const redeem = useServerFn(redeemApplePurchase);
+  useEffect(() => setIos(isStoreApp()), []);
+  const redeemApple = useServerFn(redeemApplePurchase);
+  const redeemGoogle = useServerFn(redeemGooglePurchase);
   const { refresh } = useGems();
   const [prices, setPrices] = useState<ApplePrice | null>(null);
   const [busy, setBusy] = useState<string | null>(null);
@@ -78,8 +79,7 @@ export function OfferPacks({ onPurchased }: { onPurchased?: () => void }) {
     try {
       const { data } = await supabase.auth.getUser();
       if (!data.user) throw new Error("Sign in to buy BrainBucks.");
-      const jws = await buyWithApple(id, data.user.id);
-      await redeem({ data: { jws } });
+      await buyAndRedeem(id, data.user.id, redeemApple, redeemGoogle);
       refresh();
       toast.success(`${gems} BrainBucks added.`);
       onPurchased?.();
@@ -97,6 +97,6 @@ export function OfferPacks({ onPurchased }: { onPurchased?: () => void }) {
       <span><b>{o.name}</b><br />{o.gems} BrainBucks <small>({o.note})</small></span>
       <strong>{ios ? prices?.[o.id] ?? "…" : `$${o.usd.toFixed(2)}`}</strong>
     </Button>)}
-    <p className="caption">{ios ? "One-time offers. Handled by Apple and added right away." : "Purchases coming soon"}</p>
+    <p className="caption">{ios ? `One-time offers. Handled by ${storeName()} and added right away.` : "Purchases coming soon"}</p>
   </div>;
 }
