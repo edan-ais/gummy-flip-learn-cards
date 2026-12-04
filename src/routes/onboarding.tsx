@@ -10,6 +10,7 @@ import { studySignUp } from "@/lib/hubl.functions";
 import { quickSession } from "@/lib/quick-session.functions";
 import { WELCOME_GEMS, GEM_COST } from "@/lib/gems";
 import { askForReminders } from "@/lib/reminders";
+import { lambyClipUrl, warmAllLambyClips } from "@/lib/lamby-clips";
 import { BrainBucksPacks, OfferPacks } from "@/components/study/BrainBucksPacks";
 
 export const Route = createFileRoute("/onboarding")({
@@ -57,6 +58,9 @@ const LESSON = [
 
 function LambyClip({ name, loop = true, sm = false, still = false }: { name: string; loop?: boolean; sm?: boolean; still?: boolean }) {
   const ref = useRef<HTMLVideoElement>(null);
+  // Pick the source once: a warmed blob URL when the clip is already in memory,
+  // otherwise the plain path. Never swapped later, so a playing clip never restarts.
+  const [src] = useState(() => lambyClipUrl(name));
   useEffect(() => {
     const v = ref.current;
     if (still) {
@@ -98,7 +102,13 @@ function LambyClip({ name, loop = true, sm = false, still = false }: { name: str
     return () => { alive = false; };
   }, [name, still]);
   if (still) return <img className={`ob-wave${sm ? " sm" : ""}`} src={`/lamby/${name}.jpg`} alt="" aria-hidden />;
-  return <video ref={ref} className={`ob-wave${sm ? " sm" : ""}`} src={`/lamby/${name}.mp4`} poster={`/lamby/${name}.jpg`} autoPlay muted loop={loop} playsInline disablePictureInPicture disableRemotePlayback preload="auto" aria-hidden />;
+  return <video ref={ref} className={`ob-wave${sm ? " sm" : ""}`} src={src} poster={`/lamby/${name}.jpg`} autoPlay muted loop={loop} playsInline disablePictureInPicture disableRemotePlayback preload="auto" aria-hidden />;
+}
+
+function WaveClip() {
+  // Same pick-once rule as LambyClip: the warmed blob when ready, never swapped after.
+  const [src] = useState(() => lambyClipUrl("wave"));
+  return <video className="ob-wave" src={src} poster="/lamby/wave.jpg" autoPlay muted playsInline disablePictureInPicture disableRemotePlayback preload="auto" aria-label="Professor Lamby waving" />;
 }
 
 function Lamby({ text, small }: { text: string; small?: boolean }) {
@@ -167,11 +177,10 @@ function Onboarding() {
   useEffect(() => {
     supabase.auth.getSession().then(({ data }) => setSigned(!!data.session));
   }, []);
-  // Warm the other Lamby clips in the background so later screens start instantly.
-  useEffect(() => {
-    const t = setTimeout(() => { ["idle", "think", "cheer", "read", "celebrating"].forEach((n) => { fetch(`/lamby/${n}.mp4`).catch(() => null); }); }, 1500);
-    return () => clearTimeout(t);
-  }, []);
+  // Warm every Lamby clip into memory right away so each screen's animation starts
+  // the moment it appears instead of sitting on the poster while the video downloads.
+  const [, clipsReady] = useState(0);
+  useEffect(() => warmAllLambyClips(() => clipsReady((n) => n + 1)), []);
   useEffect(() => {
     if (step !== "clip") return;
     const t = setTimeout(() => setI((n) => n + 1), 4500);
@@ -300,7 +309,7 @@ function Onboarding() {
 
   switch (step) {
     case "hi":
-      body = <div className="ob-center"><div className="ob-bubble big">I'm Professor Lamby! Your new study buddy.</div><video className="ob-wave" src="/lamby/wave.mp4" poster="/lamby/wave.jpg" autoPlay muted playsInline disablePictureInPicture disableRemotePlayback preload="auto" aria-label="Professor Lamby waving" /></div>;
+      body = <div className="ob-center"><div className="ob-bubble big">I'm Professor Lamby! Your new study buddy.</div><WaveClip /></div>;
       foot = <Btn label="CONTINUE" onClick={next} />;
       break;
     case "big":

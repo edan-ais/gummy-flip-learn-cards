@@ -2,6 +2,7 @@ import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useEffect } from "react";
 import { BrandLogo } from "@/components/study/BrandLogo";
 import { supabase } from "@/integrations/supabase/client";
+import { warmAllLambyClips } from "@/lib/lamby-clips";
 
 export const Route = createFileRoute("/")({
   head: () => ({
@@ -22,7 +23,10 @@ function Landing() {
   const nav = useNavigate();
   useEffect(() => {
     supabase.auth.getSession().then(({ data }) => {
-      if (data.session) nav({ to: "/courses", replace: true });
+      if (data.session) return nav({ to: "/courses", replace: true });
+      // New visitors head into onboarding next: have Lamby's clips in memory so
+      // each screen's animation starts right away instead of after a download.
+      warmAllLambyClips();
     });
   }, []);
   return (
