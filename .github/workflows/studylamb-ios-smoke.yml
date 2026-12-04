@@ -34,13 +34,12 @@ jobs:
         run: |
           set +e
           APP="$RUNNER_TEMP/Derived/Build/Products/Release-iphonesimulator/App.app"
-          RT=$(xcrun simctl list runtimes available | grep -E 'iOS' | tail -1 | sed -E 's/.*(com\.apple\.CoreSimulator\.SimRuntime\.[A-Za-z0-9.-]+).*/\1/')
-          echo "runtime $RT"
-          for KIND in "iPhone 17" "iPad (A16)"; do
-            echo "=== $KIND (fresh simulator, fresh install, cold start)"
-            TYPE=$(xcrun simctl list devicetypes | grep -m1 "$KIND (" | sed -E 's/.*\((com\.apple\.CoreSimulator\.SimDeviceType[^)]*)\).*/\1/')
-            ID=$(xcrun simctl create "smoke" "$TYPE" "$RT")
-            echo "device $ID type $TYPE"
+          xcrun simctl list devices available | grep -E "iPhone 17 \(|iPad \(A16\)" | head -8
+          for KIND in "iPhone 17 (" "iPad (A16) ("; do
+            echo "=== $KIND (erased simulator = fresh install, cold start)"
+            ID=$(xcrun simctl list devices available | grep -F "$KIND" | head -1 | sed -E 's/.*\(([0-9A-F-]{36})\).*/\1/')
+            echo "device $ID"
+            xcrun simctl shutdown "$ID"; xcrun simctl erase "$ID"
             perl -e 'alarm 240; exec @ARGV' xcrun simctl boot "$ID"
             sleep 25
             xcrun simctl install "$ID" "$APP"; echo "install exit $?"
@@ -57,6 +56,6 @@ jobs:
             ls ~/Library/Logs/DiagnosticReports 2>/dev/null | head
             for f in ~/Library/Logs/DiagnosticReports/*.ips; do [ -f "$f" ] && { echo "### $f"; head -c 4000 "$f"; }; done
             perl -e 'alarm 60; exec @ARGV' xcrun simctl spawn "$ID" log show --last 3m --style compact --predicate 'process == "App"' | tail -40
-            xcrun simctl shutdown "$ID"; xcrun simctl delete "$ID"
+            xcrun simctl shutdown "$ID"
           done
           exit 0
