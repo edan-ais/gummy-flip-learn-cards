@@ -1,7 +1,7 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
 import { useMemo, useState } from "react";
-import { ChevronLeft, ChevronRight, Flame } from "lucide-react";
+import { ChevronLeft, ChevronRight, Star } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 
 export const Route = createFileRoute("/_authenticated/streak")({
@@ -52,7 +52,8 @@ function StreakPage() {
   return (
     <main className="page streak-page">
       <section className="gummy-card streak-hero animate-rise" style={{ textAlign: "center", padding: 24 }}>
-        <Flame size={44} className="streak-icon" aria-hidden />
+        <Star size={Math.min(44 + stats.current * 2, 96)} className="streak-star" aria-hidden fill="currentColor"
+          style={{ filter: `drop-shadow(0 0 ${Math.min(4 + stats.current, 18)}px rgba(247, 183, 49, ${Math.min(0.35 + stats.current * 0.05, 0.95)}))`, transition: "all .3s ease" }} />
         <div className="font-display" style={{ fontSize: 56, fontWeight: 800, lineHeight: 1 }}>{stats.current}</div>
         <p className="text-muted-foreground">{stats.current === 1 ? "day streak" : "day streak"}</p>
         <p className="text-sm" style={{ marginTop: 8 }}>
