@@ -148,10 +148,10 @@ export function AppTopBar({ name, today, settingsOnly = false }: { name: string;
         {initial}
       </Link>
       <div className="top-stats">
-        <span className="top-chip" aria-label={`${streak ?? 0} day streak`}>
+        <Link to="/streak" className="top-chip" aria-label={`${streak ?? 0} day streak. See your streak`}>
           <Flame size={16} className="streak-icon" aria-hidden />
           {streak ?? "…"}
-        </span>
+        </Link>
         {today !== undefined && <ProgressChip today={today} />}
         <Link to="/subscription" className="top-chip" aria-label={`${balance ?? "…"} BrainBucks. Get more`}>
           <Banknote size={16} className="gem-icon" aria-hidden />
@@ -167,8 +167,8 @@ const APP_TABS = [
   { to: "/add", label: "Add", icon: Plus },
   { to: "/roadmap", label: "Roadmap", icon: Map },
   { to: "/quest", label: "Quest", icon: Gift },
-  { to: "/leaderboard", label: "Leaderboard", icon: Trophy },
-  { to: "/subscription", label: "Subscription", icon: Gem },
+  { to: "/leaderboard", label: "Ranks", icon: Trophy },
+  { to: "/subscription", label: "Store", icon: Gem },
 ] as const;
 
 /** Add button in the bottom bar: new class, new script, final review, upload a syllabus. */
