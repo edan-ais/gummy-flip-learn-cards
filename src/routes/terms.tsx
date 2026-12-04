@@ -26,7 +26,7 @@ function TermsPage() {
       </LegalSection>
 
       <LegalSection heading="BrainBucks and purchases">
-        <p>BrainBucks are an in-app credit used for tools such as building study sets and creating audio. They have no cash value and cannot be transferred or exchanged for money. In the iPhone app, BrainBucks packs are one-time purchases through the App Store, charged to your Apple account and subject to Apple's terms and refund process. Purchases are not subscriptions and do not renew.</p>
+        <p>BrainBucks are an in-app credit used for tools such as building study sets and creating audio. They have no cash value and cannot be transferred or exchanged for money. In the iPhone and Android apps, BrainBucks packs are one-time purchases through the App Store or Google Play, charged to your Apple or Google account and subject to their terms and refund process. Purchases are not subscriptions and do not renew.</p>
       </LegalSection>
 
       <LegalSection heading="Ending your account">

@@ -1,4 +1,4 @@
-/** Client side of Apple in-app purchases (iPhone app only; the web never calls this). */
+/** Client side of in-app purchases: Apple in the iPhone app, Google Play Billing in the Android app (the web never calls this). */
 import { APPLE_PACKS } from "./gems";
 
 type Cap = { isNativePlatform?: () => boolean; getPlatform?: () => string };
@@ -8,9 +8,19 @@ export function isIosApp() {
   return Boolean(c?.isNativePlatform?.() && c.getPlatform?.() === "ios");
 }
 
+export function isAndroidApp() {
+  if (typeof window === "undefined") return false;
+  const c = (window as unknown as { Capacitor?: Cap }).Capacitor;
+  return Boolean(c?.isNativePlatform?.() && c.getPlatform?.() === "android");
+}
+
+/** True in either store app. */
+export const isStoreApp = () => isIosApp() || isAndroidApp();
+export const storeName = () => (isAndroidApp() ? "Google Play" : "Apple");
+
 export type ApplePrice = Record<string, string>;
 
-/** Localized prices straight from the App Store, keyed by pack id. */
+/** Localized prices straight from the store (App Store or Google Play), keyed by pack id. */
 export async function loadApplePrices(): Promise<ApplePrice> {
   const { NativePurchases } = await import("@capgo/native-purchases");
   const { products } = await NativePurchases.getProducts({ productIdentifiers: APPLE_PACKS.map((p) => p.productId) });
@@ -30,4 +40,36 @@ export async function buyWithApple(packId: string, userId: string) {
   const tx = await NativePurchases.purchaseProduct({ productIdentifier: pack.productId, quantity: 1, appAccountToken: userId });
   if (!tx.jwsRepresentation) throw new Error("Apple didn't return a purchase record. You weren't charged twice; try again.");
   return tx.jwsRepresentation;
+}
+
+/**
+ * Buy a pack with Google Play. Returns the purchase token for the server to verify with Google, credit and consume.
+ * The plugin must not consume or acknowledge on its own: the server does both after crediting, so a crash in between
+ * never loses a paid purchase (Google refunds anything not acknowledged within 3 days).
+ */
+export async function buyWithGoogle(packId: string, userId: string) {
+  const pack = APPLE_PACKS.find((p) => p.id === packId);
+  if (!pack) throw new Error("That pack isn't available.");
+  const { NativePurchases, PURCHASE_TYPE } = await import("@capgo/native-purchases");
+  const tx = await NativePurchases.purchaseProduct({
+    productIdentifier: pack.productId,
+    productType: PURCHASE_TYPE.INAPP,
+    quantity: 1,
+    appAccountToken: userId,
+    isConsumable: false,
+    autoAcknowledgePurchases: false,
+  });
+  if (!tx.purchaseToken) throw new Error("Google Play didn't return a purchase record. Try again; you won't be charged twice.");
+  return { productId: pack.productId, purchaseToken: tx.purchaseToken };
+}
+
+/** Buy in whichever store app this is and credit BrainBucks through the matching server function. */
+export async function buyAndRedeem(
+  packId: string,
+  userId: string,
+  redeemApple: (a: { data: { jws: string } }) => Promise<unknown>,
+  redeemGoogle: (a: { data: { productId: string; purchaseToken: string } }) => Promise<unknown>,
+) {
+  if (isAndroidApp()) return redeemGoogle({ data: await buyWithGoogle(packId, userId) });
+  return redeemApple({ data: { jws: await buyWithApple(packId, userId) } });
 }

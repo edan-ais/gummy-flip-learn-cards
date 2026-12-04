@@ -16,8 +16,8 @@ const FAQ: { q: string; a: string }[] = [
   { q: "How do I get help?", a: "Email us and tell us what happened and which screen you were on. We usually reply within 2 business days." },
   { q: "How do I delete my account?", a: "Open Settings and tap Delete my account. This removes your classes, notes, progress and BrainBucks. You can also email us from your account email and we will do it for you." },
   { q: "I forgot my password.", a: "On the sign-in screen, type your email and tap Forgot password. A reset message will be sent if that email has an account." },
-  { q: "I bought BrainBucks and they did not show up.", a: "Close and reopen the app, then check your balance. If it is still missing, email us with the date and the email on your Apple receipt and we will fix it." },
-  { q: "How do I get a refund?", a: "Apple handles refunds for in-app purchases. Visit reportaproblem.apple.com, or email us and we will help." },
+  { q: "I bought BrainBucks and they did not show up.", a: "Close and reopen the app, then check your balance. If it is still missing, email us with the date and the email on your Apple or Google Play receipt and we will fix it." },
+  { q: "How do I get a refund?", a: "Apple and Google handle refunds for in-app purchases. On iPhone visit reportaproblem.apple.com. On Android open Google Play, then Payments and subscriptions, then Budget and history. Or email us and we will help." },
   { q: "What are BrainBucks?", a: "An in-app credit for the smart tools, like building a study set from your notes or making audio. Replaying audio you already made is free." },
   { q: "Is my data private?", a: "Yes. We do not sell it. Read the Privacy Policy for details." },
 ];
