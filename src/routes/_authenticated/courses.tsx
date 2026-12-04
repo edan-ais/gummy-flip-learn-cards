@@ -13,8 +13,6 @@ import { Button } from "@/components/ui/button";
 import { DeleteDialog } from "@/components/study/DeleteDialog";
 import { DropdownMenu, DropdownMenuTrigger, DropdownMenuContent, DropdownMenuItem } from "@/components/ui/dropdown-menu";
 
-const COLORS = ["coral", "mint", "sky", "sun", "grape"] as const;
-
 const coursesQuery = queryOptions({
   queryKey: ["courses"],
   queryFn: async () => {
@@ -63,7 +61,6 @@ function Courses() {
     return () => window.removeEventListener("studylamb:add", on);
   }, []);
   const [title, setTitle] = useState("");
-  const [color, setColor] = useState<string>("mint");
   const [picking, setPicking] = useState(false);
   const [picked, setPicked] = useState<Set<string>>(new Set());
   const [buildingFinal, setBuildingFinal] = useState(false);
@@ -75,7 +72,7 @@ function Courses() {
   const create = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!title.trim()) return;
-    const { data: c, error } = await supabase.from("courses").insert({ title: title.trim(), color, owner_id: user.id }).select("id").single();
+    const { data: c, error } = await supabase.from("courses").insert({ title: title.trim(), color: "mint", owner_id: user.id }).select("id").single();
     if (error) return toast.error(error.message);
     setTitle("");
     setAdding(false);
@@ -212,11 +209,6 @@ function Courses() {
         {adding ? (
           <form onSubmit={create} className="class-create space-y-3 animate-pop">
             <input autoFocus className="gummy-input" aria-label="Class name" placeholder="Class name, e.g. Science or Math" value={title} onChange={(e) => setTitle(e.target.value)} />
-            <div className="flex gap-2">
-              {COLORS.map((k) => (
-                <Button variant="ghost" size="icon" type="button" key={k} className="swatch" data-color={k} data-active={color === k} onClick={() => setColor(k)} aria-label={k} />
-              ))}
-            </div>
             <div className="grid grid-cols-2 gap-3">
               <Button variant="ghost" type="button" onClick={() => setAdding(false)}>
                 Cancel
