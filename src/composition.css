@@ -1,0 +1,53 @@
+/* ---- Composition pass (Dec 3): one focal point per screen, rule of thirds, thumb-zone actions ---- */
+/* Welcome: full-bleed Lamby lavender like a splash, mark sits on the upper-third line, actions pinned to the bottom third. */
+.welcome-page { background: var(--ob-bg, #c4a7f5); }
+.welcome-hero { flex: none; justify-content: flex-start; padding-top: 11dvh; gap: 0; }
+.welcome-lamby .lamby-logo { width: min(56vw, 30dvh); height: min(56vw, 30dvh); border-radius: 22%; box-shadow: 0 18px 40px rgba(60, 30, 120, .28); }
+.welcome-title { margin-top: 4dvh; font-size: clamp(40px, 12vw, 52px); letter-spacing: -.02em; line-height: 1; color: #1d2b3a; }
+.welcome-tag { margin-top: 12px; max-width: 18ch; font-size: 19px; line-height: 1.3; color: #2e4560; }
+.welcome-actions { padding-top: 0; }
+
+/* Intro screens: statement in the top third, Lamby on the lower-third line, button in the thumb zone. */
+.ob-root:is([data-step="hi"], [data-step="big"], [data-step="welcome"]) .ob-center { justify-content: flex-start; gap: 0; padding-top: 4dvh; }
+.ob-root:is([data-step="hi"], [data-step="big"], [data-step="welcome"]) .ob-bubble.big { flex: none; width: 100%; max-width: 20em; font-size: clamp(26px, 7.4vw, 32px); line-height: 1.15; letter-spacing: -.015em; padding: 22px 22px; border-radius: 26px; text-align: center; }
+.ob-root:is([data-step="hi"], [data-step="big"], [data-step="welcome"]) .ob-lamby .ob-bubble::before { display: none; }
+.ob-root:is([data-step="hi"], [data-step="big"], [data-step="welcome"]) .ob-center > :last-child:not(.ob-lamby):not(.ob-bubble) { margin-top: auto; margin-bottom: 3dvh; width: min(78vw, 42dvh); max-height: 44dvh; object-fit: contain; }
+.ob-root[data-step="welcome"] .ob-center .ob-lamby { align-self: center; flex-direction: column; text-align: center; }
+.ob-root[data-step="welcome"] .ob-center .ob-lamby-pic { display: none; }
+.ob-root[data-step="welcome"] .ob-center .ob-bubble { font-size: clamp(26px, 7.4vw, 32px); text-align: center; padding: 22px; border-radius: 26px; }
+.ob-root[data-step="welcome"] .ob-center .ob-bubble::before { display: none; }
+
+/* Reminders: a centered system-style alert card, like a native permission prompt. */
+.ob-root[data-step="remind"] .ob-center { justify-content: flex-start; padding-top: 6dvh; gap: 4dvh; }
+.ob-root[data-step="remind"] .ob-notif { width: min(78vw, 300px); flex-direction: column; text-align: center; gap: 8px; padding: 22px 20px; border-radius: 22px; background: rgba(255,255,255,.92); backdrop-filter: blur(14px); box-shadow: 0 16px 40px rgba(60,30,120,.25); font-size: 16px; line-height: 1.35; }
+
+/* ---- Composition pass, all screens: a clear focal point, bigger type at the focus, more air, actions in the thumb zone ---- */
+@media (max-width: 1023px) {
+  .page-title { font-size: clamp(34px, 10vw, 42px); letter-spacing: -.02em; line-height: 1.05; }
+  .eyebrow { letter-spacing: .14em; }
+  .gummy-card { border-radius: 24px; }
+  .section-head { margin-top: 28px; margin-bottom: 10px; }
+  /* Classes home: Lamby is the single focal point on the upper-third line, Continue sits right under it */
+  .continue-feature { padding-top: 3dvh; gap: 6px; }
+  .continue-feature a img, .continue-feature > img { width: min(60vw, 30dvh); height: min(60vw, 30dvh); }
+  .continue-copy h2 { font-size: clamp(30px, 9vw, 36px); letter-spacing: -.02em; }
+  .class-art-grid { gap: 18px; }
+  /* Exam home: the three numbers are the focus */
+  .stat-n { font-size: 40px; letter-spacing: -.02em; line-height: 1; padding-top: 6px; }
+  .exam-overview .gummy-card { padding: 18px; }
+  /* Flashcards: the question is the one thing on the card, centered between its thirds */
+  .card-face.gummy-card { padding: 22px; }
+  .card-face .card-q { margin-top: auto; margin-bottom: auto; text-align: center; font-size: clamp(26px, 7.4vw, 32px); line-height: 1.18; letter-spacing: -.015em; }
+  .card-face .card-q + p { text-align: center; margin-bottom: auto; }
+  /* BrainBucks balance: one big number up top, packs below */
+  .sub-balance { padding: 28px 20px; }
+  .sub-balance-n { font-size: 72px; letter-spacing: -.03em; line-height: 1; }
+  .brainbucks-packs { gap: 12px; }
+  /* Profile: bigger avatar on the upper third */
+  .profile-avatar { transform: scale(1.18); margin-bottom: 8px; }
+  .profile-name { font-size: 30px; letter-spacing: -.02em; }
+  /* Onboarding questions: roomier, easier to tap, same flow */
+  .ob-list { gap: 12px; }
+  .ob-opt { min-height: 56px; border-radius: 18px; font-size: 17px; }
+  .ob-q { font-size: 28px; letter-spacing: -.015em; line-height: 1.15; }
+}
