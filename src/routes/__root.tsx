@@ -61,6 +61,37 @@ function ErrorComponent({ error, reset }: ErrorComponentProps) {
   );
 }
 
+// Set to true the day the App Store listing is live, so the banner links to the store instead of the web app.
+const APP_STORE_LIVE = false;
+const APP_STORE_URL = "https://apps.apple.com/app/id6841794726";
+
+const BANNER_CSS = `
+.get-app-banner{position:sticky;top:0;z-index:70;display:flex;align-items:center;justify-content:center;gap:12px;flex-wrap:wrap;padding:8px 14px;background:#5b3fd0;color:#fff;font-family:Lexend,system-ui,sans-serif;font-size:14px;font-weight:600;text-align:center}
+.get-app-banner img{width:28px;height:28px;border-radius:8px}
+.get-app-banner a{display:inline-flex;align-items:center;min-height:32px;padding:0 14px;border-radius:999px;background:#fff;color:#5b3fd0;font-weight:800;text-decoration:none}
+html.is-native .get-app-banner{display:none}
+`;
+
+/** Pinned to the top of the website at all times (never inside the installed apps). */
+function GetAppBanner() {
+  return (
+    <div className="get-app-banner" role="region" aria-label="Get the StudyLamb app">
+      <img src="/apple-touch-icon.png" alt="" width={28} height={28} />
+      {APP_STORE_LIVE ? (
+        <>
+          <span>Get the free StudyLamb app</span>
+          <a href={APP_STORE_URL}>Download on the App Store</a>
+        </>
+      ) : (
+        <>
+          <span>The StudyLamb app is coming to the App Store</span>
+          <a href="/onboarding">Start on the web</a>
+        </>
+      )}
+    </div>
+  );
+}
+
 export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()({
   head: () => ({
     meta: [
@@ -98,10 +129,12 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
     ],
     // Paint Lamby on lavender from the very first byte of HTML (inline, no stylesheet or JS wait), so the app never shows blank purple while loading.
     styles: [
+      { children: BANNER_CSS },
       { children: "html{background:#cbb1fb}body::before{content:'';position:fixed;inset:0;z-index:-1;background:#cbb1fb url(/lamby/head-think.png) center/min(64vw,300px) auto no-repeat}" },
     ],
     // Load the font without blocking the first paint (it used to hold the whole page until Google Fonts answered).
     scripts: [
+      { children: "try{var c=window.Capacitor;if(c&&c.isNativePlatform&&c.isNativePlatform())document.documentElement.classList.add('is-native')}catch(e){}" },
       { children: "(function(){var l=document.createElement('link');l.rel='stylesheet';l.href='https://fonts.googleapis.com/css2?family=Lexend:wght@400;500;600;700&display=swap';document.head.appendChild(l);})();" },
     ],
   }),
@@ -146,6 +179,7 @@ function RootComponent() {
     <QueryClientProvider client={queryClient}>
       <SettingsProvider>
         <PlayerProvider>
+          <GetAppBanner />
           <div className="app-frame">
             <a
               href="#main-content"
