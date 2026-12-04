@@ -1,0 +1,35 @@
+name: Regenerate splash art
+on:
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  regen:
+    runs-on: macos-15
+    steps:
+      - uses: actions/checkout@v4
+      - run: pip3 install pillow
+      - name: Composite splash
+        run: |
+          python3 << 'PYEOF'
+          from PIL import Image
+          lamb = Image.open('design/lamb-launch.png').convert('RGBA')
+          lamb = lamb.crop(lamb.getbbox())
+          W = H = 2732
+          new = Image.new('RGB', (W, H), (203, 178, 251))
+          target_w = 800
+          ratio = target_w / lamb.width
+          lamb_r = lamb.resize((target_w, int(lamb.height * ratio)), Image.LANCZOS)
+          new.paste(lamb_r, ((W - lamb_r.width)//2, (H - lamb_r.height)//2), lamb_r)
+          base = 'ios/App/App/Assets.xcassets/Splash.imageset/'
+          for f in ['splash-2732x2732.png', 'splash-2732x2732-1.png', 'splash-2732x2732-2.png']:
+              new.save(base + f)
+          print('splash written')
+          PYEOF
+      - name: Commit
+        run: |
+          git config user.name "edan-ais"
+          git config user.email "edan-ais@users.noreply.github.com"
+          git add ios/App/App/Assets.xcassets/Splash.imageset
+          git commit -m "Launch screen: smaller lamb, new art" || echo "no changes"
+          git push
