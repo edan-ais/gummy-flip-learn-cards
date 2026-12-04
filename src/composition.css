@@ -72,3 +72,9 @@
   .tool-row .gummy-chip svg { width: 18px; height: 18px; }
   .card-face .card-q { font-size: clamp(28px, 8vw, 34px); }
 }
+
+/* Round 3: tab labels, flashcard header */
+.app-tabbar .tab-label { font-size: 10.5px; }
+.cards-head { display: flex; align-items: center; gap: 8px; }
+.cards-chapter { flex: 1; height: 40px; border-radius: 999px; font-weight: 700; }
+.cards-more { width: 40px; height: 40px; border-radius: 999px; display: grid; place-items: center; opacity: .7; }
