@@ -2693,6 +2693,7 @@ body { min-height: 100dvh; }
   box-shadow: var(--shadow-gummy);
 }
 .streak-icon { color: #f2762e; }
+.streak-star { color: #f7b731; }
 
 /* ===== App bottom bar: 6 tabs ===== */
 .app-tabbar .tab-label { font-size: 8.5px; letter-spacing: 0; }
