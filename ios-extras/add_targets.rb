@@ -11,6 +11,12 @@ app.source_build_phase.add_file_reference(ref)
 appgrp.new_file('App.entitlements')
 app.build_configurations.each { |c| c.build_settings['CODE_SIGN_ENTITLEMENTS'] = 'App/App.entitlements' }
 
+# Layered Liquid Glass app icon (Icon Composer bundle). The old flat AppIcon set stays in the catalog, unused by the app.
+icon = appgrp.new_file('StudyLambIcon.icon')
+icon.last_known_file_type = 'folder.iconcomposer.icon'
+app.resources_build_phase.add_file_reference(icon)
+app.build_configurations.each { |c| c.build_settings['ASSETCATALOG_COMPILER_APPICON_NAME'] = 'StudyLambIcon' }
+
 def common(t, bundle, plist, ent, team)
   t.build_configurations.each do |c|
     s = c.build_settings
