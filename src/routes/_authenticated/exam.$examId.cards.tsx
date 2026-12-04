@@ -1,9 +1,10 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { useSuspenseQuery } from "@tanstack/react-query";
 import { useEffect, useMemo, useRef, useState } from "react";
-import { ChevronLeft, ChevronRight, Pencil, Eraser, BookA, Check } from "lucide-react";
+import { ChevronLeft, ChevronRight, Pencil, Eraser, BookA, Check, MoreHorizontal, Volume2 } from "lucide-react";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { DropdownMenu, DropdownMenuTrigger, DropdownMenuContent, DropdownMenuItem, DropdownMenuCheckboxItem } from "@/components/ui/dropdown-menu";
 import { DrawLayer, type Stroke } from "@/components/study/DrawLayer";
-import { SectionPills } from "@/components/study/Shell";
 import { WordLab } from "@/components/study/WordLab";
 import { BreakCard } from "@/components/study/BreakCard";
 import { examQuery, logEvent, useGrade } from "@/lib/exam-data";
@@ -12,7 +13,6 @@ import { useSettings } from "@/lib/settings";
 import { pacedOrder } from "@/lib/pacing";
 import { chunks } from "@/lib/literacy";
 import { load, save } from "@/lib/study";
-import { Switch } from "@/components/ui/switch";
 import { FlashcardAudioButton, SpokenWords } from "@/components/study/FlashcardAudio";
 import { useFlashcardSpeech } from "@/lib/flashcard-speech";
 import { useIsMobile } from "@/hooks/use-mobile";
@@ -115,13 +115,30 @@ function Cards() {
   return (
     <main className="fit-page">
       {speech.dialog}
-      <SectionPills sections={data.sections} value={section} onChange={setSection} />
-      <div className="flashcard-audio-setting">
-        <label htmlFor="flashcard-audio" className="font-bold">Flashcard audio</label>
-        <Switch id="flashcard-audio" checked={s.flashcardAudio && audioAvailable} onCheckedChange={(value) => {
-          if (value && !audioAvailable) { window.dispatchEvent(new Event(FUNDS_EVENT)); return; }
-          set({ flashcardAudio: value });
-        }} />
+      <div className="cards-head">
+        <Select value={section ?? "all"} onValueChange={(v) => setSection(v === "all" ? null : v)}>
+          <SelectTrigger className="cards-chapter" aria-label="Chapter"><SelectValue /></SelectTrigger>
+          <SelectContent>
+            <SelectItem value="all">All chapters</SelectItem>
+            {data.sections.map((x) => (
+              <SelectItem key={x.id} value={x.id}>{(x.title.split("·")[0] ?? x.title).trim()}</SelectItem>
+            ))}
+          </SelectContent>
+        </Select>
+        <DropdownMenu>
+          <DropdownMenuTrigger asChild>
+            <button type="button" className="cards-more" aria-label="Card options"><MoreHorizontal size={20} /></button>
+          </DropdownMenuTrigger>
+          <DropdownMenuContent align="end">
+            <DropdownMenuCheckboxItem checked={s.flashcardAudio && audioAvailable} onCheckedChange={(value) => {
+              if (value && !audioAvailable) { window.dispatchEvent(new Event(FUNDS_EVENT)); return; }
+              set({ flashcardAudio: !!value });
+            }}><Volume2 size={14} className="mr-2" /> Flashcard audio</DropdownMenuCheckboxItem>
+            {c && <DropdownMenuItem onSelect={() => setDraw(!draw)}><Pencil size={14} className="mr-2" /> {draw ? "Stop drawing" : "Draw on card"}</DropdownMenuItem>}
+            {c && <DropdownMenuItem onSelect={() => (setStrokes([]), save(c.id, []))}><Eraser size={14} className="mr-2" /> Clear drawing</DropdownMenuItem>}
+            {s.dyslexia && flipped && <DropdownMenuItem onSelect={() => setLab(!lab)}><BookA size={14} className="mr-2" /> Word lab</DropdownMenuItem>}
+          </DropdownMenuContent>
+        </DropdownMenu>
       </div>
       {speech.error && <p role="status" className="text-sm text-muted-foreground">{speech.error}</p>}
       <div className="flex items-center justify-between gap-2 text-xs font-bold">
@@ -237,17 +254,7 @@ function Cards() {
               <Button variant="ghost" size="icon" className="gummy-icon sm" disabled={pos === 0} onClick={() => go(pos - 1)} aria-label="Previous flashcard">
                 <ChevronLeft size={18} />
               </Button>
-            <button className="gummy-chip" data-on={draw} onClick={() => setDraw(!draw)}>
-              <Pencil size={14} /> {draw ? "Done" : "Draw"}
-            </button>
-            <button className="gummy-chip" onClick={() => (setStrokes([]), save(c.id, []))}>
-              <Eraser size={14} /> Clear
-            </button>
-            {s.dyslexia && flipped && (
-              <button className="gummy-chip" data-on={lab} onClick={() => setLab(!lab)}>
-                <BookA size={14} /> Word lab
-              </button>
-            )}
+            {draw && <button className="gummy-chip" data-on onClick={() => setDraw(false)}><Pencil size={14} /> Done</button>}
             {!s.spaced && (
               <button className="gummy-icon sm" disabled={pos === queue.length - 1} onClick={() => go(pos + 1)} aria-label="Next">
                 <ChevronRight size={18} />
