@@ -30,28 +30,33 @@ jobs:
             -sdk iphonesimulator -destination 'generic/platform=iOS Simulator' \
             -derivedDataPath "$RUNNER_TEMP/Derived" CODE_SIGNING_ALLOWED=NO build
       - name: Launch on iPhone and iPad simulators
+        timeout-minutes: 15
         run: |
           set +e
           APP="$RUNNER_TEMP/Derived/Build/Products/Release-iphonesimulator/App.app"
-          ls "$APP" | head -30
-          xcrun simctl list devices available | grep -E 'iPhone|iPad' | head -20
-          for KIND in iPhone iPad; do
-            ID=$(xcrun simctl list devices available | grep -m1 "$KIND" | sed -E 's/.*\(([0-9A-F-]{36})\).*/\1/')
-            echo "=== $KIND device $ID"
-            xcrun simctl boot "$ID"
-            xcrun simctl bootstatus "$ID" -b | tail -2
-            xcrun simctl install "$ID" "$APP"
-            xcrun simctl launch --console "$ID" com.waiwiser.studylamb > "$RUNNER_TEMP/console-$KIND.txt" 2>&1 &
-            sleep 40
-            echo "--- console"; head -60 "$RUNNER_TEMP/console-$KIND.txt"
-            echo "--- running?"; xcrun simctl spawn "$ID" launchctl list | grep -i -E 'studylamb|UIKitApplication' || echo "NOT RUNNING"
-            echo "--- recent logs"
-            xcrun simctl spawn "$ID" log show --last 2m --style compact --predicate 'process == "App" OR eventMessage CONTAINS "studylamb" OR eventMessage CONTAINS "crash"' | tail -80
-            xcrun simctl io "$ID" screenshot "$RUNNER_TEMP/shot-$KIND.png"
-            python3 -c "import base64,sys;d=base64.b64encode(open('$RUNNER_TEMP/shot-$KIND.png','rb').read()).decode();print('SHOTLEN',len(d))"
-            xcrun simctl shutdown "$ID"
+          RT=$(xcrun simctl list runtimes available | grep -E 'iOS' | tail -1 | sed -E 's/.*(com\.apple\.CoreSimulator\.SimRuntime\.[A-Za-z0-9.-]+).*/\1/')
+          echo "runtime $RT"
+          for KIND in "iPhone 17" "iPad (A16)"; do
+            echo "=== $KIND (fresh simulator, fresh install, cold start)"
+            TYPE=$(xcrun simctl list devicetypes | grep -m1 "$KIND (" | sed -E 's/.*\((com\.apple\.CoreSimulator\.SimDeviceType[^)]*)\).*/\1/')
+            ID=$(xcrun simctl create "smoke" "$TYPE" "$RT")
+            echo "device $ID type $TYPE"
+            perl -e 'alarm 240; exec @ARGV' xcrun simctl boot "$ID"
+            sleep 25
+            xcrun simctl install "$ID" "$APP"; echo "install exit $?"
+            xcrun simctl launch "$ID" com.waiwiser.studylamb; echo "launch exit $?"
+            sleep 20
+            echo "--- running after 20s?"
+            xcrun simctl spawn "$ID" launchctl list | grep -i UIKitApplication || echo "NOT RUNNING"
+            sleep 20
+            echo "--- running after 40s?"
+            xcrun simctl spawn "$ID" launchctl list | grep -i UIKitApplication || echo "NOT RUNNING"
+            xcrun simctl io "$ID" screenshot "$RUNNER_TEMP/shot.png"
+            python3 -c "import hashlib;print('screenshot bytes',len(open('$RUNNER_TEMP/shot.png','rb').read()))"
+            echo "--- crash reports"
+            ls ~/Library/Logs/DiagnosticReports 2>/dev/null | head
+            for f in ~/Library/Logs/DiagnosticReports/*.ips; do [ -f "$f" ] && { echo "### $f"; head -c 4000 "$f"; }; done
+            perl -e 'alarm 60; exec @ARGV' xcrun simctl spawn "$ID" log show --last 3m --style compact --predicate 'process == "App"' | tail -40
+            xcrun simctl shutdown "$ID"; xcrun simctl delete "$ID"
           done
-          echo "--- crash reports"
-          ls -la ~/Library/Logs/DiagnosticReports 2>/dev/null | head -20
-          for f in ~/Library/Logs/DiagnosticReports/*.ips; do [ -f "$f" ] && { echo "### $f"; head -c 6000 "$f"; }; done
           exit 0
