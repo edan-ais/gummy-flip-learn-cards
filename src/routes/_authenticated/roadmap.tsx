@@ -15,6 +15,8 @@ type ExamRow = {
   course: { title: string; color: string } | null;
 };
 
+type Stop = ExamRow & { total: number; reviewed: number };
+
 function daysUntil(iso: string | null) {
   if (!iso) return null;
   const today = new Date();
@@ -24,7 +26,19 @@ function daysUntil(iso: string | null) {
   return Math.round((d.getTime() - today.getTime()) / 86_400_000);
 }
 
-/** Each exam as a milestone: countdown to the exam date and how much of the deck you've reviewed. */
+/* The roadmap is drawn as an actual map: a trail that winds down the page, one milestone
+ * per exam, and a finish flag at the end. Nodes alternate sides (x in % of the trail SVG,
+ * y in px, one STOP_H row per stop). */
+const STOP_H = 190;
+const NODE_Y = 70;
+const nodeX = (i: number) => (i % 2 === 0 ? 22 : 78);
+
+function trailSegment(x1: number, y1: number, x2: number, y2: number) {
+  const midY = (y1 + y2) / 2;
+  return `M ${x1} ${y1} C ${x1} ${midY}, ${x2} ${midY}, ${x2} ${y2}`;
+}
+
+/** Each exam as a milestone on a winding trail: countdown to the exam date and how much of the deck you've reviewed. */
 function Roadmap() {
   const q = useQuery({
     queryKey: ["roadmap"],
@@ -46,7 +60,26 @@ function Roadmap() {
       return out;
     },
   });
-  const rows = q.data ?? [];
+  const rows: Stop[] = q.data ?? [];
+
+  // Walk the trail: stops behind you (past exam or fully reviewed) are done, the first
+  // one still ahead is where you stand, the rest are further along.
+  const firstAhead = rows.findIndex((e) => {
+    const days = daysUntil(e.exam_date);
+    const pct = e.total ? Math.min(1, e.reviewed / e.total) : 0;
+    return pct < 1 && !(days != null && days < 0);
+  });
+  const stateOf = (e: Stop, i: number): "done" | "current" | "ahead" => {
+    const days = daysUntil(e.exam_date);
+    const pct = e.total ? Math.min(1, e.reviewed / e.total) : 0;
+    if (pct >= 1 || (days != null && days < 0)) return "done";
+    return i === firstAhead ? "current" : "ahead";
+  };
+
+  const points = rows.map((_, i) => ({ x: nodeX(i), y: NODE_Y + i * STOP_H }));
+  const flag = { x: 50, y: NODE_Y + rows.length * STOP_H };
+  const trailH = flag.y + 80;
+
   return (
     <main className="page roadmap-page">
       {!q.data && <p className="profile-note">Loading your roadmap…</p>}
@@ -57,36 +90,63 @@ function Roadmap() {
           <Link to="/courses" className="gummy-btn mt-4 w-full" data-variant="primary">New class</Link>
         </div>
       )}
-      <ol className="roadmap-list">
-        {rows.map((e, i) => {
-          const days = daysUntil(e.exam_date);
-          const pct = e.total ? Math.min(1, e.reviewed / e.total) : 0;
-          return (
-            <li key={e.id} className="roadmap-item animate-rise" style={{ animationDelay: `${i * 60}ms` }}>
-              <Link to="/exam/$examId" params={{ examId: e.id }} className="roadmap-card gummy-card">
-                <div className="roadmap-head">
-                  <p className="quest-title">{e.title}</p>
-                  {e.course && <p className="profile-note">{e.course.title}</p>}
-                </div>
-                <p className="roadmap-when">
-                  <CalendarDays size={15} aria-hidden />
-                  {days == null
-                    ? "No exam date set"
-                    : days < 0
-                      ? `Exam was ${-days} day${-days === 1 ? "" : "s"} ago`
-                      : days === 0
-                        ? "Exam is today!"
-                        : `Exam in ${days} day${days === 1 ? "" : "s"}`}
-                </p>
-                <div className="quest-track" role="progressbar" aria-valuenow={e.reviewed} aria-valuemax={e.total} aria-label={`${e.reviewed} of ${e.total} cards reviewed`}>
-                  <span className="quest-fill" style={{ width: `${pct * 100}%` }} />
-                  <span className="quest-count">{e.reviewed} / {e.total} cards</span>
-                </div>
-              </Link>
-            </li>
-          );
-        })}
-      </ol>
+      {rows.length > 0 && (
+        <ol className="roadmap-map" style={{ minHeight: trailH }}>
+          <svg className="map-trail" viewBox={`0 0 100 ${trailH}`} preserveAspectRatio="none" aria-hidden>
+            {points.map((p, i) => {
+              const next = points[i + 1] ?? flag;
+              return (
+                <path
+                  key={rows[i].id}
+                  d={trailSegment(p.x, p.y, next.x, next.y)}
+                  className={stateOf(rows[i], i) === "done" ? "map-trail-done" : "map-trail-next"}
+                />
+              );
+            })}
+          </svg>
+          {rows.map((e, i) => {
+            const days = daysUntil(e.exam_date);
+            const pct = e.total ? Math.min(1, e.reviewed / e.total) : 0;
+            const state = stateOf(e, i);
+            const x = nodeX(i);
+            return (
+              <li key={e.id} className={`map-stop ${x < 50 ? "left" : "right"} ${state} animate-rise`} style={{ minHeight: STOP_H, animationDelay: `${i * 60}ms` }}>
+                <span
+                  className={`map-node ${state}`}
+                  style={{ left: `calc(${x}% - 32px)`, ...(state === "done" && e.course?.color ? { background: e.course.color } : {}) }}
+                  aria-hidden
+                >
+                  {state === "done" ? "✅" : state === "current" ? "🚩" : "📍"}
+                </span>
+                <Link to="/exam/$examId" params={{ examId: e.id }} className="map-card gummy-card">
+                  <div className="roadmap-head">
+                    <p className="quest-title">{e.title}</p>
+                    {e.course && <p className="profile-note">{e.course.title}</p>}
+                  </div>
+                  <p className="roadmap-when">
+                    <CalendarDays size={15} aria-hidden />
+                    {state === "current" && <strong className="map-here">You are here · </strong>}
+                    {days == null
+                      ? "No exam date set"
+                      : days < 0
+                        ? `Exam was ${-days} day${-days === 1 ? "" : "s"} ago`
+                        : days === 0
+                          ? "Exam is today!"
+                          : `Exam in ${days} day${days === 1 ? "" : "s"}`}
+                  </p>
+                  <div className="quest-track" role="progressbar" aria-valuenow={e.reviewed} aria-valuemax={e.total} aria-label={`${e.reviewed} of ${e.total} cards reviewed`}>
+                    <span className="quest-fill" style={{ width: `${pct * 100}%` }} />
+                    <span className="quest-count">{e.reviewed} / {e.total} cards</span>
+                  </div>
+                </Link>
+              </li>
+            );
+          })}
+          <li className="map-finish" style={{ top: flag.y - 28 }} aria-hidden>
+            🏁
+          </li>
+        </ol>
+      )}
     </main>
   );
 }
