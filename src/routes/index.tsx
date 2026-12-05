@@ -34,7 +34,7 @@ html:not(.sl-auth-check) .native-boot{display:none!important}
 .wl-band h2{margin:0 0 8px;font-size:28px;font-weight:800}
 .wl-band p{margin:0 auto 20px;max-width:46ch;line-height:1.5}
 .wl-foot{display:flex;flex-wrap:wrap;gap:16px;justify-content:center;padding:8px 0 40px;font-size:14px}
-.wl-foot a{color:#5b3fd0;text-decoration:none;font-weight:600}
+.wl-foot a{color:#5b3fd0;text-decoration:none;font-weight:600;display:inline-flex;align-items:center;min-height:32px;min-width:32px}
 @media (max-width:760px){.wl-hero{grid-template-columns:1fr;text-align:center}.wl-hero p{margin-left:auto;margin-right:auto}.wl-cta{justify-content:center}.wl-features{grid-template-columns:1fr}.wl-video{max-width:320px;margin:0 auto}}
 `;
 
@@ -139,7 +139,7 @@ function Landing() {
       <main className="welcome-page native-welcome" aria-label="Welcome to StudyLamb">
         <div className="welcome-hero">
           <div className="welcome-lamby onb-lamby-float"><BrandLogo /></div>
-          <h1 className="page-title welcome-title">StudyLamb</h1>
+          <h2 className="page-title welcome-title">StudyLamb</h2>
           <p className="welcome-tag">Study smarter. Stress less. Ace your finals!</p>
         </div>
         <div className="welcome-actions">
