@@ -434,6 +434,7 @@ function Onboarding() {
 
   return (
     <div className="ob-root" data-step={step}>
+      <h1 className="sr-only">StudyLamb setup</h1>
       <div className="ob-top">
         {showBack ? <button type="button" className="ob-x" aria-label="Back" onClick={back}>‹</button> : <span className="ob-x" />}
         {showBar ? <div className="ob-bar" role="progressbar" aria-valuenow={Math.round(step === "lesson" ? lessonPct : pct)}><i style={{ width: `${step === "lesson" ? lessonPct : pct}%` }} /></div> : <div className="ob-bar ghost" />}
