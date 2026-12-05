@@ -1,6 +1,6 @@
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useEffect } from "react";
-import { BrandLogo } from "@/components/study/BrandLogo";
+import { BrandLogo, StudySplash } from "@/components/study/BrandLogo";
 import { supabase } from "@/integrations/supabase/client";
 import { warmAllLambyClips } from "@/lib/lamby-clips";
 
@@ -10,6 +10,8 @@ const LANDING_CSS = `
 html:not(.is-native) .native-welcome{display:none!important}
 html:not(.is-native) body{overflow-x:hidden}
 html.is-native .web-landing{display:none}
+html.is-native.sl-auth-check .native-welcome{display:none!important}
+html:not(.sl-auth-check) .native-boot{display:none!important}
 .web-landing{width:100vw;margin-left:calc(50% - 50vw);background:#f6f1ff;color:#2b2350;font-family:Lexend,system-ui,sans-serif}
 .wl-wrap{max-width:1040px;margin:0 auto;padding:0 20px}
 .wl-nav{display:flex;align-items:center;justify-content:space-between;padding:18px 0}
@@ -48,7 +50,7 @@ export const Route = createFileRoute("/")({
     ],
     styles: [{ children: LANDING_CSS }],
     scripts: [
-      { children: "try{var c=window.Capacitor;if(c&&c.isNativePlatform&&c.isNativePlatform())document.documentElement.classList.add('is-native')}catch(e){}" },
+      { children: "try{var c=window.Capacitor;if(c&&c.isNativePlatform&&c.isNativePlatform()){var d=document.documentElement;d.classList.add('is-native');d.classList.add('sl-auth-check')}}catch(e){}" },
     ],
   }),
   component: Landing,
@@ -94,20 +96,46 @@ function WebLanding() {
   );
 }
 
-/** Web visitors see the front-facing page. The installed apps see the short welcome: Professor Lamby says hi, Get started goes to setup, existing accounts sign in. */
+/** Web visitors see the front-facing page. The installed apps see the short welcome: Professor Lamby says hi, Get started goes to setup, existing accounts sign in.
+ *  In the installed apps the head script tags the page sl-auth-check before first paint, so the welcome stays hidden behind
+ *  the thinking-Lamby splash until the saved session check finishes. A signed-in user goes straight into the app with no
+ *  flash of the sign-in screen; only a signed-out visitor ever sees the welcome. */
 function Landing() {
   const nav = useNavigate();
   useEffect(() => {
-    supabase.auth.getSession().then(({ data }) => {
-      if (data.session) return nav({ to: "/courses", replace: true });
-      // New visitors head into onboarding next: have Lamby's clips in memory so
-      // each screen's animation starts right away instead of after a download.
-      warmAllLambyClips();
-    });
+    let settled = false;
+    const revealWelcome = () => {
+      if (settled) return;
+      settled = true;
+      document.documentElement.classList.remove("sl-auth-check");
+    };
+    // If the session check stalls (offline, slow network), never trap a signed-out visitor on the splash.
+    const fallback = setTimeout(revealWelcome, 8000);
+    supabase.auth
+      .getSession()
+      .then(({ data }) => {
+        if (data.session) {
+          // Keep sl-auth-check on so the splash holds until the courses route takes over.
+          return nav({ to: "/courses", replace: true });
+        }
+        clearTimeout(fallback);
+        revealWelcome();
+        // New visitors head into onboarding next: have Lamby's clips in memory so
+        // each screen's animation starts right away instead of after a download.
+        warmAllLambyClips();
+      })
+      .catch(() => {
+        clearTimeout(fallback);
+        revealWelcome();
+      });
+    return () => clearTimeout(fallback);
   }, []);
   return (
     <>
       <WebLanding />
+      <div className="native-boot">
+        <StudySplash />
+      </div>
       <main className="welcome-page native-welcome" aria-label="Welcome to StudyLamb">
         <div className="welcome-hero">
           <div className="welcome-lamby onb-lamby-float"><BrandLogo /></div>
