@@ -67,8 +67,10 @@ function Auth() {
       {(
         <div className="gummy-card space-y-3 animate-pop">
           <form onSubmit={submit} className="space-y-3">
-            <input className="gummy-input" type="email" inputMode="email" autoCapitalize="none" autoCorrect="off" required placeholder="Email" value={email} onChange={(e) => setEmail(e.target.value)} autoComplete="email" />
-            <input className="gummy-input" type="password" required minLength={6} placeholder="Password" value={pw} onChange={(e) => setPw(e.target.value)} autoComplete={mode === "in" ? "current-password" : "new-password"} />
+            <label htmlFor="auth-email" className="sr-only">Email</label>
+            <input id="auth-email" className="gummy-input !mt-0" type="email" inputMode="email" autoCapitalize="none" autoCorrect="off" required placeholder="Email" value={email} onChange={(e) => setEmail(e.target.value)} autoComplete="email" />
+            <label htmlFor="auth-password" className="sr-only">Password</label>
+            <input id="auth-password" className="gummy-input" type="password" required minLength={6} placeholder="Password" value={pw} onChange={(e) => setPw(e.target.value)} autoComplete={mode === "in" ? "current-password" : "new-password"} />
             <Button type="submit" className="gummy-btn w-full" data-variant="primary" disabled={busy}>
               {mode === "in" ? "Sign in" : "Create account"}
             </Button>
