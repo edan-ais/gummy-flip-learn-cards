@@ -6,16 +6,12 @@ export function BrandLogo({ compact = false }: { compact?: boolean }) {
 
 const THOUGHTS = ["🃏", "🎧", "✏️"];
 
-/** Loading screen: Lamby's head thinking, with a thought-bubble animation. No text. */
+/** Loading screen: the standing thinking Lamby from the launch screen, study ideas cycling in its thought bubble. No text. */
 export function StudySplash() {
   return (
     <div className="study-splash lamby-think-splash" role="status" aria-label="Loading StudyLamb">
       <div className="think-stage">
-        <img src="/lamby/head-think.png" alt="" className="think-head" draggable={false} />
-        <div className="think-trail" aria-hidden>
-          <i className="t1" />
-          <i className="t2" />
-        </div>
+        <img src="/lamby/standing-think.png" alt="" className="think-head" draggable={false} />
         <div className="think-bubble" aria-hidden>
           {THOUGHTS.map((t, i) => (
             <span key={t} style={{ animationDelay: `${i * 1.8}s` }}>
