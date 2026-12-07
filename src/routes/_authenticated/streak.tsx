@@ -3,6 +3,7 @@ import { useQuery } from "@tanstack/react-query";
 import { useMemo, useState } from "react";
 import { ChevronLeft, ChevronRight, Star } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
+import { CheckInCard } from "@/components/study/CheckInCard";
 
 export const Route = createFileRoute("/_authenticated/streak")({
   head: () => ({ meta: [
@@ -64,6 +65,7 @@ function StreakPage() {
           <div><strong style={{ fontSize: 22 }}>{stats.total}</strong><div className="text-xs text-muted-foreground">Days studied</div></div>
         </div>
       </section>
+      <div style={{ marginTop: 12 }}><CheckInCard /></div>
       <section className="gummy-card" style={{ padding: 16, marginTop: 12 }}>
         <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", marginBottom: 8 }}>
           <button type="button" className="gummy-icon sm" aria-label="Previous month" onClick={() => setOffset(offset - 1)}><ChevronLeft size={18} /></button>

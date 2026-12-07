@@ -3023,3 +3023,33 @@ button.tab { background: none; border: 0; padding: 0; font: inherit; color: var(
 @media (prefers-reduced-motion: reduce) {
   .ob-boost-list li { animation: none; opacity: 1; transform: none; }
 }
+
+/* Daily check-in and mystery box */
+.checkin-card { padding: 18px; display: grid; gap: 14px; }
+.checkin-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.checkin-title { font-size: 1.15rem; font-weight: 800; color: var(--heading); }
+.checkin-sub { color: var(--muted-foreground); font-size: .92rem; margin-top: 2px; }
+.checkin-box { width: 56px; height: 56px; border-radius: 18px; display: grid; place-items: center; background: color-mix(in srgb, var(--primary) 14%, white); color: var(--primary); flex-shrink: 0; }
+.checkin-box[data-ready="true"] { background: var(--primary); color: var(--primary-foreground); animation: checkin-wiggle 1.6s ease-in-out infinite; }
+.checkin-days { list-style: none; display: grid; grid-template-columns: repeat(7, 1fr); gap: 8px; padding: 0; margin: 0; }
+.checkin-days li { aspect-ratio: 1; border-radius: 999px; display: grid; place-items: center; font-weight: 800; font-size: .85rem; background: color-mix(in srgb, var(--primary) 10%, white); color: var(--muted-foreground); }
+.checkin-days li[data-on="true"] { background: var(--primary); color: var(--primary-foreground); }
+.checkin-days li[data-today="true"] { box-shadow: 0 0 0 3px color-mix(in srgb, var(--primary) 30%, transparent); }
+.checkin-last { display: flex; align-items: center; gap: 6px; font-size: .82rem; color: var(--muted-foreground); }
+.mystery-stage { display: grid; place-items: center; min-height: 150px; margin: 8px 0 14px; }
+.mystery-gift { color: var(--primary); animation: checkin-shake .5s ease-in-out infinite; }
+.mystery-prize { display: grid; place-items: center; gap: 2px; color: var(--primary); animation: checkin-pop .5s cubic-bezier(.2,1.4,.4,1) both; }
+.mystery-prize span { font-size: 4.5rem; font-weight: 800; line-height: 1; color: var(--heading); }
+.mystery-prize small { font-weight: 700; color: var(--muted-foreground); }
+@keyframes checkin-wiggle { 0%, 100% { transform: rotate(0); } 15% { transform: rotate(-8deg); } 30% { transform: rotate(8deg); } 45% { transform: rotate(-4deg); } 60% { transform: rotate(0); } }
+@keyframes checkin-shake { 0%, 100% { transform: rotate(0) scale(1); } 25% { transform: rotate(-10deg) scale(1.06); } 75% { transform: rotate(10deg) scale(1.06); } }
+@keyframes checkin-pop { from { transform: scale(.4); opacity: 0; } to { transform: scale(1); opacity: 1; } }
+@media (prefers-reduced-motion: reduce) { .checkin-box[data-ready="true"], .mystery-gift, .mystery-prize { animation: none; } }
+
+/* Jump back in: dark pill with a play disc, after the calm home-screen reference */
+.continue-classes .continue-link.jump-back { height: 58px; min-width: 230px; padding: 0 26px 0 10px; gap: 12px; border-radius: 999px; background: #1b1540; color: #fff; font-size: 1.05rem; font-weight: 800; letter-spacing: -.01em; box-shadow: 0 10px 22px -8px rgba(27, 21, 64, .55), 0 2px 0 rgba(255, 255, 255, .12) inset; border: 0; }
+.continue-classes .continue-link.jump-back:hover { background: #2a2260; transform: translateY(-2px); }
+.continue-classes .continue-link.jump-back:active { transform: translateY(1px); }
+.jump-play { width: 38px; height: 38px; border-radius: 50%; background: #fff; color: #1b1540; display: grid; place-items: center; flex-shrink: 0; }
+.jump-play svg { width: 16px; height: 16px; margin-left: 2px; }
+@media (min-width: 900px) { .continue-classes .continue-link.jump-back { margin-left: 0; } }

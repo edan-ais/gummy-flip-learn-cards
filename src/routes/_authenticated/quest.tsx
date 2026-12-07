@@ -3,6 +3,7 @@ import { Gift, PartyPopper } from "lucide-react";
 import { toast } from "sonner";
 import { useSettings } from "@/lib/settings";
 import { useTodayReviews } from "@/lib/streak";
+import { CheckInCard } from "@/components/study/CheckInCard";
 
 export const Route = createFileRoute("/_authenticated/quest")({
   head: () => ({ meta: [
@@ -25,6 +26,9 @@ function Quests() {
       <div className="quest-banner animate-rise">
         <img src="/lamby/celebrating.jpg" alt="" className="quest-lamby" draggable={false} />
       </div>
+
+      <h2 className="eyebrow quest-label">Check-in</h2>
+      <CheckInCard />
 
       <h2 className="eyebrow quest-label">Daily quest</h2>
       <section className="gummy-card quest-card">

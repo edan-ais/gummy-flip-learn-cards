@@ -71,7 +71,9 @@ export function SettingsProvider({ children }: { children: ReactNode }) {
   const set = (p: Partial<Settings>) => {
     setS((prev) => {
       const next = { ...prev, ...p };
-      if (uid) supabase.from("profiles").upsert({ id: uid, settings: next }).then();
+      // Merge into what is stored so server-owned keys (the check-in history) are never overwritten.
+      if (uid) supabase.from("profiles").select("settings").eq("id", uid).maybeSingle().then(({ data }) =>
+        supabase.from("profiles").upsert({ id: uid, settings: { ...((data?.settings as object | null) ?? {}), ...next } }).then());
       return next;
     });
   };

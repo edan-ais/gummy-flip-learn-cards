@@ -4,7 +4,7 @@ import { useServerFn } from "@tanstack/react-start";
 import { useEffect, useRef, useState } from "react";
 import { actionError, useSpendGuard } from "@/lib/gems-client";
 import { GEM_COST, filesCost } from "@/lib/gems";
-import { Plus, ChevronRight, Loader2, AlertCircle, Trash2, Pencil, Check, GraduationCap, MoreHorizontal } from "lucide-react";
+import { Plus, ChevronRight, Loader2, AlertCircle, Trash2, Pencil, Check, GraduationCap, MoreHorizontal, Play } from "lucide-react";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
 import { ClassArtwork } from "@/components/study/ClassArtwork";
@@ -154,7 +154,7 @@ function Courses() {
           <Link to="/exam/$examId" params={{ examId: continueExam.id }} aria-label={`Continue ${featured.title}`}><ClassArtwork title={featured.title} sample={featured.is_sample} /></Link>
         </Button>
         <div className="continue-copy"><h2>{featured.title}</h2><p>{continueExam.title}</p>
-          <Button asChild className="continue-link"><Link to="/exam/$examId" params={{ examId: continueExam.id }}>Continue <ChevronRight /></Link></Button>
+          <Button asChild className="continue-link jump-back"><Link to="/exam/$examId" params={{ examId: continueExam.id }}><span className="jump-play" aria-hidden><Play fill="currentColor" /></span>{lastExam === continueExam.id ? "Jump back in" : "Start studying"}</Link></Button>
         </div>
       </section>}
       <section className="class-library" aria-label="Your class library">
