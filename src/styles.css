@@ -3128,3 +3128,5 @@ button.tab { background: none; border: 0; padding: 0; font: inherit; color: var(
   100% { transform: translate(0, 6px) scale(.15); opacity: 0; }
 }
 @media (prefers-reduced-motion: reduce) { .lamby-eat-clip .lamby-eat-snack { display: none; } }
+
+.lamby-reset { background: none; border: 0; padding: 4px 8px; font-size: .75rem; color: var(--muted-foreground); text-decoration: underline; cursor: pointer; }

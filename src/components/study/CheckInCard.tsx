@@ -1,9 +1,9 @@
-import { useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
 import { Banknote, Check, Gift, Lock, Sparkles } from "lucide-react";
 import { toast } from "sonner";
-import { checkIn, getCheckin, openMysteryBox } from "@/lib/checkin.functions";
+import { checkIn, getCheckin, openMysteryBox, resetTodayCheckin } from "@/lib/checkin.functions";
 import { BOX_STREAK, localDayKey } from "@/lib/checkin";
 import { ALL_FOODS, pickFoods } from "@/lib/foods";
 import { StudyDialog } from "./StudyDialog";
@@ -20,6 +20,16 @@ export function CheckInCard() {
   const [busy, setBusy] = useState(false);
   const [reveal, setReveal] = useState<null | { stage: "shake" | "won"; amount: number | null }>(null);
   const c = q.data;
+  const reset = useServerFn(resetTodayCheckin);
+  // Open the app with ?resetfeed=1 to feed Lamby again today (clears today's check-in and this device's "fed" flag).
+  useEffect(() => {
+    if (typeof window === "undefined" || !new URLSearchParams(window.location.search).has("resetfeed")) return;
+    (async () => {
+      try { await reset({ data: { today } }); } catch { /* ignore */ }
+      try { Object.keys(localStorage).filter((k) => k === "studylamb.fedshown" || k.startsWith("studylamb.checkin.")).forEach((k) => localStorage.removeItem(k)); } catch { /* ignore */ }
+      window.location.replace(window.location.pathname);
+    })();
+  }, [reset, today]);
 
   const check = async () => {
     setBusy(true);
@@ -165,6 +175,7 @@ export function LambyStage({ c, busy, onFeed }: { c: CheckInData | undefined; bu
       ) : (
         <p className="lamby-note">{c?.boxReady ? "Lamby is so happy! Open your box." : "Lamby is full and happy. See you tomorrow."}</p>
       )}
+      {fed && <button type="button" className="lamby-reset" onClick={() => { window.location.assign(`${window.location.pathname}?resetfeed=1`); }}>Reset today (testing)</button>}
       {!fed && <p className="lamby-hint">Drag a snack to Lamby, or just tap it.</p>}
     </div>
   );

@@ -84,3 +84,14 @@ export const openMysteryBox = createServerFn({ method: "POST" })
     await save(supabaseAdmin, context.userId, settings, next);
     return { ...view(next, data.today), amount: dup ? (prior?.amount ?? null) : amount, already: dup };
   });
+
+/** Test helper: forget today's check-in (only today's day, for the signed-in user) so Feed Lamby can be tried again. */
+export const resetTodayCheckin = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((d) => Input.parse(d))
+  .handler(async ({ data, context }) => {
+    if (!dayOk(data.today)) throw new Error("Your device date looks off.");
+    const { supabaseAdmin, settings, state } = await load(context.userId);
+    await save(supabaseAdmin, context.userId, settings, { ...state, days: state.days.filter((d) => d !== data.today) });
+    return view({ ...state, days: state.days.filter((d) => d !== data.today) }, data.today);
+  });
