@@ -58,12 +58,9 @@ function Quests() {
         </button>
       </section>
 
-      <h2 className="eyebrow quest-label">Upcoming</h2>
+      <h2 className="eyebrow quest-label">More quests</h2>
       <section className="gummy-card quest-card quest-upcoming">
-        <p className="quest-muted">Revealed tomorrow</p>
-        <div className="quest-track"><span className="quest-fill" style={{ width: "0%" }} /></div>
-        <p className="quest-muted">Revealed in 3 days</p>
-        <div className="quest-track"><span className="quest-fill" style={{ width: "0%" }} /></div>
+        <p className="quest-muted">Coming soon. New daily quests will show up here, each with a clear goal and a prize.</p>
       </section>
     </main>
   );
