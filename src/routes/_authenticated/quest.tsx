@@ -30,10 +30,11 @@ function Quests() {
       <section className="gummy-card quest-card">
         <div className="quest-row">
           <div className="min-w-0 flex-1">
-            <p className="quest-title">Complete your daily goal</p>
-            <div className="quest-track" role="progressbar" aria-valuenow={today} aria-valuemax={s.dailyGoal} aria-label={`${today} of ${s.dailyGoal} reviews`}>
+            <p className="quest-title">{pct >= 1 ? "Daily goal done" : `Review ${s.dailyGoal} flashcards today`}</p>
+            <p className="quest-muted">{pct >= 1 ? `You reviewed ${today} cards today.` : `${Math.max(0, s.dailyGoal - today)} to go. Flip through any deck to count reviews. Change the goal in Settings.`}</p>
+            <div className="quest-track" role="progressbar" aria-valuenow={today} aria-valuemax={s.dailyGoal} aria-label={`${today} of ${s.dailyGoal} card reviews`}>
               <span className="quest-fill" style={{ width: `${pct * 100}%` }} />
-              <span className="quest-count">{today} / {s.dailyGoal}</span>
+              <span className="quest-count">{today} / {s.dailyGoal} cards</span>
             </div>
           </div>
           <span className="quest-chest" aria-hidden>{pct >= 1 ? <PartyPopper size={38} aria-hidden /> : <Gift size={38} aria-hidden />}</span>
