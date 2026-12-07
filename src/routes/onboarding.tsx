@@ -2,7 +2,7 @@ import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
 import { shrinkImage } from "@/lib/shrink-image";
-import { X, Check, Bell, Flame, Sparkles, Upload } from "lucide-react";
+import { X, Check, Bell, Flame, Sparkles, Upload, Layers, Headphones, ClipboardCheck } from "lucide-react";
 import { persistPendingUpload } from "@/lib/pending-upload";
 import lamby from "@/assets/professor-lamby.png.asset.json";
 import { supabase } from "@/integrations/supabase/client";
@@ -27,9 +27,9 @@ export const Route = createFileRoute("/onboarding")({
 type Step =
   | "hi" | "big" | "clip" | "what" | "when" | "know" | "grade" | "time" | "opps" | "format" | "upload" | "build" | "roadmap"
   | "start" | "lesson" | "done" | "ready" | "ignite" | "born" | "commit" | "bonus" | "age" | "profile" | "mistakes"
-  | "remind" | "widget" | "widgethow" | "welcome" | "pay1" | "pay2";
+  | "remind" | "widget" | "widgethow" | "welcome" | "boost" | "pay1" | "pay2";
 
-const FLOW: Step[] = ["hi", "big", "clip", "what", "when", "know", "grade", "time", "opps", "format", "upload", "build", "roadmap", "start", "age", "profile", "pay1", "lesson", "done", "ready", "ignite", "born", "commit", "bonus", "mistakes", "remind", "widget", "widgethow", "pay2", "welcome"];
+const FLOW: Step[] = ["hi", "big", "clip", "what", "when", "know", "grade", "time", "opps", "format", "upload", "build", "roadmap", "start", "age", "profile", "boost", "pay1", "lesson", "done", "ready", "ignite", "born", "commit", "bonus", "mistakes", "remind", "widget", "widgethow", "pay2", "welcome"];
 const COUNTED: Step[] = ["what", "when", "know", "grade", "time", "format", "upload"];
 
 const WHAT = ["Psychology", "Biology", "History", "Math", "Nursing or medicine", "Language class", "Law or business", "Something else"];
@@ -186,6 +186,12 @@ function Onboarding() {
     const t = setTimeout(() => setI((n) => n + 1), 4500);
     return () => clearTimeout(t);
   }, [step]);
+  // Warm-up screen before the first paywall: about 3 seconds, then on to "Power up Lamby!". Tap the button to skip ahead.
+  useEffect(() => {
+    if (step !== "boost") return;
+    const t = setTimeout(() => setI((n) => n + 1), 3200);
+    return () => clearTimeout(t);
+  }, [step]);
   // "Building your personalized study plan": write the first session's questions from the uploaded notes (up to ~35s), then move on.
   useEffect(() => {
     if (step !== "build") return;
@@ -206,7 +212,7 @@ function Onboarding() {
   const paid = useRef(false);
   const target = (from: number) => {
     let t = from + 1;
-    if (FLOW[t] === "age" && signed) t = FLOW.indexOf("pay1");
+    if (FLOW[t] === "age" && signed) t = FLOW.indexOf("boost");
     // The second deal is skipped once the first was bought, and only ever shown one time.
     if (FLOW[t] === "pay2") { let seen = false; try { seen = localStorage.getItem("studylamb.offer2") === "1"; } catch { /* ignore */ } if (paid.current || seen) t += 1; }
     return Math.min(t, FLOW.length - 1);
@@ -400,6 +406,19 @@ function Onboarding() {
       body = (<><Lamby text="Let's make it official!" /><div className="ob-form"><input aria-label="Name" placeholder="First name" autoComplete="given-name" value={name} onChange={(e) => setName(e.target.value)} /><input aria-label="Email" placeholder="Email" type="email" inputMode="email" autoCapitalize="none" autoCorrect="off" spellCheck={false} autoComplete="email" value={email} onChange={(e) => setEmail(e.target.value)} /><input aria-label="Password" placeholder="Create a password" type="password" autoComplete="new-password" value={pw} onChange={(e) => setPw(e.target.value)} /></div></>);
       foot = (<><Btn label={busy ? "CREATING..." : "CREATE PROFILE"} onClick={createProfile} disabled={busy} /><div className="ob-fine">By continuing you agree to our <Link to="/terms">Terms</Link> and <Link to="/privacy">Privacy Policy</Link>. <Link to="/auth">I already have an account</Link></div></>);
       break;
+    case "boost":
+      body = (
+        <div className="ob-center ob-boost">
+          <Lamby text="Your study boost is ready!" />
+          <ul className="ob-boost-list" aria-label="What BrainBucks unlock">
+            <li style={{ animationDelay: "0.3s" }}><Layers size={22} aria-hidden />Flashcards from your notes</li>
+            <li style={{ animationDelay: "1.0s" }}><Headphones size={22} aria-hidden />Podcasts you can hear</li>
+            <li style={{ animationDelay: "1.7s" }}><ClipboardCheck size={22} aria-hidden />Practice exams that adapt</li>
+          </ul>
+        </div>
+      );
+      foot = <Btn label="SEE MY BOOST" onClick={next} />;
+      break;
     case "pay1":
       body = <div className="ob-center ob-pay"><Lamby text="Power up Lamby!" /><div className="ob-sub">You start with {WELCOME_GEMS} free BrainBucks. Get more any time for new study sets, podcasts and read-aloud.</div><BrainBucksPacks onPurchased={() => { paid.current = true; next(); }} /></div>;
       foot = <Btn ghost label="MAYBE LATER" onClick={next} />;
@@ -430,7 +449,7 @@ function Onboarding() {
       break;
   }
 
-  const showBack = i > 2 && !["welcome", "build", "profile", "mistakes", "ignite", "born", "bonus", "pay1", "pay2", "lesson"].includes(step);
+  const showBack = i > 2 && !["welcome", "build", "profile", "mistakes", "ignite", "born", "bonus", "boost", "pay1", "pay2", "lesson"].includes(step);
 
   return (
     <div className="ob-root" data-step={step}>
