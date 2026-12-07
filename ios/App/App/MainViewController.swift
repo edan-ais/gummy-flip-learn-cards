@@ -29,6 +29,24 @@ class MainViewController: CAPBridgeViewController {
 
     override func capacitorDidLoad() {
         bridge?.registerPluginInstance(StudyLambWidgetPlugin())
+        NotificationCenter.default.addObserver(self, selector: #selector(openPendingRoute), name: UIApplication.didBecomeActiveNotification, object: nil)
+    }
+
+    /// A Siri or Shortcuts action (see StudyLambIntents.swift) saved a page to open. Wait for the web app to load, then go there.
+    @objc private func openPendingRoute() { openPendingRoute(attempt: 0) }
+
+    private func openPendingRoute(attempt: Int) {
+        let d = UserDefaults.standard
+        guard let route = d.string(forKey: studyLambPendingRouteKey), studyLambAllowedRoutes.contains(route) else {
+            d.removeObject(forKey: studyLambPendingRouteKey)
+            return
+        }
+        guard let wv = webView, wv.url != nil, !wv.isLoading else {
+            if attempt < 24 { DispatchQueue.main.asyncAfter(deadline: .now() + 0.5) { [weak self] in self?.openPendingRoute(attempt: attempt + 1) } }
+            return
+        }
+        d.removeObject(forKey: studyLambPendingRouteKey)
+        wv.evaluateJavaScript("window.location.assign('\(route)')", completionHandler: nil)
     }
 
     /// Keeps the Lamby launch image on screen until the web app has loaded, so there is no plain purple gap.

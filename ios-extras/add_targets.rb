@@ -8,6 +8,8 @@ app = proj.targets.find { |t| t.name == 'App' } or abort 'no App target'
 appgrp = proj.main_group['App'] or abort 'no App group'
 ref = appgrp.new_file('MainViewController.swift')
 app.source_build_phase.add_file_reference(ref)
+intents = appgrp.new_file('StudyLambIntents.swift')
+app.source_build_phase.add_file_reference(intents)
 appgrp.new_file('App.entitlements')
 app.build_configurations.each { |c| c.build_settings['CODE_SIGN_ENTITLEMENTS'] = 'App/App.entitlements' }
 
