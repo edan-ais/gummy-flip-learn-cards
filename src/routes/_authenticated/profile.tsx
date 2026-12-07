@@ -1,6 +1,6 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
-import { Settings2, Flame, Banknote, GraduationCap, UserPlus, Lock } from "lucide-react";
+import { Settings2, Flame, Banknote, GraduationCap, UserPlus, Lock, CircleCheck, Layers, Medal, Star, Target } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { useGems } from "@/lib/gems-client";
 import { useStreak, useTodayReviews } from "@/lib/streak";
@@ -53,8 +53,8 @@ function ProfilePage() {
         <div className="profile-grid">
           <div className="profile-stat"><Flame size={18} className="streak-icon" aria-hidden /><p><strong>{streak ?? "…"}</strong> day streak</p></div>
           <div className="profile-stat"><Banknote size={18} className="gem-icon" aria-hidden /><p><strong>{balance ?? "…"}</strong> BrainBucks</p></div>
-          <div className="profile-stat"><span className="profile-emoji" aria-hidden>✅</span><p><strong>{today}</strong> reviews today</p></div>
-          <div className="profile-stat"><span className="profile-emoji" aria-hidden>🃏</span><p><strong>{stats.data?.reviews ?? "…"}</strong> all-time reviews</p></div>
+          <div className="profile-stat"><CircleCheck size={18} className="profile-icon" aria-hidden /><p><strong>{today}</strong> reviews today</p></div>
+          <div className="profile-stat"><Layers size={18} className="profile-icon" aria-hidden /><p><strong>{stats.data?.reviews ?? "…"}</strong> all-time reviews</p></div>
         </div>
       </section>
 
@@ -71,9 +71,9 @@ function ProfilePage() {
       <section className="gummy-card profile-section">
         <h2 className="eyebrow">Achievements</h2>
         <div className="badge-row">
-          {["🥇", "🔥", "⭐", "🎯"].map((b) => (
-            <span key={b} className="badge-locked" aria-label="Locked achievement">
-              <span className="badge-face">{b}</span>
+          {[Medal, Flame, Star, Target].map((Badge, i) => (
+            <span key={i} className="badge-locked" aria-label="Locked achievement">
+              <span className="badge-face"><Badge size={26} aria-hidden /></span>
               <Lock size={14} aria-hidden />
             </span>
           ))}

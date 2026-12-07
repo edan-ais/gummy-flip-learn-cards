@@ -134,7 +134,7 @@ function Timer() {
 export function AppTopBar({ name, today, settingsOnly = false }: { name: string; today?: number; settingsOnly?: boolean }) {
   const streak = useStreak();
   const { balance } = useGems();
-  const initial = (name || "").trim().charAt(0).toUpperCase() || "🐑";
+  const initial = (name || "").trim().charAt(0).toUpperCase() || "S";
   // On the Settings screen the bar shows just the settings button: no avatar, streak or BrainBucks.
   if (settingsOnly) return (
     <header className="app-topbar settings-only">

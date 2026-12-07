@@ -1,7 +1,7 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
-import { CalendarDays } from "lucide-react";
+import { CalendarDays, CircleCheck, Flag, MapPin, FlagTriangleRight } from "lucide-react";
 
 export const Route = createFileRoute("/_authenticated/roadmap")({
   component: Roadmap,
@@ -116,7 +116,7 @@ function Roadmap() {
                   style={{ left: `calc(${x}% - 32px)`, ...(state === "done" && e.course?.color ? { background: e.course.color } : {}) }}
                   aria-hidden
                 >
-                  {state === "done" ? "✅" : state === "current" ? "🚩" : "📍"}
+                  {state === "done" ? <CircleCheck size={30} /> : state === "current" ? <Flag size={30} /> : <MapPin size={30} />}
                 </span>
                 <Link to="/exam/$examId" params={{ examId: e.id }} className="map-card gummy-card">
                   <div className="roadmap-head">
@@ -143,7 +143,7 @@ function Roadmap() {
             );
           })}
           <li className="map-finish" style={{ top: flag.y - 28 }} aria-hidden>
-            🏁
+            <FlagTriangleRight size={34} />
           </li>
         </ol>
       )}

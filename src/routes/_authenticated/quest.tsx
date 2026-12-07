@@ -1,4 +1,5 @@
 import { createFileRoute } from "@tanstack/react-router";
+import { Gift, PartyPopper } from "lucide-react";
 import { toast } from "sonner";
 import { useSettings } from "@/lib/settings";
 import { useTodayReviews } from "@/lib/streak";
@@ -35,7 +36,7 @@ function Quests() {
               <span className="quest-count">{today} / {s.dailyGoal}</span>
             </div>
           </div>
-          <span className="quest-chest" aria-hidden>{pct >= 1 ? "🎉" : "🎁"}</span>
+          <span className="quest-chest" aria-hidden>{pct >= 1 ? <PartyPopper size={38} aria-hidden /> : <Gift size={38} aria-hidden />}</span>
         </div>
       </section>
 
@@ -49,7 +50,7 @@ function Quests() {
               <span className="quest-count">0 / 1</span>
             </div>
           </div>
-          <span className="quest-chest" aria-hidden>🎁</span>
+          <span className="quest-chest" aria-hidden><Gift size={38} aria-hidden /></span>
         </div>
         <button className="gummy-btn mt-3 w-full" data-variant="primary" onClick={() => toast.info("Friends are coming soon!")}>
           Find a friend

@@ -1,7 +1,7 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { useSuspenseQuery } from "@tanstack/react-query";
 import { useEffect, useMemo, useRef, useState } from "react";
-import { ChevronLeft, ChevronRight, Pencil, Eraser, BookA, Check, MoreHorizontal, Volume2 } from "lucide-react";
+import { ChevronLeft, ChevronRight, Pencil, Eraser, BookA, Check, MoreHorizontal, Volume2, PartyPopper } from "lucide-react";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { DropdownMenu, DropdownMenuTrigger, DropdownMenuContent, DropdownMenuItem, DropdownMenuCheckboxItem } from "@/components/ui/dropdown-menu";
 import { DrawLayer, type Stroke } from "@/components/study/DrawLayer";
@@ -171,7 +171,7 @@ function Cards() {
           />
         ) : doneAll || !c ? (
           <div className="gummy-card flex h-full flex-col items-center justify-center gap-3 text-center animate-pop">
-            <span className="text-5xl">🎉</span>
+            <PartyPopper size={48} className="text-primary" aria-hidden />
             <h2 className="font-display text-2xl font-bold">All caught up!</h2>
             <p className="text-sm text-muted-foreground">Cards you missed will come back sooner. Known ones come back for quick review later.</p>
             <button className="gummy-btn" data-variant="primary" onClick={() => (setQueue(studyOrder(queue, data.states, s.spaced)), setPos(0))}>

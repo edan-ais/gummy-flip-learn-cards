@@ -1,9 +1,9 @@
-import { PartyPopper } from "lucide-react";
+import { PartyPopper, Smile, Meh, Frown } from "lucide-react";
 
 const FEEL = [
-  ["focused", "😀", "Focused"],
-  ["okay", "😐", "Okay"],
-  ["distracted", "😵‍💫", "Distracted"],
+  ["focused", Smile, "Focused"],
+  ["okay", Meh, "Okay"],
+  ["distracted", Frown, "Distracted"],
 ] as const;
 
 /** ADHD support: short chunks end with a celebration and a quick self-check. */
@@ -14,9 +14,9 @@ export function BreakCard({ done, onPick, onContinue }: { done: number; onPick: 
       <h2 className="font-display text-2xl font-bold">Nice! {done} done.</h2>
       <p className="text-sm text-muted-foreground">How was your focus?</p>
       <div className="flex gap-3">
-        {FEEL.map(([v, e, l]) => (
+        {FEEL.map(([v, Icon, l]) => (
           <button key={v} className="feel-btn" onClick={() => onPick(v)}>
-            <span className="text-3xl">{e}</span>
+            <Icon size={32} className="text-primary" aria-hidden />
             <span className="text-xs font-bold">{l}</span>
           </button>
         ))}

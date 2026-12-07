@@ -1,7 +1,7 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { queryOptions, useQuery, useQueryClient, useSuspenseQuery } from "@tanstack/react-query";
 import { useState } from "react";
-import { Check, X, RotateCcw, ClipboardCheck } from "lucide-react";
+import { Check, X, RotateCcw, ClipboardCheck, Trophy, Star, Dumbbell } from "lucide-react";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
 import { Page, SectionPills } from "@/components/study/Shell";
@@ -139,7 +139,7 @@ function TestPage() {
     return (
       <Page eyebrow="Results" title={`${pct}%`}>
         <div className="gummy-card text-center animate-pop">
-          <p className="text-5xl">{pct >= 90 ? "🏆" : pct >= 70 ? "🌟" : "💪"}</p>
+          <p className="flex justify-center text-primary" aria-hidden>{pct >= 90 ? <Trophy size={52} /> : pct >= 70 ? <Star size={52} /> : <Dumbbell size={52} />}</p>
           <p className="mt-2 font-extrabold">
             {sc.right} of {sc.total} correct
           </p>

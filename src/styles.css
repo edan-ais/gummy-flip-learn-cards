@@ -2790,7 +2790,7 @@ body { min-height: 100dvh; }
 .profile-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; margin-top: 10px; }
 .profile-stat { display: flex; align-items: center; gap: 10px; font-size: 14px; }
 .profile-stat p { line-height: 1.25; }
-.profile-emoji { font-size: 18px; }
+.profile-icon { color: var(--primary); }
 .profile-note { margin-top: 10px; font-size: 13px; color: var(--muted-foreground); }
 .friend-row { display: flex; gap: 12px; margin-top: 12px; }
 .friend-add {
