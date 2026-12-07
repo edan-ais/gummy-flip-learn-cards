@@ -1,7 +1,7 @@
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
-import { Check, Gift, Lock, Sparkles, Banknote } from "lucide-react";
+import { Apple, Banknote, Carrot, Check, Cookie, Gift, Lock, Sparkles, Utensils } from "lucide-react";
 import { toast } from "sonner";
 import { checkIn, getCheckin, openMysteryBox } from "@/lib/checkin.functions";
 import { BOX_STREAK, localDayKey } from "@/lib/checkin";
@@ -56,12 +56,12 @@ export function CheckInView({ c, busy, reveal, onCheck, onOpen, onClose }: {
 }) {
   const progress = c?.progress ?? 0;
   return (
-    <section className="gummy-card checkin-card" aria-label="Daily check-in">
+    <section className="gummy-card checkin-card" aria-label="Feed Lamby">
       <div className="checkin-head">
         <div>
-          <h2 className="checkin-title">Daily check-in</h2>
+          <h2 className="checkin-title">Feed Lamby</h2>
           <p className="checkin-sub">
-            {c?.boxReady ? "Your mystery box is ready." : c?.checkedToday ? `${c.daysToBox} more ${c.daysToBox === 1 ? "day" : "days"} to your mystery box.` : `Use the app ${BOX_STREAK} days in a row to win a mystery box.`}
+            {c?.boxReady ? "Your mystery box is ready." : c?.checkedToday ? `${c.daysToBox} more ${c.daysToBox === 1 ? "day" : "days"} to your mystery box.` : `Feed Lamby ${BOX_STREAK} days in a row to win a mystery box.`}
           </p>
         </div>
         <span className="checkin-box" data-ready={Boolean(c?.boxReady)} aria-hidden>{c?.boxReady ? <Gift size={34} /> : <Lock size={30} />}</span>
@@ -73,11 +73,8 @@ export function CheckInView({ c, busy, reveal, onCheck, onOpen, onClose }: {
           </li>
         ))}
       </ol>
-      {c?.boxReady
-        ? <Button className="gummy-btn w-full" data-variant="primary" onClick={onOpen} disabled={busy}><Gift size={18} aria-hidden /> Open mystery box</Button>
-        : <Button className="gummy-btn w-full" data-variant="primary" onClick={onCheck} disabled={busy || !c || c.checkedToday}>
-            {c?.checkedToday ? <><Check size={18} aria-hidden /> Checked in today</> : "Check in now"}
-          </Button>}
+      <LambyStage c={c} busy={busy} onFeed={onCheck} />
+      {c?.boxReady && <Button className="gummy-btn w-full" data-variant="primary" onClick={onOpen} disabled={busy}><Gift size={18} aria-hidden /> Open mystery box</Button>}
       {c?.lastBox && <p className="checkin-last"><Banknote size={14} aria-hidden /> Last box: {c.lastBox.amount} BrainBucks</p>}
 
       <StudyDialog open={reveal !== null} onOpenChange={(o) => { if (!o && !busy) onClose(); }} celebration={reveal?.stage === "won"}
@@ -91,5 +88,78 @@ export function CheckInView({ c, busy, reveal, onCheck, onOpen, onClose }: {
         {reveal?.stage === "won" && <Button className="gummy-btn w-full" data-variant="primary" onClick={onClose}>Nice</Button>}
       </StudyDialog>
     </section>
+  );
+}
+
+const SNACKS = [
+  { id: "apple", label: "Apple", Icon: Apple, color: "#d6453d" },
+  { id: "carrot", label: "Carrot", Icon: Carrot, color: "#e8872b" },
+  { id: "cookie", label: "Cookie", Icon: Cookie, color: "#a8693a" },
+] as const;
+
+/** Lamby waits with a thought bubble, munches when a snack is dropped on her, and grows rounder as the week goes. */
+export function LambyStage({ c, busy, onFeed }: { c: CheckInData | undefined; busy: boolean; onFeed: () => void }) {
+  const lamby = useRef<HTMLDivElement>(null);
+  const [drag, setDrag] = useState<{ id: string; x: number; y: number } | null>(null);
+  const [munch, setMunch] = useState(false);
+  const start = useRef<{ x: number; y: number; moved: boolean } | null>(null);
+  const progress = c?.progress ?? 0;
+  const fed = Boolean(c?.checkedToday);
+  const pose = c?.boxReady ? "party" : munch ? "munch" : fed ? "happy" : "idle";
+  const round = 1 + Math.min(progress, 7) * 0.028;
+
+  const feed = () => {
+    if (fed || busy || munch) return;
+    setMunch(true);
+    onFeed();
+    setTimeout(() => setMunch(false), 1500);
+  };
+  const down = (id: string) => (e: React.PointerEvent) => {
+    if (fed || busy) return;
+    (e.currentTarget as HTMLElement).setPointerCapture(e.pointerId);
+    start.current = { x: e.clientX, y: e.clientY, moved: false };
+    setDrag({ id, x: 0, y: 0 });
+  };
+  const move = (e: React.PointerEvent) => {
+    if (!start.current) return;
+    const dx = e.clientX - start.current.x, dy = e.clientY - start.current.y;
+    if (Math.hypot(dx, dy) > 8) start.current.moved = true;
+    setDrag((d) => (d ? { ...d, x: dx, y: dy } : d));
+  };
+  const up = (e: React.PointerEvent) => {
+    const s = start.current;
+    start.current = null;
+    setDrag(null);
+    if (!s) return;
+    const r = lamby.current?.getBoundingClientRect();
+    const over = r && e.clientX >= r.left - 20 && e.clientX <= r.right + 20 && e.clientY >= r.top - 20 && e.clientY <= r.bottom + 20;
+    if (!s.moved || over) feed();
+  };
+
+  return (
+    <div className="lamby-feed" data-pose={pose}>
+      <div className="lamby-feed-stage" ref={lamby} data-over={Boolean(drag)}>
+        <span className="lamby-feed-wrap">
+          <img className="lamby-feed-img" src={`/lamby/stickers/${pose}.png`} alt={fed ? "Lamby is full and happy" : "Hungry Lamby"} draggable={false}
+            style={{ transform: `scale(${round}, ${1 + (round - 1) / 2})` }} />
+          {pose === "idle" && <span className="lamby-want" aria-hidden><Utensils size={20} /></span>}
+          {pose === "munch" && <span className="lamby-yum" aria-hidden><Sparkles size={26} /></span>}
+        </span>
+      </div>
+      {!fed && !c?.boxReady ? (
+        <div className="lamby-snacks" role="group" aria-label="Snacks for Lamby">
+          {SNACKS.map(({ id, label, Icon, color }) => (
+            <button key={id} type="button" className="lamby-snack" aria-label={`Feed Lamby a ${label.toLowerCase()}`} disabled={busy || !c}
+              onPointerDown={down(id)} onPointerMove={move} onPointerUp={up} onPointerCancel={() => { start.current = null; setDrag(null); }}
+              style={drag?.id === id ? { transform: `translate(${drag.x}px, ${drag.y}px) scale(1.15)`, zIndex: 20 } : undefined} data-drag={drag?.id === id}>
+              <Icon size={30} style={{ color }} aria-hidden />
+            </button>
+          ))}
+        </div>
+      ) : (
+        <p className="lamby-note">{c?.boxReady ? "Lamby is so happy! Open your box." : "Lamby is full and happy. See you tomorrow."}</p>
+      )}
+      {!fed && !c?.boxReady && <p className="lamby-hint">Drag a snack to Lamby, or just tap it.</p>}
+    </div>
   );
 }
