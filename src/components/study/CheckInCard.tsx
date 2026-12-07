@@ -94,6 +94,8 @@ export function CheckInView({ c, busy, reveal, onCheck, onOpen, onClose }: {
 
 
 
+const SEEN_KEY = "studylamb.fedshown";
+
 /** Lamby waits with a thought bubble, munches when a snack is dropped on her, and grows rounder as the week goes. */
 export function LambyStage({ c, busy, onFeed }: { c: CheckInData | undefined; busy: boolean; onFeed: () => void }) {
   const lamby = useRef<HTMLDivElement>(null);
@@ -103,16 +105,19 @@ export function LambyStage({ c, busy, onFeed }: { c: CheckInData | undefined; bu
   const [eating, setEating] = useState<string>(foods[0]?.id ?? "");
   const start = useRef<{ x: number; y: number; moved: boolean; id: string } | null>(null);
   const progress = c?.progress ?? 0;
-  const fed = Boolean(c?.checkedToday);
-  const pose = c?.boxReady ? "party" : munch ? "munch" : fed ? "happy" : "idle";
+  // Any tap in the app auto checks in, so also remember whether Lamby has been fed on screen today.
+  const [seen, setSeen] = useState(() => { try { return localStorage.getItem(SEEN_KEY) === localDayKey(); } catch { return false; } });
+  const fed = Boolean(c?.checkedToday) && seen;
+  const pose = munch ? "munch" : fed && c?.boxReady ? "party" : fed ? "happy" : "idle";
   const round = 1 + Math.min(progress, 7) * 0.028;
 
   const feed = (snack = foods[0]?.id ?? "") => {
-    if (fed || busy || munch) return;
+    if (fed || busy || munch || !c) return;
     setEating(snack);
     setMunch(true);
-    onFeed();
-    setTimeout(() => setMunch(false), EAT_MS);
+    if (!c?.checkedToday) onFeed();
+    try { localStorage.setItem(SEEN_KEY, localDayKey()); } catch { /* Storage can be disabled. */ }
+    setTimeout(() => { setMunch(false); setSeen(true); }, EAT_MS);
   };
   const down = (id: string) => (e: React.PointerEvent) => {
     if (fed || busy) return;
@@ -147,7 +152,7 @@ export function LambyStage({ c, busy, onFeed }: { c: CheckInData | undefined; bu
               {pose === "idle" && <span className="lamby-want" aria-hidden><Utensils size={20} /></span>}
             </span>}
       </div>
-      {!fed && !c?.boxReady ? (
+      {!fed ? (
         <div className="lamby-snacks" role="group" aria-label="Snacks for Lamby">
           {foods.map(({ id, label, src }) => (
             <button key={id} type="button" className="lamby-snack" aria-label={`Feed Lamby a ${label.toLowerCase()}`} disabled={busy || !c}
@@ -160,7 +165,7 @@ export function LambyStage({ c, busy, onFeed }: { c: CheckInData | undefined; bu
       ) : (
         <p className="lamby-note">{c?.boxReady ? "Lamby is so happy! Open your box." : "Lamby is full and happy. See you tomorrow."}</p>
       )}
-      {!fed && !c?.boxReady && <p className="lamby-hint">Drag a snack to Lamby, or just tap it.</p>}
+      {!fed && <p className="lamby-hint">Drag a snack to Lamby, or just tap it.</p>}
     </div>
   );
 }

@@ -23,10 +23,6 @@ function Quests() {
   const pct = Math.min(1, today / Math.max(1, s.dailyGoal));
   return (
     <main className="page quest-page">
-      <div className="quest-banner animate-rise">
-        <img src="/lamby/celebrating.jpg" alt="" className="quest-lamby" draggable={false} />
-      </div>
-
       <h2 className="eyebrow quest-label">Check-in</h2>
       <CheckInCard />
 
