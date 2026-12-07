@@ -3081,10 +3081,11 @@ button.tab { background: none; border: 0; padding: 0; font: inherit; color: var(
 @keyframes lamby-snack {
   0% { transform: translate(-130px, 110px) rotate(-40deg) scale(1.5); opacity: 0; }
   8% { opacity: 1; }
-  34% { transform: translate(0, 0) rotate(0) scale(1); opacity: 1; }
-  40% { transform: translate(0, 0) rotate(0) scale(.2); opacity: 0; }
-  100% { transform: translate(0, 0) scale(.2); opacity: 0; }
+  30% { transform: translate(0, 6px) rotate(0) scale(.62); opacity: 1; }
+  36% { transform: translate(0, 10px) rotate(0) scale(.15); opacity: 0; }
+  100% { transform: translate(0, 10px) scale(.15); opacity: 0; }
 }
+
 @keyframes lamby-chomp {
   0%, 30% { transform: rotate(-2deg) scale(1, 1); }
   38% { transform: rotate(0) scale(1.06, .92); }
@@ -3103,15 +3104,15 @@ button.tab { background: none; border: 0; padding: 0; font: inherit; color: var(
 .lamby-snack img { width: 44px; height: 44px; object-fit: contain; pointer-events: none; }
 .lamby-eat-snack { width: 58px; height: 58px; margin: -29px 0 0 -29px; }
 .lamby-eat-snack img { width: 100%; height: 100%; object-fit: contain; }
-.lamby-eat-mouth { position: absolute; left: 52.4%; top: 36%; width: 20px; height: 6px; margin: -3px 0 0 -10px; border-radius: 50%; background: #5a2a3a; z-index: 1; opacity: 0; transform-origin: center; animation: lamby-mouth var(--eat) ease-in-out both; }
-@keyframes lamby-mouth {
-  0%, 12% { opacity: 0; transform: scale(.4); }
-  22%, 34% { opacity: 1; transform: scale(1.1, 2.4); }
-  40% { opacity: 1; transform: scale(1, .6); }
-  46% { opacity: 1; transform: scale(1, 1.8); }
-  54% { opacity: 1; transform: scale(1, .5); }
-  62% { opacity: 1; transform: scale(1, 1.6); }
-  70% { opacity: 1; transform: scale(1, .4); }
-  76%, 100% { opacity: 0; transform: scale(1, .2); }
-}
-@media (prefers-reduced-motion: reduce) { .lamby-eat-mouth { animation: none; opacity: 0; } }
+
+/* Eating Lamby is four hand-posed frames (rest, mouth open, chewing, yum) swapped on a timeline, with a squash on each chew. */
+.lamby-eat-body { position: relative; display: inline-block; line-height: 0; transform-origin: 50% 90%; animation: lamby-chomp var(--eat) ease-in-out both; }
+.lamby-eat-body .lamby-eat-img { animation: none; }
+.lamby-eat-open, .lamby-eat-chew, .lamby-eat-yum { position: absolute; left: 0; top: 0; opacity: 0; }
+.lamby-eat-body .lamby-eat-open { animation: lamby-f-open var(--eat) steps(1, end) both; }
+.lamby-eat-body .lamby-eat-chew { animation: lamby-f-chew var(--eat) steps(1, end) both; }
+.lamby-eat-body .lamby-eat-yum { animation: lamby-f-yum var(--eat) steps(1, end) both; }
+@keyframes lamby-f-open { 0%, 13% { opacity: 0; } 14%, 37% { opacity: 1; } 38%, 100% { opacity: 0; } }
+@keyframes lamby-f-chew { 0%, 37% { opacity: 0; } 38%, 45% { opacity: 1; } 46%, 53% { opacity: 0; } 54%, 61% { opacity: 1; } 62%, 69% { opacity: 0; } 70%, 77% { opacity: 1; } 78%, 100% { opacity: 0; } }
+@keyframes lamby-f-yum { 0%, 45% { opacity: 0; } 46%, 53% { opacity: 1; } 54%, 61% { opacity: 0; } 62%, 69% { opacity: 1; } 70%, 77% { opacity: 0; } 78%, 100% { opacity: 1; } }
+@media (prefers-reduced-motion: reduce) { .lamby-eat-body, .lamby-eat-open, .lamby-eat-chew, .lamby-eat-yum { animation: none !important; } .lamby-eat-yum { opacity: 1; } }

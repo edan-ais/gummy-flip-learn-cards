@@ -1,7 +1,7 @@
 import { useMemo, useRef, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
-import { Banknote, Check, Gift, Lock, Sparkles, Utensils } from "lucide-react";
+import { Banknote, Check, Gift, Lock, Sparkles } from "lucide-react";
 import { toast } from "sonner";
 import { checkIn, getCheckin, openMysteryBox } from "@/lib/checkin.functions";
 import { BOX_STREAK, localDayKey } from "@/lib/checkin";
@@ -147,9 +147,9 @@ export function LambyStage({ c, busy, onFeed }: { c: CheckInData | undefined; bu
         {pose === "munch"
           ? <EatingLamby snack={eating} scale={round} />
           : <span className="lamby-feed-wrap">
-              <img className="lamby-feed-img" src={`/lamby/stickers/${pose}.png`} alt={fed ? "Lamby is full and happy" : "Hungry Lamby"} draggable={false}
+              <img className="lamby-feed-img" src={`/lamby/stickers/${pose === "idle" ? "eat" : "eat-yum"}.png`} alt={fed ? "Lamby is full and happy" : "Hungry Lamby"} draggable={false}
                 style={{ transform: `scale(${round}, ${1 + (round - 1) / 2})` }} />
-              {pose === "idle" && <span className="lamby-want" aria-hidden><Utensils size={20} /></span>}
+              
             </span>}
       </div>
       {!fed ? (
@@ -182,9 +182,11 @@ export function EatingLamby({ snack, scale = 1, frozenAt }: { snack: string; sca
   const pause = frozenAt === undefined ? undefined : { animationDelay: `-${frozenAt}s`, animationPlayState: "paused" as const };
   return (
     <span className="lamby-eat" style={{ transform: `scale(${scale}, ${1 + (scale - 1) / 2})` }} role="img" aria-label="Lamby is eating">
-      <img className="lamby-eat-img" src="/lamby/stickers/eat.png" alt="" draggable={false} style={pause} />
+      <span className="lamby-eat-body" style={pause}>
+        <img className="lamby-eat-img" src="/lamby/stickers/eat.png" alt="" draggable={false} style={pause} />
+        {(["open", "chew", "yum"] as const).map((f) => <img key={f} className={`lamby-eat-img lamby-eat-${f}`} src={`/lamby/stickers/eat-${f}.png`} alt="" draggable={false} style={pause} />)}
+      </span>
       <span className="lamby-eat-snack" style={pause} aria-hidden>{food && <img src={food.src} alt="" draggable={false} />}</span>
-      <span className="lamby-eat-mouth" style={pause} aria-hidden />
       <span className="lamby-eat-pop" style={pause} aria-hidden><Sparkles size={28} /></span>
     </span>
   );
