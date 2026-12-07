@@ -102,22 +102,24 @@ export function LambyStage({ c, busy, onFeed }: { c: CheckInData | undefined; bu
   const lamby = useRef<HTMLDivElement>(null);
   const [drag, setDrag] = useState<{ id: string; x: number; y: number } | null>(null);
   const [munch, setMunch] = useState(false);
-  const start = useRef<{ x: number; y: number; moved: boolean } | null>(null);
+  const [eating, setEating] = useState<string>("apple");
+  const start = useRef<{ x: number; y: number; moved: boolean; id: string } | null>(null);
   const progress = c?.progress ?? 0;
   const fed = Boolean(c?.checkedToday);
   const pose = c?.boxReady ? "party" : munch ? "munch" : fed ? "happy" : "idle";
   const round = 1 + Math.min(progress, 7) * 0.028;
 
-  const feed = () => {
+  const feed = (snack = "apple") => {
     if (fed || busy || munch) return;
+    setEating(snack);
     setMunch(true);
     onFeed();
-    setTimeout(() => setMunch(false), 1500);
+    setTimeout(() => setMunch(false), EAT_MS);
   };
   const down = (id: string) => (e: React.PointerEvent) => {
     if (fed || busy) return;
     (e.currentTarget as HTMLElement).setPointerCapture(e.pointerId);
-    start.current = { x: e.clientX, y: e.clientY, moved: false };
+    start.current = { x: e.clientX, y: e.clientY, moved: false, id };
     setDrag({ id, x: 0, y: 0 });
   };
   const move = (e: React.PointerEvent) => {
@@ -133,18 +135,19 @@ export function LambyStage({ c, busy, onFeed }: { c: CheckInData | undefined; bu
     if (!s) return;
     const r = lamby.current?.getBoundingClientRect();
     const over = r && e.clientX >= r.left - 20 && e.clientX <= r.right + 20 && e.clientY >= r.top - 20 && e.clientY <= r.bottom + 20;
-    if (!s.moved || over) feed();
+    if (!s.moved || over) feed(s.id);
   };
 
   return (
     <div className="lamby-feed" data-pose={pose}>
       <div className="lamby-feed-stage" ref={lamby} data-over={Boolean(drag)}>
-        <span className="lamby-feed-wrap">
-          <img className="lamby-feed-img" src={`/lamby/stickers/${pose}.png`} alt={fed ? "Lamby is full and happy" : "Hungry Lamby"} draggable={false}
-            style={{ transform: `scale(${round}, ${1 + (round - 1) / 2})` }} />
-          {pose === "idle" && <span className="lamby-want" aria-hidden><Utensils size={20} /></span>}
-          {pose === "munch" && <span className="lamby-yum" aria-hidden><Sparkles size={26} /></span>}
-        </span>
+        {pose === "munch"
+          ? <EatingLamby snack={eating} scale={round} />
+          : <span className="lamby-feed-wrap">
+              <img className="lamby-feed-img" src={`/lamby/stickers/${pose}.png`} alt={fed ? "Lamby is full and happy" : "Hungry Lamby"} draggable={false}
+                style={{ transform: `scale(${round}, ${1 + (round - 1) / 2})` }} />
+              {pose === "idle" && <span className="lamby-want" aria-hidden><Utensils size={20} /></span>}
+            </span>}
       </div>
       {!fed && !c?.boxReady ? (
         <div className="lamby-snacks" role="group" aria-label="Snacks for Lamby">
@@ -161,5 +164,25 @@ export function LambyStage({ c, busy, onFeed }: { c: CheckInData | undefined; bu
       )}
       {!fed && !c?.boxReady && <p className="lamby-hint">Drag a snack to Lamby, or just tap it.</p>}
     </div>
+  );
+}
+
+/** How long the eating animation runs (ms). Keep in sync with --eat in the stylesheet. */
+export const EAT_MS = 2200;
+
+/**
+ * Lamby with her fork and knife chomps a snack: the snack flies to her mouth and vanishes, she chomps three times,
+ * then bounces. Pure CSS. `frozenAt` pauses it at a moment (seconds), for previews.
+ */
+export function EatingLamby({ snack, scale = 1, frozenAt }: { snack: string; scale?: number; frozenAt?: number }) {
+  const Icon = (SNACKS.find((x) => x.id === snack) ?? SNACKS[0]).Icon;
+  const color = (SNACKS.find((x) => x.id === snack) ?? SNACKS[0]).color;
+  const pause = frozenAt === undefined ? undefined : { animationDelay: `-${frozenAt}s`, animationPlayState: "paused" as const };
+  return (
+    <span className="lamby-eat" style={{ transform: `scale(${scale}, ${1 + (scale - 1) / 2})` }} role="img" aria-label="Lamby is eating">
+      <img className="lamby-eat-img" src="/lamby/stickers/eat.png" alt="" draggable={false} style={pause} />
+      <span className="lamby-eat-snack" style={pause} aria-hidden><Icon size={40} style={{ color }} strokeWidth={2.4} /></span>
+      <span className="lamby-eat-pop" style={pause} aria-hidden><Sparkles size={28} /></span>
+    </span>
   );
 }
