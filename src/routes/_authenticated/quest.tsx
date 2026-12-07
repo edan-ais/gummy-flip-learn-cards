@@ -1,5 +1,5 @@
-import { createFileRoute } from "@tanstack/react-router";
-import { Gift, PartyPopper } from "lucide-react";
+import { createFileRoute, Link } from "@tanstack/react-router";
+import { ChevronRight, Gift, PartyPopper } from "lucide-react";
 import { toast } from "sonner";
 import { useSettings } from "@/lib/settings";
 import { useTodayReviews } from "@/lib/streak";
@@ -27,7 +27,7 @@ function Quests() {
       <CheckInCard />
 
       <h2 className="eyebrow quest-label">Daily quest</h2>
-      <section className="gummy-card quest-card">
+      <Link to="/courses" className="gummy-card quest-card quest-link" aria-label="Daily quest. Pick a class to start reviewing flashcards">
         <div className="quest-row">
           <div className="min-w-0 flex-1">
             <p className="quest-title">{pct >= 1 ? "Daily goal done" : `Review ${s.dailyGoal} flashcards today`}</p>
@@ -39,7 +39,8 @@ function Quests() {
           </div>
           <span className="quest-chest" aria-hidden>{pct >= 1 ? <PartyPopper size={38} aria-hidden /> : <Gift size={38} aria-hidden />}</span>
         </div>
-      </section>
+        <p className="quest-go">{pct >= 1 ? "Keep studying" : "Pick a class and start"} <ChevronRight size={16} aria-hidden /></p>
+      </Link>
 
       <h2 className="eyebrow quest-label">Friends quest</h2>
       <section className="gummy-card quest-card">
