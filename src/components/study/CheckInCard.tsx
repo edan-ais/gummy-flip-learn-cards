@@ -61,7 +61,7 @@ export function CheckInView({ c, busy, reveal, onCheck, onOpen, onClose }: {
         <div>
           <h2 className="checkin-title">Daily check-in</h2>
           <p className="checkin-sub">
-            {c?.boxReady ? "Your mystery box is ready." : c?.checkedToday ? `${c.daysToBox} more ${c.daysToBox === 1 ? "day" : "days"} to your mystery box.` : `Check in ${BOX_STREAK} days in a row to win a mystery box.`}
+            {c?.boxReady ? "Your mystery box is ready." : c?.checkedToday ? `${c.daysToBox} more ${c.daysToBox === 1 ? "day" : "days"} to your mystery box.` : `Use the app ${BOX_STREAK} days in a row to win a mystery box.`}
           </p>
         </div>
         <span className="checkin-box" data-ready={Boolean(c?.boxReady)} aria-hidden>{c?.boxReady ? <Gift size={34} /> : <Lock size={30} />}</span>
@@ -76,7 +76,7 @@ export function CheckInView({ c, busy, reveal, onCheck, onOpen, onClose }: {
       {c?.boxReady
         ? <Button className="gummy-btn w-full" data-variant="primary" onClick={onOpen} disabled={busy}><Gift size={18} aria-hidden /> Open mystery box</Button>
         : <Button className="gummy-btn w-full" data-variant="primary" onClick={onCheck} disabled={busy || !c || c.checkedToday}>
-            {c?.checkedToday ? <><Check size={18} aria-hidden /> Checked in today</> : "Check in"}
+            {c?.checkedToday ? <><Check size={18} aria-hidden /> Checked in today</> : "Check in now"}
           </Button>}
       {c?.lastBox && <p className="checkin-last"><Banknote size={14} aria-hidden /> Last box: {c.lastBox.amount} BrainBucks</p>}
 

@@ -2,6 +2,7 @@ import { createFileRoute, Outlet, redirect, useLocation } from "@tanstack/react-
 import { useEffect } from "react";
 import { syncWidgets } from "@/lib/widget-sync";
 import { supabase } from "@/integrations/supabase/client";
+import { useAutoCheckIn } from "@/lib/auto-checkin";
 import { AppTabBar, AppTopBar } from "@/components/study/Shell";
 
 export const Route = createFileRoute("/_authenticated")({
@@ -18,6 +19,7 @@ function Shell() {
   const { user } = Route.useRouteContext();
   const { pathname } = useLocation();
   const inClass = pathname.startsWith("/exam/");
+  useAutoCheckIn(user.id);
   useEffect(() => {
     syncWidgets();
     const on = () => document.visibilityState === "visible" && syncWidgets();
