@@ -1,10 +1,11 @@
-import { useRef, useState } from "react";
+import { useMemo, useRef, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
-import { Apple, Banknote, Carrot, Check, Cookie, Gift, Lock, Sparkles, Utensils } from "lucide-react";
+import { Banknote, Check, Gift, Lock, Sparkles, Utensils } from "lucide-react";
 import { toast } from "sonner";
 import { checkIn, getCheckin, openMysteryBox } from "@/lib/checkin.functions";
 import { BOX_STREAK, localDayKey } from "@/lib/checkin";
+import { ALL_FOODS, pickFoods } from "@/lib/foods";
 import { StudyDialog } from "./StudyDialog";
 import { Button } from "@/components/ui/button";
 
@@ -91,25 +92,22 @@ export function CheckInView({ c, busy, reveal, onCheck, onOpen, onClose }: {
   );
 }
 
-const SNACKS = [
-  { id: "apple", label: "Apple", Icon: Apple, color: "#d6453d" },
-  { id: "carrot", label: "Carrot", Icon: Carrot, color: "#e8872b" },
-  { id: "cookie", label: "Cookie", Icon: Cookie, color: "#a8693a" },
-] as const;
+
 
 /** Lamby waits with a thought bubble, munches when a snack is dropped on her, and grows rounder as the week goes. */
 export function LambyStage({ c, busy, onFeed }: { c: CheckInData | undefined; busy: boolean; onFeed: () => void }) {
   const lamby = useRef<HTMLDivElement>(null);
   const [drag, setDrag] = useState<{ id: string; x: number; y: number } | null>(null);
   const [munch, setMunch] = useState(false);
-  const [eating, setEating] = useState<string>("apple");
+  const foods = useMemo(() => pickFoods(localDayKey()), []);
+  const [eating, setEating] = useState<string>(foods[0]?.id ?? "");
   const start = useRef<{ x: number; y: number; moved: boolean; id: string } | null>(null);
   const progress = c?.progress ?? 0;
   const fed = Boolean(c?.checkedToday);
   const pose = c?.boxReady ? "party" : munch ? "munch" : fed ? "happy" : "idle";
   const round = 1 + Math.min(progress, 7) * 0.028;
 
-  const feed = (snack = "apple") => {
+  const feed = (snack = foods[0]?.id ?? "") => {
     if (fed || busy || munch) return;
     setEating(snack);
     setMunch(true);
@@ -151,11 +149,11 @@ export function LambyStage({ c, busy, onFeed }: { c: CheckInData | undefined; bu
       </div>
       {!fed && !c?.boxReady ? (
         <div className="lamby-snacks" role="group" aria-label="Snacks for Lamby">
-          {SNACKS.map(({ id, label, Icon, color }) => (
+          {foods.map(({ id, label, src }) => (
             <button key={id} type="button" className="lamby-snack" aria-label={`Feed Lamby a ${label.toLowerCase()}`} disabled={busy || !c}
               onPointerDown={down(id)} onPointerMove={move} onPointerUp={up} onPointerCancel={() => { start.current = null; setDrag(null); }}
               style={drag?.id === id ? { transform: `translate(${drag.x}px, ${drag.y}px) scale(1.15)`, zIndex: 20 } : undefined} data-drag={drag?.id === id}>
-              <Icon size={30} style={{ color }} aria-hidden />
+              <img src={src} alt="" draggable={false} />
             </button>
           ))}
         </div>
@@ -175,13 +173,13 @@ export const EAT_MS = 2200;
  * then bounces. Pure CSS. `frozenAt` pauses it at a moment (seconds), for previews.
  */
 export function EatingLamby({ snack, scale = 1, frozenAt }: { snack: string; scale?: number; frozenAt?: number }) {
-  const Icon = (SNACKS.find((x) => x.id === snack) ?? SNACKS[0]).Icon;
-  const color = (SNACKS.find((x) => x.id === snack) ?? SNACKS[0]).color;
+  const food = ALL_FOODS.find((x) => x.id === snack) ?? ALL_FOODS[0];
   const pause = frozenAt === undefined ? undefined : { animationDelay: `-${frozenAt}s`, animationPlayState: "paused" as const };
   return (
     <span className="lamby-eat" style={{ transform: `scale(${scale}, ${1 + (scale - 1) / 2})` }} role="img" aria-label="Lamby is eating">
       <img className="lamby-eat-img" src="/lamby/stickers/eat.png" alt="" draggable={false} style={pause} />
-      <span className="lamby-eat-snack" style={pause} aria-hidden><Icon size={40} style={{ color }} strokeWidth={2.4} /></span>
+      <span className="lamby-eat-snack" style={pause} aria-hidden>{food && <img src={food.src} alt="" draggable={false} />}</span>
+      <span className="lamby-eat-mouth" style={pause} aria-hidden />
       <span className="lamby-eat-pop" style={pause} aria-hidden><Sparkles size={28} /></span>
     </span>
   );
