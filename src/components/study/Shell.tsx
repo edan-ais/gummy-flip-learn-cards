@@ -2,7 +2,7 @@ import { Link, useLocation, useNavigate, useParams } from "@tanstack/react-route
 import { useQueryClient } from "@tanstack/react-query";
 import { DropdownMenu, DropdownMenuTrigger, DropdownMenuContent, DropdownMenuItem } from "@/components/ui/dropdown-menu";
 import { SyllabusUpload } from "@/components/study/SyllabusUpload";
-import { Layers, Brain, Headphones, PenLine, Play, Pause, Loader2, Home, X, Star, Banknote, GraduationCap, Gem, Plus, ScrollText, Trophy, Gift, Map, Settings2 } from "lucide-react";
+import { Layers, Brain, Headphones, PenLine, Play, Pause, Loader2, Home, X, Star, Banknote, GraduationCap, Gem, Plus, ScrollText, Trophy, Gift, Settings2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { useEffect, useState, type ReactNode } from "react";
 import { usePlayer } from "@/lib/player";
@@ -165,7 +165,6 @@ export function AppTopBar({ name, today, settingsOnly = false }: { name: string;
 const APP_TABS = [
   { to: "/courses", label: "Classes", icon: GraduationCap },
   { to: "/add", label: "Add", icon: Plus },
-  { to: "/roadmap", label: "Roadmap", icon: Map },
   { to: "/quest", label: "Quest", icon: Gift },
   { to: "/leaderboard", label: "Ranks", icon: Trophy },
   { to: "/subscription", label: "Store", icon: Gem },

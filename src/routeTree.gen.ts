@@ -24,7 +24,6 @@ import { Route as AuthenticatedLeaderboardRouteImport } from './routes/_authenti
 import { Route as AuthenticatedMoreRouteImport } from './routes/_authenticated/more'
 import { Route as AuthenticatedProfileRouteImport } from './routes/_authenticated/profile'
 import { Route as AuthenticatedQuestRouteImport } from './routes/_authenticated/quest'
-import { Route as AuthenticatedRoadmapRouteImport } from './routes/_authenticated/roadmap'
 import { Route as AuthenticatedSettingsRouteImport } from './routes/_authenticated/settings'
 import { Route as AuthenticatedStartRouteImport } from './routes/_authenticated/start'
 import { Route as AuthenticatedStreakRouteImport } from './routes/_authenticated/streak'
@@ -113,11 +112,6 @@ const AuthenticatedProfileRoute = AuthenticatedProfileRouteImport.update({
 const AuthenticatedQuestRoute = AuthenticatedQuestRouteImport.update({
   id: '/quest',
   path: '/quest',
-  getParentRoute: () => AuthenticatedRouteRoute,
-} as any)
-const AuthenticatedRoadmapRoute = AuthenticatedRoadmapRouteImport.update({
-  id: '/roadmap',
-  path: '/roadmap',
   getParentRoute: () => AuthenticatedRouteRoute,
 } as any)
 const AuthenticatedSettingsRoute = AuthenticatedSettingsRouteImport.update({
@@ -213,7 +207,6 @@ export interface FileRoutesByFullPath {
   '/more': typeof AuthenticatedMoreRoute
   '/profile': typeof AuthenticatedProfileRoute
   '/quest': typeof AuthenticatedQuestRoute
-  '/roadmap': typeof AuthenticatedRoadmapRoute
   '/settings': typeof AuthenticatedSettingsRoute
   '/start': typeof AuthenticatedStartRoute
   '/streak': typeof AuthenticatedStreakRoute
@@ -244,7 +237,6 @@ export interface FileRoutesByTo {
   '/more': typeof AuthenticatedMoreRoute
   '/profile': typeof AuthenticatedProfileRoute
   '/quest': typeof AuthenticatedQuestRoute
-  '/roadmap': typeof AuthenticatedRoadmapRoute
   '/settings': typeof AuthenticatedSettingsRoute
   '/start': typeof AuthenticatedStartRoute
   '/streak': typeof AuthenticatedStreakRoute
@@ -276,7 +268,6 @@ export interface FileRoutesById {
   '/_authenticated/more': typeof AuthenticatedMoreRoute
   '/_authenticated/profile': typeof AuthenticatedProfileRoute
   '/_authenticated/quest': typeof AuthenticatedQuestRoute
-  '/_authenticated/roadmap': typeof AuthenticatedRoadmapRoute
   '/_authenticated/settings': typeof AuthenticatedSettingsRoute
   '/_authenticated/start': typeof AuthenticatedStartRoute
   '/_authenticated/streak': typeof AuthenticatedStreakRoute
@@ -309,7 +300,6 @@ export interface FileRouteTypes {
     | '/more'
     | '/profile'
     | '/quest'
-    | '/roadmap'
     | '/settings'
     | '/start'
     | '/streak'
@@ -340,7 +330,6 @@ export interface FileRouteTypes {
     | '/more'
     | '/profile'
     | '/quest'
-    | '/roadmap'
     | '/settings'
     | '/start'
     | '/streak'
@@ -371,7 +360,6 @@ export interface FileRouteTypes {
     | '/_authenticated/more'
     | '/_authenticated/profile'
     | '/_authenticated/quest'
-    | '/_authenticated/roadmap'
     | '/_authenticated/settings'
     | '/_authenticated/start'
     | '/_authenticated/streak'
@@ -508,13 +496,6 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedQuestRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
     }
-    '/_authenticated/roadmap': {
-      id: '/_authenticated/roadmap'
-      path: '/roadmap'
-      fullPath: '/roadmap'
-      preLoaderRoute: typeof AuthenticatedRoadmapRouteImport
-      parentRoute: typeof AuthenticatedRouteRoute
-    }
     '/_authenticated/settings': {
       id: '/_authenticated/settings'
       path: '/settings'
@@ -648,7 +629,6 @@ interface AuthenticatedRouteRouteChildren {
   AuthenticatedMoreRoute: typeof AuthenticatedMoreRoute
   AuthenticatedProfileRoute: typeof AuthenticatedProfileRoute
   AuthenticatedQuestRoute: typeof AuthenticatedQuestRoute
-  AuthenticatedRoadmapRoute: typeof AuthenticatedRoadmapRoute
   AuthenticatedSettingsRoute: typeof AuthenticatedSettingsRoute
   AuthenticatedStartRoute: typeof AuthenticatedStartRoute
   AuthenticatedStreakRoute: typeof AuthenticatedStreakRoute
@@ -665,7 +645,6 @@ const AuthenticatedRouteRouteChildren: AuthenticatedRouteRouteChildren = {
   AuthenticatedMoreRoute: AuthenticatedMoreRoute,
   AuthenticatedProfileRoute: AuthenticatedProfileRoute,
   AuthenticatedQuestRoute: AuthenticatedQuestRoute,
-  AuthenticatedRoadmapRoute: AuthenticatedRoadmapRoute,
   AuthenticatedSettingsRoute: AuthenticatedSettingsRoute,
   AuthenticatedStartRoute: AuthenticatedStartRoute,
   AuthenticatedStreakRoute: AuthenticatedStreakRoute,

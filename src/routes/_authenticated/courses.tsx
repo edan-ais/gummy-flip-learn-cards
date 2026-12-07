@@ -159,7 +159,6 @@ function Courses() {
       </section>}
       <section className="class-library" aria-label="Your class library">
         <div className="classes-heading library-heading"><h2>{picking ? "Choose classes" : "All classes"}</h2>
-          {!adding && !picking && <Button variant="ghost" size="icon" className="class-add" onClick={() => setAdding(true)} aria-label="New class" title="New class"><Plus /></Button>}
         </div>
         <div className="class-art-grid">
         {data.map((c) => (

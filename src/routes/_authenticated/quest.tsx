@@ -18,7 +18,7 @@ export const Route = createFileRoute("/_authenticated/quest")({
 });
 
 function Quests() {
-  const { s } = useSettings();
+  const { s, set } = useSettings();
   const today = useTodayReviews();
   const pct = Math.min(1, today / Math.max(1, s.dailyGoal));
   return (
@@ -26,12 +26,23 @@ function Quests() {
       <h2 className="eyebrow quest-label">Check-in</h2>
       <CheckInCard />
 
+      <h2 className="eyebrow quest-label">My Plan</h2>
+      <section className="gummy-card settings-card ask-card" aria-label="My Plan">
+        <p className="ask-q">How much do you want to study each day?</p>
+        <div className="ask-row">
+          {[{ n: 10, t: "A little" }, { n: 20, t: "A good amount" }, { n: 40, t: "A lot" }].map((o) => (
+            <button key={o.n} type="button" className="ask-btn" data-on={s.dailyGoal === o.n} aria-pressed={s.dailyGoal === o.n} onClick={() => set({ dailyGoal: o.n })}>{o.t}</button>
+          ))}
+        </div>
+        <p className="quest-muted">That is {s.dailyGoal} flashcards a day. You can change it any time.</p>
+      </section>
+
       <h2 className="eyebrow quest-label">Daily quest</h2>
       <Link to="/courses" className="gummy-card quest-card quest-link" aria-label="Daily quest. Pick a class to start reviewing flashcards">
         <div className="quest-row">
           <div className="min-w-0 flex-1">
             <p className="quest-title">{pct >= 1 ? "Daily goal done" : `Review ${s.dailyGoal} flashcards today`}</p>
-            <p className="quest-muted">{pct >= 1 ? `You reviewed ${today} cards today.` : `${Math.max(0, s.dailyGoal - today)} to go. Flip through any deck to count reviews. Change the goal in Settings.`}</p>
+            <p className="quest-muted">{pct >= 1 ? `You reviewed ${today} cards today.` : `${Math.max(0, s.dailyGoal - today)} to go. Flip through any deck to count reviews. Change it in My Plan above.`}</p>
             <div className="quest-track" role="progressbar" aria-valuenow={today} aria-valuemax={s.dailyGoal} aria-label={`${today} of ${s.dailyGoal} card reviews`}>
               <span className="quest-fill" style={{ width: `${pct * 100}%` }} />
               <span className="quest-count">{today} / {s.dailyGoal} cards</span>
