@@ -29,11 +29,11 @@ class MainViewController: CAPBridgeViewController {
 
     override func capacitorDidLoad() {
         bridge?.registerPluginInstance(StudyLambWidgetPlugin())
-        NotificationCenter.default.addObserver(self, selector: #selector(openPendingRoute), name: UIApplication.didBecomeActiveNotification, object: nil)
+        NotificationCenter.default.addObserver(self, selector: #selector(appBecameActive), name: UIApplication.didBecomeActiveNotification, object: nil)
     }
 
     /// A Siri or Shortcuts action (see StudyLambIntents.swift) saved a page to open. Wait for the web app to load, then go there.
-    @objc private func openPendingRoute() { openPendingRoute(attempt: 0) }
+    @objc private func appBecameActive() { openPendingRoute(attempt: 0) }
 
     private func openPendingRoute(attempt: Int) {
         let d = UserDefaults.standard
