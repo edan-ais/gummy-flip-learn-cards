@@ -3116,3 +3116,15 @@ button.tab { background: none; border: 0; padding: 0; font: inherit; color: var(
 @keyframes lamby-f-chew { 0%, 37% { opacity: 0; } 38%, 45% { opacity: 1; } 46%, 53% { opacity: 0; } 54%, 61% { opacity: 1; } 62%, 69% { opacity: 0; } 70%, 77% { opacity: 1; } 78%, 100% { opacity: 0; } }
 @keyframes lamby-f-yum { 0%, 45% { opacity: 0; } 46%, 53% { opacity: 1; } 54%, 61% { opacity: 0; } 62%, 69% { opacity: 1; } 70%, 77% { opacity: 0; } 78%, 100% { opacity: 1; } }
 @media (prefers-reduced-motion: reduce) { .lamby-eat-body, .lamby-eat-open, .lamby-eat-chew, .lamby-eat-yum { animation: none !important; } .lamby-eat-yum { opacity: 1; } }
+
+/* Eating Lamby is a Hailuo clip on its own lavender square; the day's food flies to her mouth as it opens. */
+.lamby-eat.lamby-eat-clip { --eat: 4.6s; display: block; width: 200px; height: 200px; border-radius: 28px; overflow: hidden; background: #b699eb; }
+.lamby-eat-video { width: 100%; height: 100%; display: block; object-fit: cover; background: #b699eb; }
+.lamby-eat-clip .lamby-eat-snack { left: 50%; top: 40%; animation: lamby-snack-clip .75s cubic-bezier(.3,.7,.4,1) both; }
+@keyframes lamby-snack-clip {
+  0% { transform: translate(-90px, 90px) rotate(-40deg) scale(1.5); opacity: 0; }
+  15% { opacity: 1; }
+  80% { transform: translate(0, 4px) rotate(0) scale(.7); opacity: 1; }
+  100% { transform: translate(0, 6px) scale(.15); opacity: 0; }
+}
+@media (prefers-reduced-motion: reduce) { .lamby-eat-clip .lamby-eat-snack { display: none; } }

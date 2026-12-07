@@ -171,7 +171,7 @@ export function LambyStage({ c, busy, onFeed }: { c: CheckInData | undefined; bu
 }
 
 /** How long the eating animation runs (ms). Keep in sync with --eat in the stylesheet. */
-export const EAT_MS = 2200;
+export const EAT_MS = 4600;
 
 /**
  * Lamby with her fork and knife chomps a snack: the snack flies to her mouth and vanishes, she chomps three times,
@@ -180,6 +180,14 @@ export const EAT_MS = 2200;
 export function EatingLamby({ snack, scale = 1, frozenAt }: { snack: string; scale?: number; frozenAt?: number }) {
   const food = ALL_FOODS.find((x) => x.id === snack) ?? ALL_FOODS[0];
   const pause = frozenAt === undefined ? undefined : { animationDelay: `-${frozenAt}s`, animationPlayState: "paused" as const };
+  if (frozenAt === undefined) {
+    return (
+      <span className="lamby-eat lamby-eat-clip" style={{ transform: `scale(${scale}, ${1 + (scale - 1) / 2})` }} role="img" aria-label="Lamby is eating">
+        <video className="lamby-eat-video" src="/lamby/eat.mp4" poster="/lamby/eat.jpg" autoPlay muted playsInline preload="auto" disablePictureInPicture disableRemotePlayback />
+        <span className="lamby-eat-snack lamby-eat-snack-clip" aria-hidden>{food && <img src={food.src} alt="" draggable={false} />}</span>
+      </span>
+    );
+  }
   return (
     <span className="lamby-eat" style={{ transform: `scale(${scale}, ${1 + (scale - 1) / 2})` }} role="img" aria-label="Lamby is eating">
       <span className="lamby-eat-body" style={pause}>
