@@ -3,7 +3,7 @@ import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
 import { Banknote, Check, Gift, Lock, Sparkles } from "lucide-react";
 import { toast } from "sonner";
-import { checkIn, getCheckin, openMysteryBox, resetTodayCheckin } from "@/lib/checkin.functions";
+import { checkIn, getCheckin, openMysteryBox } from "@/lib/checkin.functions";
 import { BOX_STREAK, localDayKey } from "@/lib/checkin";
 import { ALL_FOODS, pickFoods } from "@/lib/foods";
 import { StudyDialog } from "./StudyDialog";
@@ -20,16 +20,6 @@ export function CheckInCard() {
   const [busy, setBusy] = useState(false);
   const [reveal, setReveal] = useState<null | { stage: "shake" | "won"; amount: number | null }>(null);
   const c = q.data;
-  const reset = useServerFn(resetTodayCheckin);
-  // Open the app with ?resetfeed=1 to feed Lamby again today (clears today's check-in and this device's "fed" flag).
-  useEffect(() => {
-    if (typeof window === "undefined" || !new URLSearchParams(window.location.search).has("resetfeed")) return;
-    (async () => {
-      try { await reset({ data: { today } }); } catch { /* ignore */ }
-      try { Object.keys(localStorage).filter((k) => k === "studylamb.fedshown" || k.startsWith("studylamb.checkin.")).forEach((k) => localStorage.removeItem(k)); } catch { /* ignore */ }
-      window.location.replace(window.location.pathname);
-    })();
-  }, [reset, today]);
 
   const check = async () => {
     setBusy(true);
@@ -109,6 +99,7 @@ const SEEN_KEY = "studylamb.fedshown";
 /** Lamby waits with a thought bubble, munches when a snack is dropped on her, and grows rounder as the week goes. */
 export function LambyStage({ c, busy, onFeed }: { c: CheckInData | undefined; busy: boolean; onFeed: () => void }) {
   const lamby = useRef<HTMLDivElement>(null);
+  const vid = useRef<HTMLVideoElement>(null);
   const [drag, setDrag] = useState<{ id: string; x: number; y: number } | null>(null);
   const [munch, setMunch] = useState(false);
   const foods = useMemo(() => pickFoods(localDayKey()), []);
@@ -119,12 +110,28 @@ export function LambyStage({ c, busy, onFeed }: { c: CheckInData | undefined; bu
   const [seen, setSeen] = useState(() => { try { return localStorage.getItem(SEEN_KEY) === localDayKey(); } catch { return false; } });
   const fed = Boolean(c?.checkedToday) && seen;
   const pose = munch ? "munch" : fed && c?.boxReady ? "party" : fed ? "happy" : "idle";
-  const round = 1 + Math.min(progress, 7) * 0.028;
+
+  // One video element for every state, so nothing swaps or flashes: frame 0 is hungry, the last frame is fed.
+  const settle = () => {
+    const v = vid.current;
+    if (!v || munch) return;
+    try { v.currentTime = fed ? Math.max(0, v.duration - 0.05) : 0; } catch { /* Not ready yet. */ }
+  };
+  useEffect(settle, [fed]); // eslint-disable-line react-hooks/exhaustive-deps
+  // Mouth opens as the snack gets near: scrub the first half second by how close the finger is.
+  const lean = (x: number, y: number) => {
+    const v = vid.current, r = lamby.current?.getBoundingClientRect();
+    if (!v || !r || munch || fed) return;
+    const d = Math.hypot(x - (r.left + r.width / 2), y - (r.top + r.height * 0.45));
+    try { v.currentTime = Math.max(0, Math.min(1, 1 - d / 260)) * 0.5; } catch { /* Ignore. */ }
+  };
 
   const feed = (snack = foods[0]?.id ?? "") => {
     if (fed || busy || munch || !c) return;
     setEating(snack);
     setMunch(true);
+    const v = vid.current;
+    if (v) { if (!start.current?.moved) { try { v.currentTime = 0; } catch { /* Ignore. */ } } void v.play().catch(() => {}); }
     if (!c?.checkedToday) onFeed();
     try { localStorage.setItem(SEEN_KEY, localDayKey()); } catch { /* Storage can be disabled. */ }
     setTimeout(() => { setMunch(false); setSeen(true); }, EAT_MS);
@@ -140,27 +147,25 @@ export function LambyStage({ c, busy, onFeed }: { c: CheckInData | undefined; bu
     const dx = e.clientX - start.current.x, dy = e.clientY - start.current.y;
     if (Math.hypot(dx, dy) > 8) start.current.moved = true;
     setDrag((d) => (d ? { ...d, x: dx, y: dy } : d));
+    lean(e.clientX, e.clientY);
   };
   const up = (e: React.PointerEvent) => {
     const s = start.current;
-    start.current = null;
     setDrag(null);
-    if (!s) return;
+    if (!s) { start.current = null; return; }
     const r = lamby.current?.getBoundingClientRect();
     const over = r && e.clientX >= r.left - 20 && e.clientX <= r.right + 20 && e.clientY >= r.top - 20 && e.clientY <= r.bottom + 20;
     if (!s.moved || over) feed(s.id);
+    else settle();
+    start.current = null;
   };
 
   return (
     <div className="lamby-feed" data-pose={pose}>
       <div className="lamby-feed-stage" ref={lamby} data-over={Boolean(drag)}>
-        {pose === "munch"
-          ? <EatingLamby snack={eating} scale={round} />
-          : <span className="lamby-feed-wrap">
-              <img className="lamby-feed-img" src={`/lamby/stickers/${pose === "idle" ? "eat" : "eat-yum"}.png`} alt={fed ? "Lamby is full and happy" : "Hungry Lamby"} draggable={false}
-                style={{ transform: `scale(${round}, ${1 + (round - 1) / 2})` }} />
-              
-            </span>}
+        <video ref={vid} className="lamby-eat-video" src="/lamby/eat.mp4" poster="/lamby/eat.jpg" muted playsInline preload="auto"
+          disablePictureInPicture disableRemotePlayback aria-label={fed ? "Lamby is full and happy" : "Hungry Lamby"} onLoadedMetadata={settle} />
+        {munch && <span className="lamby-eat-snack lamby-eat-snack-clip" aria-hidden>{ALL_FOODS.find((x) => x.id === eating)?.src && <img src={ALL_FOODS.find((x) => x.id === eating)!.src} alt="" draggable={false} />}</span>}
       </div>
       {!fed ? (
         <div className="lamby-snacks" role="group" aria-label="Snacks for Lamby">
@@ -175,7 +180,6 @@ export function LambyStage({ c, busy, onFeed }: { c: CheckInData | undefined; bu
       ) : (
         <p className="lamby-note">{c?.boxReady ? "Lamby is so happy! Open your box." : "Lamby is full and happy. See you tomorrow."}</p>
       )}
-      {fed && <button type="button" className="lamby-reset" onClick={() => { window.location.assign(`${window.location.pathname}?resetfeed=1`); }}>Reset today (testing)</button>}
       {!fed && <p className="lamby-hint">Drag a snack to Lamby, or just tap it.</p>}
     </div>
   );
@@ -183,30 +187,3 @@ export function LambyStage({ c, busy, onFeed }: { c: CheckInData | undefined; bu
 
 /** How long the eating animation runs (ms). Keep in sync with --eat in the stylesheet. */
 export const EAT_MS = 4600;
-
-/**
- * Lamby with her fork and knife chomps a snack: the snack flies to her mouth and vanishes, she chomps three times,
- * then bounces. Pure CSS. `frozenAt` pauses it at a moment (seconds), for previews.
- */
-export function EatingLamby({ snack, scale = 1, frozenAt }: { snack: string; scale?: number; frozenAt?: number }) {
-  const food = ALL_FOODS.find((x) => x.id === snack) ?? ALL_FOODS[0];
-  const pause = frozenAt === undefined ? undefined : { animationDelay: `-${frozenAt}s`, animationPlayState: "paused" as const };
-  if (frozenAt === undefined) {
-    return (
-      <span className="lamby-eat lamby-eat-clip" style={{ transform: `scale(${scale}, ${1 + (scale - 1) / 2})` }} role="img" aria-label="Lamby is eating">
-        <video className="lamby-eat-video" src="/lamby/eat.mp4" poster="/lamby/eat.jpg" autoPlay muted playsInline preload="auto" disablePictureInPicture disableRemotePlayback />
-        <span className="lamby-eat-snack lamby-eat-snack-clip" aria-hidden>{food && <img src={food.src} alt="" draggable={false} />}</span>
-      </span>
-    );
-  }
-  return (
-    <span className="lamby-eat" style={{ transform: `scale(${scale}, ${1 + (scale - 1) / 2})` }} role="img" aria-label="Lamby is eating">
-      <span className="lamby-eat-body" style={pause}>
-        <img className="lamby-eat-img" src="/lamby/stickers/eat.png" alt="" draggable={false} style={pause} />
-        {(["open", "chew", "yum"] as const).map((f) => <img key={f} className={`lamby-eat-img lamby-eat-${f}`} src={`/lamby/stickers/eat-${f}.png`} alt="" draggable={false} style={pause} />)}
-      </span>
-      <span className="lamby-eat-snack" style={pause} aria-hidden>{food && <img src={food.src} alt="" draggable={false} />}</span>
-      <span className="lamby-eat-pop" style={pause} aria-hidden><Sparkles size={28} /></span>
-    </span>
-  );
-}
