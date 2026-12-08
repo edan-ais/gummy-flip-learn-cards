@@ -1,5 +1,6 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { Gift, Lock, PartyPopper, Play, SlidersHorizontal, Users } from "lucide-react";
+import { useState } from "react";
+import { Brain, ClipboardCheck, Flame, Gift, Headphones, Layers, PartyPopper, PenLine, Play, Plus, SlidersHorizontal, Target, Trophy, Users, Volume2, type LucideIcon } from "lucide-react";
 import { toast } from "sonner";
 import { useSettings } from "@/lib/settings";
 import { useTodayReviews } from "@/lib/streak";
@@ -16,7 +17,23 @@ export const Route = createFileRoute("/_authenticated/quest")({
   component: Quests,
 });
 
+/** Starter quests, shown a few at a time so the list never feels like a wall. */
+const BATCH = 3;
+const STARTERS: { name: string; Icon: LucideIcon; goal: number; to: "/courses" }[] = [
+  { name: "Add a class", Icon: Plus, goal: 1, to: "/courses" },
+  { name: "Make a flashcard set", Icon: Layers, goal: 1, to: "/courses" },
+  { name: "Review 10 cards", Icon: Target, goal: 10, to: "/courses" },
+  { name: "Listen to a podcast", Icon: Headphones, goal: 1, to: "/courses" },
+  { name: "Try a memory drill", Icon: Brain, goal: 1, to: "/courses" },
+  { name: "Draw on a card", Icon: PenLine, goal: 1, to: "/courses" },
+  { name: "Use read aloud", Icon: Volume2, goal: 1, to: "/courses" },
+  { name: "Take a practice exam", Icon: ClipboardCheck, goal: 1, to: "/courses" },
+  { name: "Study 3 days in a row", Icon: Flame, goal: 3, to: "/courses" },
+  { name: "Finish a whole deck", Icon: Trophy, goal: 1, to: "/courses" },
+];
+
 function Quests() {
+  const [shown, setShown] = useState(BATCH);
   const { s, set } = useSettings();
   const today = useTodayReviews();
   const goal = Math.max(1, s.dailyGoal);
@@ -29,7 +46,7 @@ function Quests() {
       <div className="plan-ring" role="progressbar" aria-valuenow={today} aria-valuemax={goal} aria-label={`${today} of ${goal} cards`}>
         <svg width={size} height={size} viewBox={`0 0 ${size} ${size}`} aria-hidden>
           <circle cx={size / 2} cy={size / 2} r={r} className="plan-ring-bg" strokeWidth={w} fill="none" />
-          <circle cx={size / 2} cy={size / 2} r={r} className="plan-ring-fg" strokeWidth={w} fill="none" strokeLinecap="round" strokeDasharray={`${C * pct} ${C}`} transform={`rotate(-90 ${size / 2} ${size / 2})`} />
+          {pct > 0 && <circle cx={size / 2} cy={size / 2} r={r} className="plan-ring-fg" strokeWidth={w} fill="none" strokeLinecap="round" strokeDasharray={`${C * pct} ${C}`} transform={`rotate(-90 ${size / 2} ${size / 2})`} />}
         </svg>
         <span className="plan-chest">{done ? <PartyPopper size={84} aria-hidden /> : <Gift size={84} aria-hidden />}</span>
       </div>
@@ -53,11 +70,17 @@ function Quests() {
         <span className="plan-quest-count">0 / 1</span>
         <span className="plan-quest-prize"><Gift size={22} aria-hidden /></span>
       </button>
-      <div className="gummy-card plan-quest plan-quest-locked" aria-label="More quests coming soon">
-        <span className="plan-quest-icon"><Lock size={26} aria-hidden /></span>
-        <span className="plan-quest-name">Coming soon</span>
-        <span className="plan-quest-prize"><Gift size={22} aria-hidden /></span>
-      </div>
+      {STARTERS.slice(0, shown - 1).map(({ name, Icon, goal, to }) => (
+        <Link key={name} to={to} className="gummy-card plan-quest">
+          <span className="plan-quest-icon"><Icon size={26} aria-hidden /></span>
+          <span className="plan-quest-name">{name}</span>
+          <span className="plan-quest-count">0 / {goal}</span>
+          <span className="plan-quest-prize"><Gift size={22} aria-hidden /></span>
+        </Link>
+      ))}
+      {shown - 1 < STARTERS.length && (
+        <button type="button" className="gummy-btn plan-more" onClick={() => setShown(shown + BATCH)}>Show {Math.min(BATCH, STARTERS.length + 1 - shown)} more</button>
+      )}
     </main>
   );
 }

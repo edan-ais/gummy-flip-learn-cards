@@ -3156,7 +3156,7 @@ button.tab { background: none; border: 0; padding: 0; font: inherit; color: var(
 /* My Plan */
 .plan-page { display: flex; flex-direction: column; align-items: center; }
 .plan-ring { position: relative; width: 240px; height: 240px; margin: 12px 0 8px; display: grid; place-items: center; }
-.plan-ring svg { position: absolute; inset: 0; }
+.plan-ring > svg { position: absolute; inset: 0; }
 .plan-ring-bg { stroke: #e3dcf3; }
 .plan-ring-fg { stroke: #b699eb; transition: stroke-dasharray .4s var(--ease-out); }
 .plan-chest { width: 150px; height: 150px; border-radius: 50%; background: var(--card, #fff); box-shadow: 0 4px 0 #dbe5f0; display: grid; place-items: center; color: #a07ce0; }
@@ -3176,3 +3176,5 @@ button.tab { background: none; border: 0; padding: 0; font: inherit; color: var(
 .plan-quest-count { font-weight: 800; color: var(--muted-foreground); }
 .plan-quest-prize { color: #a07ce0; display: grid; place-items: center; }
 .plan-quest-locked { opacity: .6; }
+.plan-more { width: 100%; margin-top: 4px; text-decoration: none; }
+.plan-quest { color: inherit; text-decoration: none; }
