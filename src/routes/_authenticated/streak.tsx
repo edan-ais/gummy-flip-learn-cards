@@ -3,6 +3,7 @@ import { useQuery } from "@tanstack/react-query";
 import { useMemo, useState } from "react";
 import { ChevronLeft, ChevronRight, Star } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
+import { useFedDays } from "@/lib/streak";
 import { CheckInCard } from "@/components/study/CheckInCard";
 
 export const Route = createFileRoute("/_authenticated/streak")({
@@ -28,14 +29,16 @@ function StreakPage() {
       return (data ?? []).map((r) => new Date(r.updated_at));
     },
   });
+  const fed = useFedDays();
   const [offset, setOffset] = useState(0);
   const stats = useMemo(() => {
-    const days = new Set((q.data ?? []).map(key));
+    const all = [...(q.data ?? []), ...fed];
+    const days = new Set(all.map(key));
     const d = new Date();
     if (!days.has(key(d))) d.setDate(d.getDate() - 1);
     let current = 0;
     while (days.has(key(d))) { current++; d.setDate(d.getDate() - 1); }
-    const sorted = [...new Set((q.data ?? []).map((x) => new Date(x.getFullYear(), x.getMonth(), x.getDate()).getTime()))].sort((a, b) => a - b);
+    const sorted = [...new Set(all.map((x) => new Date(x.getFullYear(), x.getMonth(), x.getDate()).getTime()))].sort((a, b) => a - b);
     let best = 0, run = 0, prev = 0;
     for (const t of sorted) {
       run = prev && Math.round((t - prev) / 86400000) === 1 ? run + 1 : 1;
@@ -43,7 +46,7 @@ function StreakPage() {
       prev = t;
     }
     return { days, current, best, total: sorted.length };
-  }, [q.data]);
+  }, [q.data, fed]);
 
   const today = new Date();
   const first = new Date(today.getFullYear(), today.getMonth() + offset, 1);
@@ -58,7 +61,7 @@ function StreakPage() {
         <div className="font-display" style={{ fontSize: 56, fontWeight: 800, lineHeight: 1 }}>{stats.current}</div>
         <p className="text-muted-foreground">{stats.current === 1 ? "day streak" : "day streak"}</p>
         <p className="text-sm" style={{ marginTop: 8 }}>
-          {stats.current > 0 ? "Review a card every day to keep it going." : "Review a card today to start a streak."}
+          {stats.current > 0 ? "Study or feed Lamby every day to keep it going." : "Study or feed Lamby today to start a streak."}
         </p>
         <div style={{ display: "flex", justifyContent: "center", gap: 32, marginTop: 16 }}>
           <div><strong style={{ fontSize: 22 }}>{stats.best}</strong><div className="text-xs text-muted-foreground">Best streak</div></div>

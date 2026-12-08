@@ -33,7 +33,7 @@ async function save(supabaseAdmin: Awaited<ReturnType<typeof load>>["supabaseAdm
   if (error) throw new Error("Couldn't save your check-in. Please try again.");
 }
 
-const view = (state: CheckinState, today: string) => ({ ...checkinStatus(state, today), lastBox: state.boxes.at(-1) ?? null });
+const view = (state: CheckinState, today: string) => ({ ...checkinStatus(state, today), days: state.days, lastBox: state.boxes.at(-1) ?? null });
 
 export const getCheckin = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
