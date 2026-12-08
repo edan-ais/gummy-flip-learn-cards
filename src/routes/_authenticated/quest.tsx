@@ -1,6 +1,10 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useState } from "react";
-import { Brain, ClipboardCheck, Flame, Gift, Headphones, Layers, PartyPopper, PenLine, Play, Plus, SlidersHorizontal, Target, Trophy, Users, Volume2, type LucideIcon } from "lucide-react";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { useServerFn } from "@tanstack/react-start";
+import { QUESTS, QUEST_PRIZE, type QuestId } from "@/lib/quests";
+import { claimQuest, getQuests } from "@/lib/quests.functions";
+import { ClipboardCheck, FileText, Flame, Gift, Headphones, Layers, PartyPopper, PenLine, Play, Plus, SlidersHorizontal, Target, Trophy, Users, type LucideIcon } from "lucide-react";
 import { toast } from "sonner";
 import { useSettings } from "@/lib/settings";
 import { useTodayReviews } from "@/lib/streak";
@@ -17,23 +21,33 @@ export const Route = createFileRoute("/_authenticated/quest")({
   component: Quests,
 });
 
-/** Starter quests, shown a few at a time so the list never feels like a wall. */
+/** Starter quests are counted on the server; a few show at a time so the list never feels like a wall. */
 const BATCH = 3;
-const STARTERS: { name: string; Icon: LucideIcon; goal: number; to: "/courses" }[] = [
-  { name: "Add a class", Icon: Plus, goal: 1, to: "/courses" },
-  { name: "Make a flashcard set", Icon: Layers, goal: 1, to: "/courses" },
-  { name: "Review 10 cards", Icon: Target, goal: 10, to: "/courses" },
-  { name: "Listen to a podcast", Icon: Headphones, goal: 1, to: "/courses" },
-  { name: "Try a memory drill", Icon: Brain, goal: 1, to: "/courses" },
-  { name: "Draw on a card", Icon: PenLine, goal: 1, to: "/courses" },
-  { name: "Use read aloud", Icon: Volume2, goal: 1, to: "/courses" },
-  { name: "Take a practice exam", Icon: ClipboardCheck, goal: 1, to: "/courses" },
-  { name: "Study 3 days in a row", Icon: Flame, goal: 3, to: "/courses" },
-  { name: "Finish a whole deck", Icon: Trophy, goal: 1, to: "/courses" },
-];
+const ICONS: Record<QuestId, LucideIcon> = {
+  class: Plus, set: Layers, notes: FileText, reviews10: Target, reviews50: Target, podcast: Headphones, exam: ClipboardCheck, note: PenLine, streak3: Flame, streak7: Trophy,
+};
 
 function Quests() {
   const [shown, setShown] = useState(BATCH);
+  const qc = useQueryClient();
+  const load = useServerFn(getQuests);
+  const claim = useServerFn(claimQuest);
+  const [busy, setBusy] = useState<string | null>(null);
+  const qs = useQuery({ queryKey: ["quests"], staleTime: 15_000, queryFn: () => load() });
+  const rows = (qs.data ?? QUESTS.map((q) => ({ id: q.id, value: 0, claimed: false })))
+    .map((r) => ({ ...r, ...QUESTS.find((q) => q.id === r.id)! }))
+    .filter((r) => !r.claimed)
+    .sort((a, b) => Number(b.value >= b.goal) - Number(a.value >= a.goal));
+  const take = async (id: QuestId) => {
+    setBusy(id);
+    try {
+      const r = await claim({ data: { id } });
+      toast.success(`+${r.amount} BrainBucks`);
+      await qc.invalidateQueries({ queryKey: ["quests"] });
+      await qc.invalidateQueries({ queryKey: ["gems"] });
+    } catch (e) { toast.error(e instanceof Error ? e.message : "Couldn't claim that. Try again."); }
+    finally { setBusy(null); }
+  };
   const { s, set } = useSettings();
   const today = useTodayReviews();
   const goal = Math.max(1, s.dailyGoal);
@@ -70,16 +84,21 @@ function Quests() {
         <span className="plan-quest-count">0 / 1</span>
         <span className="plan-quest-prize"><Gift size={22} aria-hidden /></span>
       </button>
-      {STARTERS.slice(0, shown - 1).map(({ name, Icon, goal, to }) => (
-        <Link key={name} to={to} className="gummy-card plan-quest">
-          <span className="plan-quest-icon"><Icon size={26} aria-hidden /></span>
-          <span className="plan-quest-name">{name}</span>
-          <span className="plan-quest-count">0 / {goal}</span>
-          <span className="plan-quest-prize"><Gift size={22} aria-hidden /></span>
-        </Link>
-      ))}
-      {shown - 1 < STARTERS.length && (
-        <button type="button" className="gummy-btn plan-more" onClick={() => setShown(shown + BATCH)}>Show {Math.min(BATCH, STARTERS.length + 1 - shown)} more</button>
+      {rows.slice(0, shown - 1).map(({ id, name, goal, value }) => {
+        const Icon = ICONS[id];
+        const ready = value >= goal;
+        return (
+          <div key={id} className="gummy-card plan-quest">
+            <span className="plan-quest-icon"><Icon size={26} aria-hidden /></span>
+            <span className="plan-quest-name">{name}</span>
+            {ready
+              ? <button type="button" className="gummy-btn plan-claim" data-variant="primary" disabled={busy === id} onClick={() => void take(id)}><Gift size={18} aria-hidden /> +{QUEST_PRIZE}</button>
+              : <><span className="plan-quest-count">{value} / {goal}</span><span className="plan-quest-prize"><Gift size={22} aria-hidden /></span></>}
+          </div>
+        );
+      })}
+      {shown - 1 < rows.length && (
+        <button type="button" className="gummy-btn plan-more" onClick={() => setShown(shown + BATCH)}>Show {Math.min(BATCH, rows.length + 1 - shown)} more</button>
       )}
     </main>
   );
