@@ -3,13 +3,12 @@ import { ChevronRight, Gift, PartyPopper } from "lucide-react";
 import { toast } from "sonner";
 import { useSettings } from "@/lib/settings";
 import { useTodayReviews } from "@/lib/streak";
-import { CheckInCard } from "@/components/study/CheckInCard";
 
 export const Route = createFileRoute("/_authenticated/quest")({
   head: () => ({ meta: [
-    { title: "Daily quests · StudyLamb" },
+    { title: "My Plan · StudyLamb" },
     { name: "description", content: "Follow your daily study goal in StudyLamb." },
-    { property: "og:title", content: "Daily quests · StudyLamb" },
+    { property: "og:title", content: "My Plan · StudyLamb" },
     { property: "og:description", content: "Follow your daily study goal in StudyLamb." },
     { property: "og:type", content: "website" },
     { name: "twitter:card", content: "summary" },
@@ -23,9 +22,6 @@ function Quests() {
   const pct = Math.min(1, today / Math.max(1, s.dailyGoal));
   return (
     <main className="page quest-page">
-      <h2 className="eyebrow quest-label">Check-in</h2>
-      <CheckInCard />
-
       <h2 className="eyebrow quest-label">My Plan</h2>
       <section className="gummy-card settings-card ask-card" aria-label="My Plan">
         <p className="ask-q">How much do you want to study each day?</p>

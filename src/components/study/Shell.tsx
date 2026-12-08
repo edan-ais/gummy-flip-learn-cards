@@ -165,7 +165,7 @@ export function AppTopBar({ name, today, settingsOnly = false }: { name: string;
 const APP_TABS = [
   { to: "/courses", label: "Classes", icon: GraduationCap },
   { to: "/add", label: "Add", icon: Plus },
-  { to: "/quest", label: "Quest", icon: Gift },
+  { to: "/quest", label: "My Plan", icon: Gift },
   { to: "/leaderboard", label: "Ranks", icon: Trophy },
   { to: "/subscription", label: "Store", icon: Gem },
 ] as const;

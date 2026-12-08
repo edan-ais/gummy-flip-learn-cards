@@ -58,7 +58,6 @@ function ApplePacks({ only, onPurchased }: { only?: string; onPurchased?: () => 
       <span>{pack.gems} BrainBucks</span>
       <strong>{prices?.[pack.id] ?? "…"}</strong>
     </Button>)}
-    <p className="caption">Purchases are handled by {storeName()} and added right away.</p>
   </div>;
 }
 
