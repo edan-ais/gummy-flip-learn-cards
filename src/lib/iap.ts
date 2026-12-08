@@ -73,3 +73,23 @@ export async function buyAndRedeem(
   if (isAndroidApp()) return redeemGoogle({ data: await buyWithGoogle(packId, userId) });
   return redeemApple({ data: { jws: await buyWithApple(packId, userId) } });
 }
+
+/** Restore Purchases: ask the store to sync, then re-send any purchase it still lists. The server credits each once only. */
+export async function restoreStorePurchases(
+  userId: string,
+  redeemApple: (a: { data: { jws: string } }) => Promise<unknown>,
+  redeemGoogle: (a: { data: { productId: string; purchaseToken: string } }) => Promise<unknown>,
+) {
+  const { NativePurchases } = await import("@capgo/native-purchases");
+  if (isAndroidApp()) {
+    const { purchases } = await NativePurchases.getPurchases();
+    let n = 0;
+    for (const t of purchases) { if (t.purchaseToken && t.productIdentifier) { try { await redeemGoogle({ data: { productId: t.productIdentifier, purchaseToken: t.purchaseToken } }); n++; } catch { /* Not ours or already used. */ } } }
+    return n;
+  }
+  try { await NativePurchases.restorePurchases(); } catch { /* Fall through to the list. */ }
+  const { purchases } = await NativePurchases.getPurchases({ appAccountToken: userId });
+  let n = 0;
+  for (const t of purchases) { if (t.jwsRepresentation) { try { await redeemApple({ data: { jws: t.jwsRepresentation } }); n++; } catch { /* Skip ones that can't be verified. */ } } }
+  return n;
+}

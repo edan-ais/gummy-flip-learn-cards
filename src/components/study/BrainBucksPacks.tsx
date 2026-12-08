@@ -1,12 +1,12 @@
 import { useEffect, useState } from "react";
-import { Banknote, Loader2 } from "lucide-react";
+import { Banknote, Loader2, RotateCcw } from "lucide-react";
 import { toast } from "sonner";
 import { useServerFn } from "@tanstack/react-start";
 import { Button } from "@/components/ui/button";
 import { FIRST_OFFERS, GEM_PACKS } from "@/lib/gems";
 import { supabase } from "@/integrations/supabase/client";
 import { useGems, actionError } from "@/lib/gems-client";
-import { buyAndRedeem, isStoreApp, loadApplePrices, storeName, type ApplePrice } from "@/lib/iap";
+import { restoreStorePurchases, buyAndRedeem, isStoreApp, loadApplePrices, storeName, type ApplePrice } from "@/lib/iap";
 import { redeemApplePurchase, redeemGooglePurchase } from "@/lib/iap.functions";
 
 /** In the iPhone and Android apps packs are in-app purchases; on the web purchases are not open yet. */
@@ -14,6 +14,25 @@ export function BrainBucksPacks({ only, onPurchased }: { only?: string; onPurcha
   const [ios, setIos] = useState(false);
   useEffect(() => setIos(isStoreApp()), []);
   return ios ? <ApplePacks only={only} onPurchased={onPurchased} /> : <WebPacks only={only} />;
+}
+
+function RestoreButton() {
+  const redeemApple = useServerFn(redeemApplePurchase);
+  const redeemGoogle = useServerFn(redeemGooglePurchase);
+  const { refresh } = useGems();
+  const [busy, setBusy] = useState(false);
+  const go = async () => {
+    setBusy(true);
+    try {
+      const { data } = await supabase.auth.getUser();
+      if (!data.user) throw new Error("Sign in to restore purchases.");
+      await restoreStorePurchases(data.user.id, redeemApple, redeemGoogle);
+      refresh();
+      toast.success("Purchases restored.");
+    } catch (e) { actionError(e, "Couldn't restore purchases."); }
+    finally { setBusy(false); }
+  };
+  return <Button variant="ghost" className="brainbucks-restore" disabled={busy} onClick={() => void go()}>{busy ? <Loader2 className="animate-spin" size={16} /> : <RotateCcw size={16} />} Restore Purchases</Button>;
 }
 
 function WebPacks({ only }: { only?: string }) {
@@ -58,6 +77,7 @@ function ApplePacks({ only, onPurchased }: { only?: string; onPurchased?: () => 
       <span>{pack.gems} BrainBucks</span>
       <strong>{prices?.[pack.id] ?? "…"}</strong>
     </Button>)}
+    <RestoreButton />
   </div>;
 }
 
@@ -96,6 +116,7 @@ export function OfferPacks({ onPurchased }: { onPurchased?: () => void }) {
       <span><b>{o.name}</b><br />{o.gems} BrainBucks <small>({o.note})</small></span>
       <strong>{ios ? prices?.[o.id] ?? "…" : `$${o.usd.toFixed(2)}`}</strong>
     </Button>)}
+    {ios && <RestoreButton />}
     <p className="caption">{ios ? `One-time offers. Handled by ${storeName()} and added right away.` : "Purchases coming soon"}</p>
   </div>;
 }
