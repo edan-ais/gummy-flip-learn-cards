@@ -1,5 +1,5 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { ChevronRight, Gift, PartyPopper } from "lucide-react";
+import { Gift, Lock, PartyPopper, Play, SlidersHorizontal, Users } from "lucide-react";
 import { toast } from "sonner";
 import { useSettings } from "@/lib/settings";
 import { useTodayReviews } from "@/lib/streak";
@@ -19,57 +19,45 @@ export const Route = createFileRoute("/_authenticated/quest")({
 function Quests() {
   const { s, set } = useSettings();
   const today = useTodayReviews();
-  const pct = Math.min(1, today / Math.max(1, s.dailyGoal));
+  const goal = Math.max(1, s.dailyGoal);
+  const pct = Math.min(1, today / goal);
+  const left = Math.max(0, goal - today);
+  const done = pct >= 1;
+  const size = 240, w = 20, r = (size - w) / 2, C = 2 * Math.PI * r;
   return (
-    <main className="page quest-page">
-      <h2 className="eyebrow quest-label">My Plan</h2>
-      <section className="gummy-card settings-card ask-card" aria-label="My Plan">
-        <p className="ask-q">How much do you want to study each day?</p>
-        <div className="ask-row">
-          {[{ n: 10, t: "A little" }, { n: 20, t: "A good amount" }, { n: 40, t: "A lot" }].map((o) => (
-            <button key={o.n} type="button" className="ask-btn" data-on={s.dailyGoal === o.n} aria-pressed={s.dailyGoal === o.n} onClick={() => set({ dailyGoal: o.n })}>{o.t}</button>
+    <main className="page quest-page plan-page">
+      <div className="plan-ring" role="progressbar" aria-valuenow={today} aria-valuemax={goal} aria-label={`${today} of ${goal} cards`}>
+        <svg width={size} height={size} viewBox={`0 0 ${size} ${size}`} aria-hidden>
+          <circle cx={size / 2} cy={size / 2} r={r} className="plan-ring-bg" strokeWidth={w} fill="none" />
+          <circle cx={size / 2} cy={size / 2} r={r} className="plan-ring-fg" strokeWidth={w} fill="none" strokeLinecap="round" strokeDasharray={`${C * pct} ${C}`} transform={`rotate(-90 ${size / 2} ${size / 2})`} />
+        </svg>
+        <span className="plan-chest">{done ? <PartyPopper size={84} aria-hidden /> : <Gift size={84} aria-hidden />}</span>
+      </div>
+      <p className="plan-big">{done ? "Chest earned" : `${left} cards left`}</p>
+      <p className="plan-sub">{done ? `${today} cards today` : "to open today's chest"}</p>
+      <Link to="/courses" className="gummy-btn plan-start" data-variant="primary"><Play size={22} aria-hidden /> {done ? "Keep going" : "Start"}</Link>
+
+      <div className="gummy-card plan-goal">
+        <span className="plan-goal-label"><SlidersHorizontal size={20} aria-hidden /> Daily goal</span>
+        <div className="plan-goal-row">
+          {[10, 20, 40].map((n) => (
+            <button key={n} type="button" className="plan-goal-btn" data-on={s.dailyGoal === n} aria-pressed={s.dailyGoal === n} onClick={() => set({ dailyGoal: n })}>{n}</button>
           ))}
         </div>
-        <p className="quest-muted">That is {s.dailyGoal} flashcards a day. You can change it any time.</p>
-      </section>
-
-      <h2 className="eyebrow quest-label">Daily quest</h2>
-      <Link to="/courses" className="gummy-card quest-card quest-link" aria-label="Daily quest. Pick a class to start reviewing flashcards">
-        <div className="quest-row">
-          <div className="min-w-0 flex-1">
-            <p className="quest-title">{pct >= 1 ? "Daily goal done" : `Review ${s.dailyGoal} flashcards today`}</p>
-            <p className="quest-muted">{pct >= 1 ? `You reviewed ${today} cards today.` : `${Math.max(0, s.dailyGoal - today)} to go. Flip through any deck to count reviews. Change it in My Plan above.`}</p>
-            <div className="quest-track" role="progressbar" aria-valuenow={today} aria-valuemax={s.dailyGoal} aria-label={`${today} of ${s.dailyGoal} card reviews`}>
-              <span className="quest-fill" style={{ width: `${pct * 100}%` }} />
-              <span className="quest-count">{today} / {s.dailyGoal} cards</span>
-            </div>
-          </div>
-          <span className="quest-chest" aria-hidden>{pct >= 1 ? <PartyPopper size={38} aria-hidden /> : <Gift size={38} aria-hidden />}</span>
-        </div>
-        <p className="quest-go">{pct >= 1 ? "Keep studying" : "Pick a class and start"} <ChevronRight size={16} aria-hidden /></p>
-      </Link>
-
-      <h2 className="eyebrow quest-label">Friends quest</h2>
-      <section className="gummy-card quest-card">
-        <div className="quest-row">
-          <div className="min-w-0 flex-1">
-            <p className="quest-title">Follow your first friend</p>
-            <div className="quest-track">
-              <span className="quest-fill" style={{ width: "0%" }} />
-              <span className="quest-count">0 / 1</span>
-            </div>
-          </div>
-          <span className="quest-chest" aria-hidden><Gift size={38} aria-hidden /></span>
-        </div>
-        <button className="gummy-btn mt-3 w-full" data-variant="primary" onClick={() => toast.info("Friends are coming soon!")}>
-          Find a friend
-        </button>
-      </section>
+      </div>
 
       <h2 className="eyebrow quest-label">More quests</h2>
-      <section className="gummy-card quest-card quest-upcoming">
-        <p className="quest-muted">Coming soon. New daily quests will show up here, each with a clear goal and a prize.</p>
-      </section>
+      <button type="button" className="gummy-card plan-quest" onClick={() => toast.info("Friends are coming soon!")}>
+        <span className="plan-quest-icon" data-c="green"><Users size={26} aria-hidden /></span>
+        <span className="plan-quest-name">Follow a friend</span>
+        <span className="plan-quest-count">0 / 1</span>
+        <span className="plan-quest-prize"><Gift size={22} aria-hidden /></span>
+      </button>
+      <div className="gummy-card plan-quest plan-quest-locked" aria-label="More quests coming soon">
+        <span className="plan-quest-icon"><Lock size={26} aria-hidden /></span>
+        <span className="plan-quest-name">Coming soon</span>
+        <span className="plan-quest-prize"><Gift size={22} aria-hidden /></span>
+      </div>
     </main>
   );
 }

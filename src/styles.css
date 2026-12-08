@@ -3152,3 +3152,27 @@ button.tab { background: none; border: 0; padding: 0; font: inherit; color: var(
 .ask-btn[data-on="true"] { background: color-mix(in srgb, var(--primary) 14%, #fff); border-color: var(--primary); color: var(--primary); }
 
 .brainbucks-restore { align-self: center; gap: 6px; font-weight: 700; color: var(--primary); }
+
+/* My Plan */
+.plan-page { display: flex; flex-direction: column; align-items: center; }
+.plan-ring { position: relative; width: 240px; height: 240px; margin: 12px 0 8px; display: grid; place-items: center; }
+.plan-ring svg { position: absolute; inset: 0; }
+.plan-ring-bg { stroke: #e3dcf3; }
+.plan-ring-fg { stroke: #b699eb; transition: stroke-dasharray .4s var(--ease-out); }
+.plan-chest { width: 150px; height: 150px; border-radius: 50%; background: var(--card, #fff); box-shadow: 0 4px 0 #dbe5f0; display: grid; place-items: center; color: #a07ce0; }
+.plan-big { font-size: 28px; font-weight: 800; color: var(--heading); margin: 10px 0 0; }
+.plan-sub { font-weight: 700; color: var(--muted-foreground); margin: 2px 0 18px; }
+.plan-start { width: 100%; height: 60px; display: flex; align-items: center; justify-content: center; gap: 10px; font-size: 21px; text-decoration: none; }
+.plan-goal { width: 100%; margin-top: 16px; padding: 12px 14px; display: flex; align-items: center; justify-content: space-between; border-radius: 22px; }
+.plan-goal-label { display: flex; align-items: center; gap: 8px; font-weight: 800; color: var(--heading); }
+.plan-goal-row { display: flex; gap: 8px; }
+.plan-goal-btn { min-width: 46px; height: 40px; border-radius: 14px; font-weight: 800; background: #eef2f8; color: var(--primary); }
+.plan-goal-btn[data-on="true"] { background: #b699eb; color: #fff; }
+.plan-page .quest-label { align-self: flex-start; }
+.plan-quest { width: 100%; display: flex; align-items: center; gap: 12px; padding: 12px 14px; border-radius: 22px; margin-bottom: 10px; text-align: left; }
+.plan-quest-icon { width: 48px; height: 48px; border-radius: 16px; display: grid; place-items: center; background: #efe9fb; color: #a07ce0; flex: none; }
+.plan-quest-icon[data-c="green"] { background: #e6f4ec; color: #58b783; }
+.plan-quest-name { flex: 1; font-weight: 800; color: var(--heading); }
+.plan-quest-count { font-weight: 800; color: var(--muted-foreground); }
+.plan-quest-prize { color: #a07ce0; display: grid; place-items: center; }
+.plan-quest-locked { opacity: .6; }
