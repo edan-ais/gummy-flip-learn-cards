@@ -1,9 +1,14 @@
-import { createFileRoute, Link } from "@tanstack/react-router";
+import { createFileRoute, Link, useRouter } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
-import { Settings2, Flame, Banknote, GraduationCap, UserPlus, Lock, CircleCheck, Layers, Medal, Star, Target } from "lucide-react";
+import { useRef, useState } from "react";
+import { toast } from "sonner";
+import { ChevronLeft, Settings2, Flame, Banknote, GraduationCap, Camera, Pencil, Trophy, UserPlus, Medal, Star, Target, Lock } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { useGems } from "@/lib/gems-client";
-import { useStreak, useTodayReviews } from "@/lib/streak";
+import { useStreak } from "@/lib/streak";
+import { photoToAvatar, saveMyProfile, useMyProfile } from "@/lib/profile";
+import { StudyDialog } from "@/components/study/StudyDialog";
+import { Button } from "@/components/ui/button";
 
 export const Route = createFileRoute("/_authenticated/profile")({
   component: ProfilePage,
@@ -11,75 +16,104 @@ export const Route = createFileRoute("/_authenticated/profile")({
 
 function ProfilePage() {
   const { user } = Route.useRouteContext();
+  const router = useRouter();
   const streak = useStreak();
-  const today = useTodayReviews();
   const { balance } = useGems();
+  const { profile, refresh } = useMyProfile();
   const stats = useQuery({
     queryKey: ["profile-stats"],
     queryFn: async () => {
-      const [reviews, classes] = await Promise.all([
-        supabase.from("study_events").select("id", { count: "exact", head: true }).eq("kind", "review"),
-        supabase.from("courses").select("id", { count: "exact", head: true }).eq("is_sample", false),
-      ]);
-      return { reviews: reviews.count ?? 0, classes: classes.count ?? 0 };
+      const classes = await supabase.from("courses").select("id", { count: "exact", head: true }).eq("is_sample", false);
+      return { classes: classes.count ?? 0 };
     },
   });
-  const name = String(user.user_metadata?.name ?? "").trim() || "StudyLamb friend";
-  const initial = name.charAt(0).toUpperCase();
+  const [editing, setEditing] = useState(false);
+  const name = profile?.name || String(user.user_metadata?.name ?? "").trim() || "StudyLamb friend";
   const handle = (user.email ?? "").split("@")[0];
-  const joined = user.created_at ? new Date(user.created_at).getFullYear() : new Date().getFullYear();
   return (
     <main className="page profile-page">
       <div className="profile-toprow">
-        <span />
-        <Link to="/settings" className="gummy-icon" aria-label="Settings">
-          <Settings2 size={18} />
-        </Link>
+        <button className="gummy-icon" onClick={() => router.history.back()} aria-label="Back"><ChevronLeft /></button>
+        <Link to="/settings" className="gummy-icon" aria-label="Settings"><Settings2 size={18} /></Link>
       </div>
 
       <section className="profile-hero animate-rise">
-        <div className="profile-avatar" aria-hidden>{initial}</div>
-        <p className="profile-name">{name}</p>
-        <p className="profile-sub">@{handle} · joined {joined}</p>
+        <button type="button" className="profile-avatar-btn" onClick={() => setEditing(true)} aria-label="Edit your name and photo">
+          <Avatar name={name} src={profile?.avatar ?? null} className="profile-avatar" />
+          <span className="profile-avatar-edit" aria-hidden><Pencil size={16} /></span>
+        </button>
+        <button type="button" className="profile-name-btn" onClick={() => setEditing(true)}>{name}</button>
+        <p className="profile-sub">@{handle}</p>
       </section>
 
-      <div className="profile-counts">
-        <span><GraduationCap size={16} aria-hidden /> {stats.data?.classes ?? "…"} classes</span>
-        <span><UserPlus size={16} aria-hidden /> 0 friends</span>
+      <div className="profile-chips">
+        <span><Flame size={18} className="streak-icon" aria-hidden /> {streak ?? "…"}</span>
+        <span><Banknote size={18} className="gem-icon" aria-hidden /> {balance ?? "…"}</span>
+        <span><GraduationCap size={18} className="profile-icon" aria-hidden /> {stats.data?.classes ?? "…"}</span>
       </div>
 
-      <section className="gummy-card profile-section">
-        <h2 className="eyebrow">Overview</h2>
-        <div className="profile-grid">
-          <div className="profile-stat"><Flame size={18} className="streak-icon" aria-hidden /><p><strong>{streak ?? "…"}</strong> day streak</p></div>
-          <div className="profile-stat"><Banknote size={18} className="gem-icon" aria-hidden /><p><strong>{balance ?? "…"}</strong> BrainBucks</p></div>
-          <div className="profile-stat"><CircleCheck size={18} className="profile-icon" aria-hidden /><p><strong>{today}</strong> reviews today</p></div>
-          <div className="profile-stat"><Layers size={18} className="profile-icon" aria-hidden /><p><strong>{stats.data?.reviews ?? "…"}</strong> all-time reviews</p></div>
-        </div>
-      </section>
+      <nav className="profile-tiles" aria-label="Your stuff">
+        <Link to="/leaderboard" className="profile-tile"><Trophy size={28} aria-hidden /><span>Ranks</span></Link>
+        <Link to="/streak" className="profile-tile"><Flame size={28} aria-hidden /><span>Streak</span></Link>
+        <Link to="/settings" className="profile-tile"><Settings2 size={28} aria-hidden /><span>Settings</span></Link>
+      </nav>
 
       <section className="gummy-card profile-section">
-        <h2 className="eyebrow">Friend streaks</h2>
-        <div className="friend-row">
-          {[0, 1, 2, 3, 4].map((i) => (
-            <span key={i} className="friend-add" aria-hidden>+</span>
-          ))}
-        </div>
-        <p className="profile-note">Friends are coming soon. Study together and keep streaks alive.</p>
-      </section>
-
-      <section className="gummy-card profile-section">
-        <h2 className="eyebrow">Achievements</h2>
+        <h2 className="eyebrow">Badges</h2>
         <div className="badge-row">
           {[Medal, Flame, Star, Target].map((Badge, i) => (
-            <span key={i} className="badge-locked" aria-label="Locked achievement">
+            <span key={i} className="badge-locked" aria-label="Locked badge">
               <span className="badge-face"><Badge size={26} aria-hidden /></span>
               <Lock size={14} aria-hidden />
             </span>
           ))}
         </div>
-        <p className="profile-note">Keep studying to unlock achievements.</p>
       </section>
+
+      {editing && <EditProfile name={name} avatar={profile?.avatar ?? null} onClose={() => setEditing(false)} onSaved={() => { refresh(); setEditing(false); }} />}
     </main>
+  );
+}
+
+export function Avatar({ name, src, className }: { name: string; src: string | null; className: string }) {
+  return src
+    ? <img src={src} alt="" className={className} draggable={false} />
+    : <div className={className} aria-hidden>{(name || "S").trim().charAt(0).toUpperCase()}</div>;
+}
+
+function EditProfile({ name, avatar, onClose, onSaved }: { name: string; avatar: string | null; onClose: () => void; onSaved: () => void }) {
+  const [n, setN] = useState(name === "StudyLamb friend" ? "" : name);
+  const [pic, setPic] = useState<string | null>(avatar);
+  const [busy, setBusy] = useState(false);
+  const file = useRef<HTMLInputElement>(null);
+  const pick = async (f?: File) => {
+    if (!f) return;
+    try { setPic(await photoToAvatar(f)); } catch { toast.error("That photo couldn't be opened. Try another one."); }
+  };
+  const save = async () => {
+    setBusy(true);
+    try {
+      await saveMyProfile({ name: n, avatar: pic === avatar ? null : pic ?? "" });
+      toast.success("Saved");
+      onSaved();
+    } catch (e) { toast.error(e instanceof Error ? e.message : "Couldn't save. Please try again."); }
+    finally { setBusy(false); }
+  };
+  return (
+    <StudyDialog open onOpenChange={(o) => { if (!o && !busy) onClose(); }} title="Your profile" description="Change your name or photo.">
+      <div className="edit-profile">
+        <button type="button" className="profile-avatar-btn" onClick={() => file.current?.click()} aria-label="Choose a photo">
+          <Avatar name={n || name} src={pic} className="profile-avatar" />
+          <span className="profile-avatar-edit" aria-hidden><Camera size={16} /></span>
+        </button>
+        <input ref={file} type="file" accept="image/*" hidden onChange={(e) => { void pick(e.target.files?.[0]); e.target.value = ""; }} />
+        {pic && <button type="button" className="lamby-reset" onClick={() => setPic(null)}>Remove photo</button>}
+        <label className="edit-profile-field">
+          <span className="eyebrow">Name</span>
+          <input className="edit-profile-input" value={n} maxLength={40} onChange={(e) => setN(e.target.value)} autoComplete="name" />
+        </label>
+        <Button className="gummy-btn w-full" data-variant="primary" onClick={save} disabled={busy || !n.trim()}>Save</Button>
+      </div>
+    </StudyDialog>
   );
 }

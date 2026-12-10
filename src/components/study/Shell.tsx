@@ -7,6 +7,7 @@ import { Button } from "@/components/ui/button";
 import { useEffect, useState, type ReactNode } from "react";
 import { usePlayer } from "@/lib/player";
 import { useSettings } from "@/lib/settings";
+import { useMyProfile } from "@/lib/profile";
 import { BrandLogo } from "@/components/study/BrandLogo";
 import { useGems } from "@/lib/gems-client";
 import { useStreak } from "@/lib/streak";
@@ -131,21 +132,16 @@ function Timer() {
 }
 
 /** Top bar on every signed-in screen: profile top left, streak and BrainBucks top right. */
-export function AppTopBar({ name, today, settingsOnly = false }: { name: string; today?: number; settingsOnly?: boolean }) {
+export function AppTopBar({ name, today }: { name: string; today?: number }) {
   const streak = useStreak();
   const { balance } = useGems();
-  const initial = (name || "").trim().charAt(0).toUpperCase() || "S";
-  // On the Settings screen the bar shows just the settings button: no avatar, streak or BrainBucks.
-  if (settingsOnly) return (
-    <header className="app-topbar settings-only">
-      <span />
-      <Link to="/settings" className="top-chip top-settings" aria-label="Settings" aria-current="page"><Settings2 size={20} aria-hidden /></Link>
-    </header>
-  );
+  const { profile } = useMyProfile();
+  const avatar = profile?.avatar ?? null;
+  const initial = (profile?.name || name || "").trim().charAt(0).toUpperCase() || "S";
   return (
     <header className="app-topbar">
       <Link to="/profile" className="top-avatar" aria-label="Your profile">
-        {initial}
+        {avatar ? <img src={avatar} alt="" draggable={false} /> : initial}
       </Link>
       <div className="top-stats">
         <Link to="/streak" className="top-chip" aria-label={`${streak ?? 0} day streak. See your streak`}>

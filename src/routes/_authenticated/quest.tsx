@@ -62,7 +62,7 @@ function Quests() {
           <circle cx={size / 2} cy={size / 2} r={r} className="plan-ring-bg" strokeWidth={w} fill="none" />
           {pct > 0 && <circle cx={size / 2} cy={size / 2} r={r} className="plan-ring-fg" strokeWidth={w} fill="none" strokeLinecap="round" strokeDasharray={`${C * pct} ${C}`} transform={`rotate(-90 ${size / 2} ${size / 2})`} />}
         </svg>
-        <span className="plan-chest">{done ? <PartyPopper size={84} aria-hidden /> : <Gift size={84} aria-hidden />}</span>
+        <span className="plan-chest" data-done={done}><img src="/lamby/present.webp" alt="" draggable={false} /></span>
       </div>
       <p className="plan-big">{done ? "Chest earned" : `${left} cards left`}</p>
       <p className="plan-sub">{done ? `${today} cards today` : "to open today's chest"}</p>

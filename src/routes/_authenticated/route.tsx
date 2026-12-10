@@ -29,7 +29,7 @@ function Shell() {
   const name = String(user.user_metadata?.name ?? user.email ?? "");
   return (
     <>
-      {!inClass && !pathname.startsWith("/profile") && <AppTopBar name={name} settingsOnly={pathname.startsWith("/settings")} />}
+      {!inClass && !pathname.startsWith("/profile") && !pathname.startsWith("/settings") && !pathname.startsWith("/friends") && <AppTopBar name={name} />}
       <Outlet />
       {!inClass && <AppTabBar />}
     </>
