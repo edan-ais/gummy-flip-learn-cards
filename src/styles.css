@@ -3272,3 +3272,15 @@ button.tab { background: none; border: 0; padding: 0; font: inherit; color: var(
 .podium-real .podium-bar[data-place="3"] { height: 58px; }
 .podium-real .podium-medal { display: grid; place-items: center; }
 .podium-real .podium-row:first-child, .podium-real .podium-row:nth-child(2) { background: none; }
+
+/* Ranks: more breathing room */
+.leaderboard-page .friends-title { margin: 28px 4px 18px; }
+.rank-tabs { display: flex; gap: 8px; padding: 6px; border-radius: 999px; background: #e6edf7; margin: 0 0 22px; }
+.rank-tabs button { flex: 1; height: 44px; border: 0; border-radius: 999px; background: none; font-weight: 800; color: #5b6b85; font-size: 15px; }
+.rank-tabs button[data-on="true"] { background: #fff; color: #5b3f8c; box-shadow: 0 3px 0 #dbe5f0; }
+.leaderboard-page .podium-real { margin: 0 0 26px; padding: 28px 14px 0; gap: 14px; }
+.leaderboard-page .podium-real .podium-row { gap: 10px; }
+.leaderboard-page .podium-real .podium-medal { margin-bottom: 2px; }
+.leaderboard-page .rank-list { gap: 14px; }
+.leaderboard-page .rank-row { padding: 14px 16px; gap: 14px; }
+.rank-invite { margin-top: 28px; }

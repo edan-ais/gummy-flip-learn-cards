@@ -171,3 +171,36 @@ export const shareClass = createServerFn({ method: "POST" })
     }
     return { ok: true, cards, title: course.title };
   });
+
+const shortName = (n: string) => {
+  const p = n.trim().split(/\s+/).filter(Boolean);
+  return p.length > 1 ? `${p[0]} ${p[p.length - 1][0]}.` : p[0] ?? "Learner";
+};
+
+/** Everyone's reviews over the last 7 days, top 25 plus my own place. Names are shortened. */
+export const getRanks = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .handler(async ({ context }) => {
+    const db = await getDb();
+    const since = new Date(Date.now() - 7 * DAY).toISOString();
+    const { data } = await db.from("review_state").select("user_id").gte("updated_at", since).limit(100000);
+    const counts = new Map<string, number>();
+    for (const r of data ?? []) counts.set(r.user_id, (counts.get(r.user_id) ?? 0) + 1);
+    const all = [...counts.entries()].sort((a, b) => b[1] - a[1]);
+    const myIdx = all.findIndex(([id]) => id === context.userId);
+    const top = all.slice(0, 25);
+    const ids = new Set(top.map(([id]) => id));
+    ids.add(context.userId);
+    const { data: profs } = await db.from("profiles").select("id,display_name,settings").in("id", [...ids]);
+    const byId = new Map((profs ?? []).map((p) => [p.id, p]));
+    const make = (id: string, score: number) => {
+      const p = byId.get(id);
+      const s = (p?.settings as Settings | null) ?? {};
+      return { id, name: id === context.userId ? "You" : shortName(p?.display_name || "Learner"), avatar: typeof s.avatar === "string" ? s.avatar : null, score, you: id === context.userId };
+    };
+    const rows = top.map(([id, n]) => make(id, n));
+    const me = make(context.userId, counts.get(context.userId) ?? 0);
+    if (!ids.has(context.userId) || myIdx < 0) { if (!rows.some((r) => r.you)) rows.push(me); }
+    rows.sort((a, b) => b.score - a.score);
+    return { rows, total: all.length };
+  });
