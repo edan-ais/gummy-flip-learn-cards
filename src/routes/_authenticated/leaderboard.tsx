@@ -23,7 +23,7 @@ const MEDALS = ["#E5B80B", "#9AA3B2", "#C27C45"];
 
 type Row = { id: string; name: string; avatar: string | null; score: number; you: boolean };
 const PRACTICE = [
-  { name: "Maya", score: 58, face: "happy" },
+  { name: "Maya", score: 58, face: "eat-open" },
   { name: "Leo", score: 34, face: "party" },
   { name: "Priya", score: 12, face: "idle" },
   { name: "Sam", score: 45, face: "munch" },

@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useQuery } from "@tanstack/react-query";
 import { toast } from "sonner";
 import { Gift, Share2 } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
@@ -7,8 +7,7 @@ import { FRIEND_INVITE_PRIZE } from "@/lib/friends.functions";
 
 /** Invite ad: friends earn the inviter BrainBucks. Used on the Store and in the low-BrainBucks popup. */
 export function InviteBanner({ compact = false }: { compact?: boolean }) {
-  const [uid, setUid] = useState<string | null>(null);
-  useEffect(() => { supabase.auth.getUser().then(({ data }) => setUid(data.user?.id ?? null)); }, []);
+  const { data: uid } = useQuery({ queryKey: ["uid"], staleTime: Infinity, queryFn: async () => (await supabase.auth.getSession()).data.session?.user.id ?? null });
   if (!uid) return null;
   return (
     <button type="button" className="invite-banner" data-compact={compact} onClick={async () => {

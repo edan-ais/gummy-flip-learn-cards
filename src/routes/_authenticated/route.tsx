@@ -4,6 +4,7 @@ import { useRouter } from "@tanstack/react-router";
 import { useServerFn } from "@tanstack/react-start";
 import { useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
+import { warmData, warmImages } from "@/lib/prefetch";
 import { refreshReminders } from "@/lib/reminders";
 import { acceptInvite } from "@/lib/friends.functions";
 import { syncWidgets } from "@/lib/widget-sync";
@@ -40,6 +41,7 @@ function Shell() {
   }, [router]);
   const accept = useServerFn(acceptInvite);
   const qc = useQueryClient();
+  useEffect(() => { warmData(qc, user.id); warmImages(); }, [qc, user.id]);
   useEffect(() => {
     const j = localStorage.getItem("sl_join");
     if (!j) return;

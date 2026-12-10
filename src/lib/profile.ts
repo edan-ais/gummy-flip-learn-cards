@@ -3,21 +3,23 @@ import { supabase } from "@/integrations/supabase/client";
 
 export type MyProfile = { name: string; avatar: string | null };
 
+export async function fetchMyProfile(): Promise<MyProfile> {
+  const { data: auth } = await supabase.auth.getUser();
+  const u = auth.user;
+  if (!u) return { name: "", avatar: null };
+  const { data } = await supabase.from("profiles").select("display_name,settings").eq("id", u.id).maybeSingle();
+  const avatar = (data?.settings as Record<string, unknown> | null)?.avatar;
+  const name = String(u.user_metadata?.name ?? data?.display_name ?? "").trim();
+  return { name, avatar: typeof avatar === "string" && avatar.startsWith("data:image/") ? avatar : null };
+}
+
 /** Name and photo for the signed-in user. The photo is a small picture stored with the profile. */
 export function useMyProfile() {
   const qc = useQueryClient();
   const q = useQuery({
     queryKey: ["my-profile"],
     staleTime: 10 * 60_000,
-    queryFn: async (): Promise<MyProfile> => {
-      const { data: auth } = await supabase.auth.getUser();
-      const u = auth.user;
-      if (!u) return { name: "", avatar: null };
-      const { data } = await supabase.from("profiles").select("display_name,settings").eq("id", u.id).maybeSingle();
-      const avatar = (data?.settings as Record<string, unknown> | null)?.avatar;
-      const name = String(u.user_metadata?.name ?? data?.display_name ?? "").trim();
-      return { name, avatar: typeof avatar === "string" && avatar.startsWith("data:image/") ? avatar : null };
-    },
+    queryFn: fetchMyProfile,
   });
   return { profile: q.data, refresh: () => qc.invalidateQueries({ queryKey: ["my-profile"] }) };
 }
