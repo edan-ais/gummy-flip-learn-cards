@@ -53,6 +53,7 @@ function ProfilePage() {
       </div>
 
       <nav className="profile-tiles" aria-label="Your stuff">
+        <Link to="/friends" className="profile-tile"><UserPlus size={28} aria-hidden /><span>Friends</span></Link>
         <Link to="/leaderboard" className="profile-tile"><Trophy size={28} aria-hidden /><span>Ranks</span></Link>
         <Link to="/streak" className="profile-tile"><Flame size={28} aria-hidden /><span>Streak</span></Link>
         <Link to="/settings" className="profile-tile"><Settings2 size={28} aria-hidden /><span>Settings</span></Link>

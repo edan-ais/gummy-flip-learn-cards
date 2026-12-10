@@ -3200,9 +3200,43 @@ button.tab { background: none; border: 0; padding: 0; font: inherit; color: var(
 .profile-name-btn { font-size: 1.375rem; font-weight: 800; color: var(--heading); background: none; border: 0; padding: 2px 8px; cursor: pointer; }
 .profile-chips { display: flex; justify-content: center; gap: 10px; margin-top: 14px; }
 .profile-chips span { display: inline-flex; align-items: center; gap: 6px; height: 40px; padding: 0 16px; border-radius: 999px; background: var(--card, #fff); box-shadow: var(--shadow-gummy); font-weight: 800; font-size: 15px; color: var(--heading); }
-.profile-tiles { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 10px; margin-top: 18px; }
+.profile-tiles { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-top: 18px; }
 .profile-tile { height: 96px; border-radius: 22px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px; background: var(--card, #fff); box-shadow: var(--shadow-gummy); color: #5b3f8c; font-weight: 800; font-size: 15px; text-decoration: none; }
 .profile-tile span { color: var(--heading); }
 .edit-profile { display: flex; flex-direction: column; align-items: center; gap: 14px; width: 100%; }
 .edit-profile-field { display: flex; flex-direction: column; gap: 6px; width: 100%; }
 .edit-profile-input { height: 52px; border-radius: 16px; border: 2px solid #e3dcf3; padding: 0 16px; font-size: 17px; font-weight: 700; background: #fff; color: var(--heading); }
+
+/* Friends and ranks */
+.friends-title { font-size: 1.75rem; font-weight: 800; color: var(--heading); margin: 6px 4px 14px; }
+.friends-eyebrow { margin: 20px 4px 10px; }
+.friend-invite { display: flex; flex-direction: column; align-items: center; gap: 12px; padding: 20px; text-align: center; color: #5b3f8c; }
+.friend-invite-line { color: var(--heading); font-weight: 700; margin: 0; }
+.friend-invite-row { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; width: 100%; }
+.friend-invite-row .gummy-btn { width: 100%; }
+.friend-list, .rank-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 10px; }
+.friend-row, .rank-row { display: flex; align-items: center; gap: 12px; padding: 12px 14px; }
+.friend-avatar { width: 46px; height: 46px; border-radius: 50%; object-fit: cover; flex: none; display: grid; place-items: center; background: #cbb1fb; color: #5b3f8c; font-weight: 800; }
+.friend-main { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; color: var(--heading); }
+.friend-main strong { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.friend-sub { display: inline-flex; align-items: center; gap: 5px; font-size: 14px; font-weight: 700; color: #7a6a99; }
+.friend-sub svg:not(:first-child) { margin-left: 8px; }
+.friend-done { display: inline-flex; align-items: center; gap: 4px; font-weight: 800; font-size: 14px; color: #3f8f6b; }
+.friend-nudge { display: flex; align-items: center; gap: 12px; padding: 14px; margin-bottom: 14px; color: #5b3f8c; font-weight: 700; }
+.friend-nudge span { flex: 1; }
+.friends-empty, .friends-empty-card { text-align: center; color: #7a6a99; font-weight: 700; }
+.friends-empty-card { display: flex; flex-direction: column; align-items: center; gap: 8px; padding: 24px; }
+.share-class-list { display: flex; flex-direction: column; gap: 10px; width: 100%; max-height: 50vh; overflow: auto; }
+.rank-row[data-you="true"] { outline: 3px solid #cbb1fb; }
+.rank-n { width: 26px; text-align: center; font-weight: 800; color: #7a6a99; }
+.rank-name { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--heading); }
+.rank-score { font-weight: 800; color: #5b3f8c; }
+.podium-photo { width: 56px; height: 56px; border-radius: 50%; object-fit: cover; display: grid; place-items: center; background: #cbb1fb; color: #5b3f8c; font-weight: 800; }
+.podium-name { font-size: 13px; font-weight: 800; color: var(--heading); }
+.podium-bar[data-place] { display: grid; place-items: center; color: #fff; font-weight: 800; background: #b79af2; }
+.podium-bar[data-place="1"] { height: 96px; }
+.podium-bar[data-place="2"] { height: 72px; }
+.podium-bar[data-place="3"] { height: 56px; }
+.podium-real { flex-direction: row; align-items: flex-end; justify-content: center; gap: 10px; padding: 18px 12px 0; }
+.podium-real .podium-row { flex: 1; flex-direction: column; justify-content: flex-end; gap: 6px; padding: 0; background: none; min-width: 0; }
+.podium-real .podium-row .podium-bar { flex: none; width: 100%; border-radius: 14px 14px 0 0; opacity: 1; }

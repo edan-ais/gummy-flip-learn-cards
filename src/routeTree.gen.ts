@@ -19,6 +19,7 @@ import { Route as PrivacyRouteImport } from './routes/privacy'
 import { Route as SupportRouteImport } from './routes/support'
 import { Route as TermsRouteImport } from './routes/terms'
 import { Route as AuthenticatedCoursesRouteImport } from './routes/_authenticated/courses'
+import { Route as AuthenticatedFriendsRouteImport } from './routes/_authenticated/friends'
 import { Route as AuthenticatedGemsRouteImport } from './routes/_authenticated/gems'
 import { Route as AuthenticatedLeaderboardRouteImport } from './routes/_authenticated/leaderboard'
 import { Route as AuthenticatedMoreRouteImport } from './routes/_authenticated/more'
@@ -86,6 +87,11 @@ const TermsRoute = TermsRouteImport.update({
 const AuthenticatedCoursesRoute = AuthenticatedCoursesRouteImport.update({
   id: '/courses',
   path: '/courses',
+  getParentRoute: () => AuthenticatedRouteRoute,
+} as any)
+const AuthenticatedFriendsRoute = AuthenticatedFriendsRouteImport.update({
+  id: '/friends',
+  path: '/friends',
   getParentRoute: () => AuthenticatedRouteRoute,
 } as any)
 const AuthenticatedGemsRoute = AuthenticatedGemsRouteImport.update({
@@ -202,6 +208,7 @@ export interface FileRoutesByFullPath {
   '/support': typeof SupportRoute
   '/terms': typeof TermsRoute
   '/courses': typeof AuthenticatedCoursesRoute
+  '/friends': typeof AuthenticatedFriendsRoute
   '/gems': typeof AuthenticatedGemsRoute
   '/leaderboard': typeof AuthenticatedLeaderboardRoute
   '/more': typeof AuthenticatedMoreRoute
@@ -232,6 +239,7 @@ export interface FileRoutesByTo {
   '/support': typeof SupportRoute
   '/terms': typeof TermsRoute
   '/courses': typeof AuthenticatedCoursesRoute
+  '/friends': typeof AuthenticatedFriendsRoute
   '/gems': typeof AuthenticatedGemsRoute
   '/leaderboard': typeof AuthenticatedLeaderboardRoute
   '/more': typeof AuthenticatedMoreRoute
@@ -263,6 +271,7 @@ export interface FileRoutesById {
   '/support': typeof SupportRoute
   '/terms': typeof TermsRoute
   '/_authenticated/courses': typeof AuthenticatedCoursesRoute
+  '/_authenticated/friends': typeof AuthenticatedFriendsRoute
   '/_authenticated/gems': typeof AuthenticatedGemsRoute
   '/_authenticated/leaderboard': typeof AuthenticatedLeaderboardRoute
   '/_authenticated/more': typeof AuthenticatedMoreRoute
@@ -295,6 +304,7 @@ export interface FileRouteTypes {
     | '/support'
     | '/terms'
     | '/courses'
+    | '/friends'
     | '/gems'
     | '/leaderboard'
     | '/more'
@@ -325,6 +335,7 @@ export interface FileRouteTypes {
     | '/support'
     | '/terms'
     | '/courses'
+    | '/friends'
     | '/gems'
     | '/leaderboard'
     | '/more'
@@ -355,6 +366,7 @@ export interface FileRouteTypes {
     | '/support'
     | '/terms'
     | '/_authenticated/courses'
+    | '/_authenticated/friends'
     | '/_authenticated/gems'
     | '/_authenticated/leaderboard'
     | '/_authenticated/more'
@@ -459,6 +471,13 @@ declare module '@tanstack/react-router' {
       path: '/courses'
       fullPath: '/courses'
       preLoaderRoute: typeof AuthenticatedCoursesRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
+    '/_authenticated/friends': {
+      id: '/_authenticated/friends'
+      path: '/friends'
+      fullPath: '/friends'
+      preLoaderRoute: typeof AuthenticatedFriendsRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
     }
     '/_authenticated/gems': {
@@ -624,6 +643,7 @@ const AuthenticatedExamExamIdRouteWithChildren =
 
 interface AuthenticatedRouteRouteChildren {
   AuthenticatedCoursesRoute: typeof AuthenticatedCoursesRoute
+  AuthenticatedFriendsRoute: typeof AuthenticatedFriendsRoute
   AuthenticatedGemsRoute: typeof AuthenticatedGemsRoute
   AuthenticatedLeaderboardRoute: typeof AuthenticatedLeaderboardRoute
   AuthenticatedMoreRoute: typeof AuthenticatedMoreRoute
@@ -640,6 +660,7 @@ interface AuthenticatedRouteRouteChildren {
 
 const AuthenticatedRouteRouteChildren: AuthenticatedRouteRouteChildren = {
   AuthenticatedCoursesRoute: AuthenticatedCoursesRoute,
+  AuthenticatedFriendsRoute: AuthenticatedFriendsRoute,
   AuthenticatedGemsRoute: AuthenticatedGemsRoute,
   AuthenticatedLeaderboardRoute: AuthenticatedLeaderboardRoute,
   AuthenticatedMoreRoute: AuthenticatedMoreRoute,

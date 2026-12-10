@@ -166,6 +166,11 @@ function RootComponent() {
   const router = useRouter();
   const { pathname } = useLocation();
   useEffect(() => {
+    // A friend's invite link: remember who invited us until we are signed in.
+    const j = new URLSearchParams(window.location.search).get("join");
+    if (j && /^[0-9a-f-]{36}$/i.test(j)) localStorage.setItem("sl_join", j);
+  }, []);
+  useEffect(() => {
     // Same color means the same thing everywhere: blue = learn, red = quiz & recall.
     document.documentElement.dataset.section = /\/(memorize|practice|sample-exam)/.test(pathname) ? "quiz" : "learn";
   }, [pathname]);

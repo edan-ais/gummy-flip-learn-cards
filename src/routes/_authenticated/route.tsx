@@ -1,5 +1,9 @@
 import { createFileRoute, Outlet, redirect, useLocation } from "@tanstack/react-router";
 import { useEffect } from "react";
+import { useServerFn } from "@tanstack/react-start";
+import { useQueryClient } from "@tanstack/react-query";
+import { toast } from "sonner";
+import { acceptInvite } from "@/lib/friends.functions";
 import { syncWidgets } from "@/lib/widget-sync";
 import { supabase } from "@/integrations/supabase/client";
 import { useAutoCheckIn } from "@/lib/auto-checkin";
@@ -20,6 +24,18 @@ function Shell() {
   const { pathname } = useLocation();
   const inClass = pathname.startsWith("/exam/");
   useAutoCheckIn(user.id);
+  const accept = useServerFn(acceptInvite);
+  const qc = useQueryClient();
+  useEffect(() => {
+    const j = localStorage.getItem("sl_join");
+    if (!j) return;
+    localStorage.removeItem("sl_join");
+    accept({ data: { inviter: j } }).then((r) => {
+      if (r.ok && !r.already) toast.success(`You and ${r.name} are now friends`);
+      qc.invalidateQueries({ queryKey: ["friends"] });
+    }).catch(() => localStorage.setItem("sl_join", j));
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [user.id]);
   useEffect(() => {
     syncWidgets();
     const on = () => document.visibilityState === "visible" && syncWidgets();
