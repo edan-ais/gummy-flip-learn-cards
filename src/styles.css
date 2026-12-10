@@ -3260,3 +3260,15 @@ button.tab { background: none; border: 0; padding: 0; font: inherit; color: var(
 @keyframes page-glide { from { opacity: 0; transform: translate3d(0, 14px, 0); } to { opacity: 1; transform: none; } }
 .page { animation: page-glide 260ms cubic-bezier(.22,.8,.3,1) both; }
 @media (prefers-reduced-motion: reduce) { .page { animation: none; } }
+
+/* Ranks design A: lavender podium, then the full list */
+.podium-real { background: linear-gradient(#e6dcfb, rgba(240,245,251,0)); box-shadow: none; border-radius: 28px; margin: 12px 0 16px; padding: 22px 12px 0; gap: 10px; }
+.podium-real .podium-row { gap: 6px; align-items: center; }
+.podium-real .podium-photo { width: 54px; height: 54px; border: 0; }
+.podium-real .podium-photo.podium-first { width: 64px; height: 64px; }
+.podium-real .podium-bar { color: #fff; font-size: 20px; font-weight: 800; background: #b79af2; }
+.podium-real .podium-bar[data-place="1"] { height: 112px; background: #9b78ee; }
+.podium-real .podium-bar[data-place="2"] { height: 78px; }
+.podium-real .podium-bar[data-place="3"] { height: 58px; }
+.podium-real .podium-medal { display: grid; place-items: center; }
+.podium-real .podium-row:first-child, .podium-real .podium-row:nth-child(2) { background: none; }

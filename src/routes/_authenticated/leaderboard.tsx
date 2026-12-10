@@ -43,8 +43,8 @@ function Leaderboard() {
             const place = [2, 1, 3][i];
             return p ? (
               <div key={p.id} className="podium-row" data-place={place}>
-                <span className="podium-medal">{place === 1 ? <Crown size={28} color={MEDALS[0]} aria-hidden /> : <Medal size={28} color={MEDALS[place - 1]} aria-hidden />}</span>
-                <Avatar name={p.name} src={p.avatar} className="podium-face podium-photo" />
+                {place === 1 && <span className="podium-medal"><Crown size={28} color={MEDALS[0]} aria-hidden /></span>}
+                <Avatar name={p.name} src={p.avatar} className={`podium-face podium-photo${place === 1 ? " podium-first" : ""}`} />
                 <span className="podium-name">{p.you ? "You" : p.name.split(" ")[0]}</span>
                 <span className="podium-bar" data-place={place}>{p.week}</span>
               </div>
