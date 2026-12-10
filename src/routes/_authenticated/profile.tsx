@@ -8,7 +8,6 @@ import { useGems } from "@/lib/gems-client";
 import { useStreak } from "@/lib/streak";
 import { photoToAvatar, saveMyProfile, useMyProfile } from "@/lib/profile";
 import { StudyDialog } from "@/components/study/StudyDialog";
-import lamby from "@/assets/professor-lamby.png.asset.json";
 import { Button } from "@/components/ui/button";
 
 export const Route = createFileRoute("/_authenticated/profile")({
@@ -79,7 +78,7 @@ function ProfilePage() {
 export function Avatar({ name, src, className }: { name: string; src: string | null; className: string }) {
   return src
     ? <img src={src} alt="" className={className} draggable={false} />
-    : <img src={lamby.url} alt="" className={className} draggable={false} />;
+    : <img src="/lamby/avatar.webp" alt="" className={className} draggable={false} />;
 }
 
 function EditProfile({ name, avatar, onClose, onSaved }: { name: string; avatar: string | null; onClose: () => void; onSaved: () => void }) {

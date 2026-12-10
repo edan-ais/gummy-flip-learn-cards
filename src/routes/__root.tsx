@@ -124,6 +124,8 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
     links: [
       { rel: "stylesheet", href: appCss },
       { rel: "stylesheet", href: compositionCss },
+      { rel: "preload", as: "image", href: "/lamby/standing-think.webp" },
+      { rel: "preload", as: "image", href: "/lamby/avatar.webp" },
       { rel: "icon", href: "/favicon.png", type: "image/png" },
       { rel: "apple-touch-icon", href: "/apple-touch-icon.png" },
       { rel: "preconnect", href: "https://fonts.googleapis.com" },
@@ -132,7 +134,7 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
     // Paint Lamby on lavender from the very first byte of HTML (inline, no stylesheet or JS wait), so the app never shows blank purple while loading.
     styles: [
       { children: BANNER_CSS },
-      { children: "html{background:#cbb1fb}body::before{content:'';position:fixed;inset:0;z-index:-1;background:#cbb1fb url(/lamby/standing-think.png) center/min(64vw,300px) auto no-repeat}" },
+      { children: "html{background:#cbb1fb}body::before{content:'';position:fixed;inset:0;z-index:-1;background:#cbb1fb url(/lamby/standing-think.webp) center/min(64vw,300px) auto no-repeat}" },
     ],
     // Load the font without blocking the first paint (it used to hold the whole page until Google Fonts answered).
     scripts: [

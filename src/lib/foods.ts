@@ -1,5 +1,5 @@
 /** Feed Lamby foods are data-driven: every PNG in src/assets/foods is a food. See the README there. */
-const files = import.meta.glob("/src/assets/foods/*.png", { eager: true, query: "?url", import: "default" }) as Record<string, string>;
+const files = import.meta.glob("/src/assets/foods/*.{png,webp}", { eager: true, query: "?url", import: "default" }) as Record<string, string>;
 
 export type Food = { id: string; label: string; src: string; months?: number[] };
 
@@ -19,7 +19,7 @@ export function parseSeason(tag: string): number[] | undefined {
 }
 
 export function parseFood(path: string, src: string): Food {
-  const base = path.split("/").pop()!.replace(/\.png$/i, "");
+  const base = path.split("/").pop()!.replace(/\.(png|webp)$/i, "");
   const [name, tag] = base.split("@");
   const label = name.replace(/[-_]+/g, " ").replace(/^\w/, (c) => c.toUpperCase());
   return { id: name, label, src, months: tag ? parseSeason(tag) : undefined };

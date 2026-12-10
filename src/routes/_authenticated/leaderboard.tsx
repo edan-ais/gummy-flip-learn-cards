@@ -22,11 +22,18 @@ export const Route = createFileRoute("/_authenticated/leaderboard")({
 const MEDALS = ["#E5B80B", "#9AA3B2", "#C27C45"];
 
 type Row = { id: string; name: string; avatar: string | null; score: number; you: boolean };
-const DUMMIES: Row[] = [
-  { id: "d1", name: "Maya", avatar: null, score: 58, you: false },
-  { id: "d2", name: "Leo", avatar: null, score: 34, you: false },
-  { id: "d3", name: "Priya", avatar: null, score: 12, you: false },
+const PRACTICE = [
+  { name: "Maya", score: 58, face: "happy" },
+  { name: "Leo", score: 34, face: "party" },
+  { name: "Priya", score: 12, face: "idle" },
+  { name: "Sam", score: 45, face: "munch" },
+  { name: "Ava", score: 22, face: "eat-yum" },
+  { name: "Noah", score: 8, face: "eat" },
 ];
+/** Practice players with a different Lamby each, skipping any name a real person already has. */
+const practice = (taken: string[], n: number): Row[] =>
+  PRACTICE.filter((d) => !taken.some((t) => t.toLowerCase().split(" ")[0] === d.name.toLowerCase())).slice(0, n)
+    .map((d) => ({ id: `d-${d.name}`, name: d.name, avatar: `/lamby/stickers-sm/${d.face}.webp`, score: d.score, you: false }));
 
 function Leaderboard() {
   const { data: friends } = useFriends();
@@ -52,7 +59,9 @@ function Leaderboard() {
     : [{ ...friends.me, score: friends.me.week, you: true, name: "You" }, ...friends.friends.map((f) => ({ id: f.id, name: f.name, avatar: f.avatar, score: f.week, you: false }))];
   // Never an empty page: pad with 3 practice players until real people join.
   const others = rows.filter((r) => !r.you).length;
-  if (others < 3) rows = [...rows, ...DUMMIES.slice(0, 3 - others)];
+  const noFriends = tab === "friends" && !friends.friends.length;
+  if (tab === "all" && others < 3) rows = [...rows, ...practice(rows.map((r) => r.name), 3 - others)];
+  if (noFriends) rows = [rows[0], ...practice([], 3)];
   rows = [...rows].sort((a, b) => b.score - a.score);
   const top = rows.slice(0, 3);
   return (
@@ -62,6 +71,11 @@ function Leaderboard() {
         <button role="tab" aria-selected={tab === "all"} data-on={tab === "all"} onClick={() => setTab("all")}>Everyone</button>
         <button role="tab" aria-selected={tab === "friends"} data-on={tab === "friends"} onClick={() => setTab("friends")}>Friends</button>
       </div>
+      {noFriends && (
+        <div className="gummy-card rank-remind"><UserPlus size={26} aria-hidden /><p>Invite friends to use the friends leaderboard.</p>
+          <Link to="/friends" className="gummy-btn" data-variant="primary">Invite friends</Link></div>
+      )}
+      <div className="rank-board" data-grey={noFriends} aria-hidden={noFriends}>
       <div className="podium podium-real gummy-card animate-rise">
         {[top[1], top[0], top[2]].map((p, i) => {
           const place = [2, 1, 3][i];
@@ -85,7 +99,8 @@ function Leaderboard() {
           </li>
         ))}
       </ol>
-      <Link to="/friends" className="gummy-btn rank-invite w-full" data-variant="primary"><UserPlus size={18} aria-hidden /> Invite friends to compete</Link>
+      </div>
+      {!noFriends && <Link to="/friends" className="gummy-btn rank-invite w-full" data-variant="primary"><UserPlus size={18} aria-hidden /> Invite friends to compete</Link>}
     </main>
   );
 }

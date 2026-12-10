@@ -4,7 +4,6 @@ import { toast } from "sonner";
 import { shrinkImage } from "@/lib/shrink-image";
 import { X, Check, Bell, Flame, Sparkles, Upload, Layers, Headphones, ClipboardCheck } from "lucide-react";
 import { persistPendingUpload } from "@/lib/pending-upload";
-import lamby from "@/assets/professor-lamby.png.asset.json";
 import { supabase } from "@/integrations/supabase/client";
 import { studySignUp } from "@/lib/hubl.functions";
 import { quickSession } from "@/lib/quick-session.functions";
@@ -114,7 +113,7 @@ function WaveClip() {
 function Lamby({ text, small }: { text: string; small?: boolean }) {
   return (
     <div className={`ob-lamby${small ? " small" : ""}`} role="status" aria-live="polite">
-      <img key={text} className="ob-lamby-pic" src={lamby.url} alt="" aria-hidden />
+      <img key={text} className="ob-lamby-pic" src="/lamby/professor-512.webp" alt="" aria-hidden />
       <div key={`${text}-b`} className="ob-bubble">{text}</div>
     </div>
   );
@@ -436,7 +435,7 @@ function Onboarding() {
       foot = (<><Btn label="REMIND ME TO STUDY" onClick={async () => { try { await askForReminders(Number(minutes) || 15); } catch { /* ignore */ } next(); }} /><Btn ghost label="NOT NOW" onClick={next} /></>);
       break;
     case "widget":
-      body = <div className="ob-center"><Lamby text="Keep your finals countdown right on your home screen!" /><div className="ob-phone" aria-hidden><div className="ob-wgt"><img src={lamby.url} alt="" /><div><b>{days} {days === 1 ? "day" : "days"} to finals</b><br />{goalDays} day streak goal</div></div></div></div>;
+      body = <div className="ob-center"><Lamby text="Keep your finals countdown right on your home screen!" /><div className="ob-phone" aria-hidden><div className="ob-wgt"><img src="/lamby/professor-512.webp" alt="" /><div><b>{days} {days === 1 ? "day" : "days"} to finals</b><br />{goalDays} day streak goal</div></div></div></div>;
       foot = (<><Btn label="I'M IN" onClick={next} /><Btn ghost label="NOT NOW" onClick={skipTwo} /></>);
       break;
     case "widgethow":
