@@ -23,6 +23,18 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
+      - name: Pin and verify Xcode and SDK 27+
+        run: |
+          set -euo pipefail
+          XCODE=$(ls -d /Applications/Xcode_2[7-9]*.app /Applications/Xcode_[3-9][0-9]*.app 2>/dev/null | sort -V | tail -1)
+          test -n "$XCODE" || { echo "No Xcode 27+ found on this runner image"; exit 1; }
+          sudo xcode-select -s "$XCODE/Contents/Developer"
+          xcodebuild -version
+          MAJOR=$(xcodebuild -version | sed -n 's/^Xcode \([0-9]*\).*/\1/p')
+          [ "$MAJOR" -ge 27 ] || { echo "Xcode major $MAJOR is older than 27"; exit 1; }
+          SDK=$(xcrun --sdk iphoneos --show-sdk-version)
+          echo "iPhoneOS SDK: $SDK"
+          [ "${SDK%%.*}" -ge 27 ] || { echo "iPhoneOS SDK $SDK is older than 27"; exit 1; }
       - name: Install and check the web app
         run: |
           set -euo pipefail
@@ -93,7 +105,7 @@ jobs:
           cat > "$RUNNER_TEMP/ExportOptions.plist" <<PLIST
           <?xml version="1.0" encoding="UTF-8"?><plist version="1.0"><dict>
           <key>method</key><string>app-store-connect</string><key>teamID</key><string>$TEAM_ID</string>
-          <key>destination</key><string>upload</string><key>signingStyle</key><string>automatic</string>
+          <key>destination</key><string>export</string><key>signingStyle</key><string>automatic</string>
           <key>manageAppVersionAndBuildNumber</key><false/>
           <key>testFlightInternalTestingOnly</key><false/></dict></plist>
           PLIST
@@ -101,6 +113,41 @@ jobs:
             -exportPath "$RUNNER_TEMP/export" -exportOptionsPlist "$RUNNER_TEMP/ExportOptions.plist" \
             -allowProvisioningUpdates -authenticationKeyPath "$RUNNER_TEMP/keys/AuthKey.p8" \
             -authenticationKeyID "$ASC_KEY_ID" -authenticationKeyIssuerID "$ASC_ISSUER_ID"
+          # Verify the exact signed ipa before it is allowed to upload.
+          IPA=$(ls "$RUNNER_TEMP/export"/*.ipa | head -1)
+          test -f "$IPA"
+          rm -rf "$RUNNER_TEMP/verify"; mkdir -p "$RUNNER_TEMP/verify"
+          unzip -o -q "$IPA" -d "$RUNNER_TEMP/verify"
+          SIGNED_APP="$RUNNER_TEMP/verify/Payload/App.app"
+          PLIST="$SIGNED_APP/Info.plist"
+          PB() { /usr/libexec/PlistBuddy -c "Print :$1" "$PLIST"; }
+          SDKNAME=$(PB DTSDKName)
+          BID=$(PB CFBundleIdentifier)
+          VER=$(PB CFBundleShortVersionString)
+          BUILD=$(PB CFBundleVersion)
+          EXE=$(PB CFBundleExecutable)
+          echo "signed artifact: bundle=$BID version=$VER build=$BUILD sdk=$SDKNAME exe=$EXE"
+          [ "$BID" = "com.waiwiser.studylamb" ] || { echo "Unexpected bundle id $BID"; exit 1; }
+          [ "$VER" = "1.0.0" ] || { echo "Unexpected marketing version $VER"; exit 1; }
+          [ "$BUILD" = "$BUILD_NUMBER" ] || { echo "Build $BUILD does not match input $BUILD_NUMBER"; exit 1; }
+          case "$SDKNAME" in
+            iphoneos2[7-9]*|iphoneos[3-9][0-9]*) : ;;
+            *) echo "Signed artifact SDK is $SDKNAME, need iphoneos27+. Refusing to upload."; exit 1 ;;
+          esac
+          # The main executable's own linked SDK must also be 27+.
+          vtool -show-build "$SIGNED_APP/$EXE"
+          EXESDK=$(vtool -show-build "$SIGNED_APP/$EXE" | awk '/^sdk /{print $2; exit}')
+          [ -n "$EXESDK" ] || EXESDK=$(vtool -show-build "$SIGNED_APP/$EXE" | awk '$1=="sdk"{print $2; exit}')
+          echo "main executable sdk: $EXESDK"
+          [ -n "$EXESDK" ] && [ "${EXESDK%%.*}" -ge 27 ] || { echo "Executable SDK $EXESDK is older than 27"; exit 1; }
+          codesign --verify --deep --strict "$SIGNED_APP"
+          DIGEST=$(shasum -a 256 "$IPA" | awk '{print $1}')
+          echo "verified ipa sha256: $DIGEST"
+          # Upload that same verified file, digest-rechecked so only these bits can ship.
+          mkdir -p "$HOME/.appstoreconnect/private_keys"
+          cp "$RUNNER_TEMP/keys/AuthKey.p8" "$HOME/.appstoreconnect/private_keys/AuthKey_$ASC_KEY_ID.p8"
+          [ "$DIGEST" = "$(shasum -a 256 "$IPA" | awk '{print $1}')" ] || { echo "ipa changed after verification"; exit 1; }
+          xcrun altool --upload-app --type ios -f "$IPA" --apiKey "$ASC_KEY_ID" --apiIssuer "$ASC_ISSUER_ID"
       - name: Remove job-only temporary signing file
         if: always()
-        run: rm -rf "$RUNNER_TEMP/keys"
+        run: rm -rf "$RUNNER_TEMP/keys" "$HOME/.appstoreconnect/private_keys"
