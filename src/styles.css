@@ -3257,8 +3257,10 @@ button.tab { background: none; border: 0; padding: 0; font: inherit; color: var(
 .invite-banner[data-compact="true"] .invite-banner-icon { width: 40px; height: 40px; }
 
 /* Screen glide between pages */
-@keyframes page-glide { from { opacity: 0; transform: translate3d(0, 14px, 0); } to { opacity: 1; transform: none; } }
-.page { animation: page-glide 260ms cubic-bezier(.22,.8,.3,1) both; }
+@keyframes page-glide { from { opacity: 0; } to { opacity: 1; } }
+.page { animation: page-glide 160ms ease-out both; }
+::view-transition-old(root), ::view-transition-new(root) { animation-duration: 180ms; }
+.app-topbar, .tabbar, nav[aria-label="Main"] { view-transition-name: none; }
 @media (prefers-reduced-motion: reduce) { .page { animation: none; } }
 
 /* Ranks design A: lavender podium, then the full list */

@@ -1,5 +1,6 @@
 import { createFileRoute, Outlet, redirect, useLocation } from "@tanstack/react-router";
 import { useEffect } from "react";
+import { useRouter } from "@tanstack/react-router";
 import { useServerFn } from "@tanstack/react-start";
 import { useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
@@ -29,6 +30,14 @@ function Shell() {
     supabase.from("exams").select("title,exam_date").eq("is_sample", false).not("exam_date", "is", null).then(({ data }) =>
       refreshReminders((data ?? []).map((e) => ({ title: e.title, date: String(e.exam_date).slice(0, 10) }))).catch(() => undefined));
   }, [user.id]);
+  const router = useRouter();
+  useEffect(() => {
+    // Warm up the main screens in the background so tapping a tab shows it right away.
+    const warm = () => ["/courses", "/quest", "/leaderboard", "/subscription", "/profile", "/friends", "/streak"].forEach((to) => void router.preloadRoute({ to } as never).catch(() => undefined));
+    const ric = (window as unknown as { requestIdleCallback?: (f: () => void) => number }).requestIdleCallback;
+    const id = ric ? ric(warm) : window.setTimeout(warm, 1500);
+    return () => { if (!ric) clearTimeout(id); };
+  }, [router]);
   const accept = useServerFn(acceptInvite);
   const qc = useQueryClient();
   useEffect(() => {

@@ -8,7 +8,7 @@ export function useMyProfile() {
   const qc = useQueryClient();
   const q = useQuery({
     queryKey: ["my-profile"],
-    staleTime: 60_000,
+    staleTime: 10 * 60_000,
     queryFn: async (): Promise<MyProfile> => {
       const { data: auth } = await supabase.auth.getUser();
       const u = auth.user;
