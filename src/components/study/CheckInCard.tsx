@@ -102,6 +102,7 @@ export function LambyStage({ c, busy, onFeed }: { c: CheckInData | undefined; bu
   const vid = useRef<HTMLVideoElement>(null);
   const [drag, setDrag] = useState<{ id: string; x: number; y: number } | null>(null);
   const [munch, setMunch] = useState(false);
+  const [dropped, setDropped] = useState(false); // snack was dragged onto Lamby: skip the fly-in, it is already at her mouth
   const foods = useMemo(() => pickFoods(localDayKey()), []);
   const [eating, setEating] = useState<string>(foods[0]?.id ?? "");
   const start = useRef<{ x: number; y: number; moved: boolean; id: string } | null>(null);
@@ -129,6 +130,7 @@ export function LambyStage({ c, busy, onFeed }: { c: CheckInData | undefined; bu
   const feed = (snack = foods[0]?.id ?? "") => {
     if (fed || busy || munch || !c) return;
     setEating(snack);
+    setDropped(Boolean(start.current?.moved));
     setMunch(true);
     const v = vid.current;
     if (v) { if (!start.current?.moved) { try { v.currentTime = 0; } catch { /* Ignore. */ } } void v.play().catch(() => {}); }
@@ -165,7 +167,7 @@ export function LambyStage({ c, busy, onFeed }: { c: CheckInData | undefined; bu
       <div className="lamby-feed-stage" ref={lamby} data-over={Boolean(drag)}>
         <video ref={vid} className="lamby-eat-video" src="/lamby/eat.mp4" poster="/lamby/eat.jpg" muted playsInline preload="auto"
           disablePictureInPicture disableRemotePlayback aria-label={fed ? "Lamby is full and happy" : "Hungry Lamby"} onLoadedMetadata={settle} />
-        {munch && <span className="lamby-eat-snack lamby-eat-snack-clip" aria-hidden>{ALL_FOODS.find((x) => x.id === eating)?.src && <img src={ALL_FOODS.find((x) => x.id === eating)!.src} alt="" draggable={false} />}</span>}
+        {munch && <span className={`lamby-eat-snack lamby-eat-snack-clip${dropped ? " lamby-eat-snack-drop" : ""}`} aria-hidden>{ALL_FOODS.find((x) => x.id === eating)?.src && <img src={ALL_FOODS.find((x) => x.id === eating)!.src} alt="" draggable={false} />}</span>}
       </div>
       {!fed ? (
         <div className="lamby-snacks" role="group" aria-label="Snacks for Lamby">

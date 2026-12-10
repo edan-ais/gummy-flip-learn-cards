@@ -3179,3 +3179,10 @@ button.tab { background: none; border: 0; padding: 0; font: inherit; color: var(
 .plan-more { width: 100%; margin-top: 4px; text-decoration: none; }
 .plan-quest { color: inherit; text-decoration: none; }
 .plan-claim { min-width: 84px; height: 40px; display: inline-flex; align-items: center; justify-content: center; gap: 6px; }
+
+/* Dragged onto Lamby: the snack is already at her mouth, so it only shrinks away instead of flying in again. */
+.lamby-feed-stage .lamby-eat-snack.lamby-eat-snack-drop { animation: lamby-snack-drop .5s ease-in both; }
+@keyframes lamby-snack-drop {
+  0% { transform: translate(0, 4px) scale(.7); opacity: 1; }
+  100% { transform: translate(0, 6px) scale(.15); opacity: 0; }
+}
