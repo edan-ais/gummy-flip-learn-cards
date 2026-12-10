@@ -1,12 +1,12 @@
 import { createFileRoute, Link, useRouter } from "@tanstack/react-router";
 import { useState, type ReactNode } from "react";
+import { askForReminders, remindersOn, stopReminders } from "@/lib/reminders";
 import { toast } from "sonner";
 import { useServerFn } from "@tanstack/react-start";
 import { supabase } from "@/integrations/supabase/client";
 import { DeleteDialog } from "@/components/study/DeleteDialog";
-import { Button } from "@/components/ui/button";
 import { deleteMyAccount } from "@/lib/iap.functions";
-import { ChevronLeft, ChevronRight, LifeBuoy, LogOut } from "lucide-react";
+import { Accessibility, ChevronLeft, FileText, LifeBuoy, LogOut, ShieldCheck, Trash2 } from "lucide-react";
 import { useSettings, type Settings } from "@/lib/settings";
 
 export const Route = createFileRoute("/_authenticated/settings")({
@@ -24,6 +24,7 @@ function SettingsPage() {
   const router = useRouter();
   const deleteAccount = useServerFn(deleteMyAccount);
   const [confirmDelete, setConfirmDelete] = useState(false);
+  const [reminders, setReminders] = useState(remindersOn());
   return (
     <main className="page settings-page">
       <button className="gummy-icon mb-4" onClick={() => router.history.back()} aria-label="Back">
@@ -39,28 +40,19 @@ function SettingsPage() {
         <Ask q="Is it hard to stay focused for a long time?" yes={s.adhd} onYes={() => set({ adhd: true, chunkSize: 4 })} onNo={() => set({ adhd: false, chunkSize: 5 })} />
         <Ask q="Should cards you find hard come back more often?" yes={s.spaced} onYes={() => set({ spaced: true })} onNo={() => set({ spaced: false })} />
         <Ask q="Would you like to see a study timer?" yes={s.timers} onYes={() => set({ timers: true })} onNo={() => set({ timers: false })} />
+        <Ask q="Would you like friendly study reminders?" yes={reminders} onYes={async () => { setReminders(await askForReminders(15)); }} onNo={async () => { await stopReminders(); setReminders(false); }} />
         <Ask q="Would you like listening to be a bit slower?" yes={s.speechRate < 1} onYes={() => set({ speechRate: 0.85 })} onNo={() => set({ speechRate: 1 })} />
       </div>
 
-      <h2 className="eyebrow settings-label">Support</h2>
-      <ul className="gummy-card settings-card divide-y p-0">
-        <li>
-          <Link to="/support" className="settings-row">
-            <LifeBuoy size={20} aria-hidden />
-            <span className="flex-1 font-bold">Help Center</span>
-            <ChevronRight size={18} className="text-muted-foreground" aria-hidden />
-          </Link>
-        </li>
-      </ul>
-
-      <div className="settings-legal">
-        <Link to="/terms">Terms</Link>
-        <Link to="/privacy">Privacy Policy</Link>
-        <Link to="/accessibility">Accessibility</Link>
-      </div>
+      <nav className="settings-tiles" aria-label="Help and legal">
+        <Link to="/support" className="settings-tile"><LifeBuoy size={24} aria-hidden /><span>Help</span></Link>
+        <Link to="/terms" className="settings-tile"><FileText size={24} aria-hidden /><span>Terms</span></Link>
+        <Link to="/privacy" className="settings-tile"><ShieldCheck size={24} aria-hidden /><span>Privacy</span></Link>
+        <Link to="/accessibility" className="settings-tile"><Accessibility size={24} aria-hidden /><span>Access</span></Link>
+      </nav>
 
       <button
-        className="gummy-btn mt-6 w-full"
+        className="gummy-btn settings-wide mt-4"
         data-variant="ghost"
         onClick={async () => {
           await supabase.auth.signOut();
@@ -69,11 +61,9 @@ function SettingsPage() {
       >
         <LogOut size={18} aria-hidden /> Sign out
       </button>
-
-      <div className="mt-8">
-        <Button variant="destructive" className="gummy-btn" onClick={() => setConfirmDelete(true)}>Delete my account</Button>
-        <p className="mt-2 text-sm text-muted-foreground">Permanently deletes your account, classes, study sets and BrainBucks.</p>
-      </div>
+      <button className="gummy-btn settings-wide settings-delete mt-3" onClick={() => setConfirmDelete(true)}>
+        <Trash2 size={18} aria-hidden /> Delete account
+      </button>
       {confirmDelete && <DeleteDialog title="Delete your account?" description="This permanently deletes your account, classes, study sets and any BrainBucks left. It can't be undone."
         onClose={() => setConfirmDelete(false)}
         onConfirm={async () => {
@@ -88,7 +78,6 @@ function SettingsPage() {
           window.location.href = "/";
         }} />}
 
-      <p className="mt-8 text-center text-xs font-bold text-muted-foreground">Powered by waiwiser</p>
     </main>
   );
 }

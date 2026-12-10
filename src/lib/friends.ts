@@ -22,3 +22,19 @@ export async function shareInvite(uid: string): Promise<"shared" | "copied" | "s
   window.location.href = `sms:?&body=${encodeURIComponent(text)}`;
   return "sms";
 }
+
+/** Pick people from the phone's contacts (where the browser allows it), then open a text to them. */
+export async function inviteFromContacts(uid: string): Promise<boolean> {
+  const link = inviteLink(uid), text = inviteText(link);
+  const c = (navigator as Navigator & { contacts?: { select: (p: string[], o?: { multiple: boolean }) => Promise<{ tel?: string[] }[]> } }).contacts;
+  if (c?.select) {
+    try {
+      const picked = await c.select(["tel"], { multiple: true });
+      const nums = picked.map((p) => p.tel?.[0]?.replace(/[^\d+]/g, "")).filter(Boolean);
+      if (nums.length) { window.location.href = `sms:${nums.join(",")}?&body=${encodeURIComponent(text)}`; return true; }
+      return true;
+    } catch { /* fall through to the share sheet */ }
+  }
+  await shareInvite(uid);
+  return false;
+}

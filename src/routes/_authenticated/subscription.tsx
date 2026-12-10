@@ -1,3 +1,4 @@
+import { InviteBanner } from "@/components/study/InviteBanner";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
 import { useEffect } from "react";
@@ -48,6 +49,8 @@ function Subscription() {
         <p className="sub-balance-n">{balance ?? "…"}</p>
         <p className="profile-note">BrainBucks power the smart tools. Replaying audio you already made is free.</p>
       </div>
+
+      <InviteBanner />
 
       <h2 className="section-head">Get BrainBucks</h2>
       <BrainBucksPacks />

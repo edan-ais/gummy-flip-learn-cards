@@ -3240,3 +3240,23 @@ button.tab { background: none; border: 0; padding: 0; font: inherit; color: var(
 .podium-real { flex-direction: row; align-items: flex-end; justify-content: center; gap: 10px; padding: 18px 12px 0; }
 .podium-real .podium-row { flex: 1; flex-direction: column; justify-content: flex-end; gap: 6px; padding: 0; background: none; min-width: 0; }
 .podium-real .podium-row .podium-bar { flex: none; width: 100%; border-radius: 14px 14px 0 0; opacity: 1; }
+
+/* Settings: same-size buttons */
+.settings-tiles { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-top: 22px; }
+.settings-tile { height: 84px; border-radius: 22px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px; background: var(--card, #fff); box-shadow: var(--shadow-gummy); color: #5b3f8c; font-weight: 800; font-size: 14px; text-decoration: none; }
+.settings-tile span { color: var(--heading); }
+.settings-wide { width: 100%; height: 56px; justify-content: center; }
+.settings-delete { background: #fbe4e4; color: #b03a3a; box-shadow: 0 4px 0 #efc6c6; }
+
+/* Invite ad */
+.invite-banner { width: 100%; display: flex; align-items: center; gap: 14px; padding: 14px 18px; margin: 14px 0; border: 0; border-radius: 24px; cursor: pointer; text-align: left; background: linear-gradient(135deg, #cbb1fb, #b5c9fb); color: #3d2a6b; box-shadow: var(--shadow-gummy); }
+.invite-banner-icon { width: 52px; height: 52px; border-radius: 50%; display: grid; place-items: center; background: rgba(255,255,255,.7); flex: none; }
+.invite-banner-text { flex: 1; display: flex; flex-direction: column; gap: 2px; font-size: 14px; font-weight: 700; }
+.invite-banner-text strong { font-size: 17px; font-weight: 800; }
+.invite-banner[data-compact="true"] { padding: 10px 14px; margin: 10px 0; }
+.invite-banner[data-compact="true"] .invite-banner-icon { width: 40px; height: 40px; }
+
+/* Screen glide between pages */
+@keyframes page-glide { from { opacity: 0; transform: translate3d(0, 14px, 0); } to { opacity: 1; transform: none; } }
+.page { animation: page-glide 260ms cubic-bezier(.22,.8,.3,1) both; }
+@media (prefers-reduced-motion: reduce) { .page { animation: none; } }

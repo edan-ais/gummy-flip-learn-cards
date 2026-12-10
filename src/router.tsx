@@ -11,7 +11,7 @@ export const getRouter = () => {
     scrollRestoration: true,
     defaultPreloadStaleTime: 0,
     defaultPreload: "intent",
-    defaultPendingMs: 150,
+    defaultPendingMs: 450,
     defaultPendingMinMs: 0,
   });
 

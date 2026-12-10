@@ -7,6 +7,7 @@ import { Button } from "@/components/ui/button";
 import { useEffect, useState, type ReactNode } from "react";
 import { usePlayer } from "@/lib/player";
 import { useSettings } from "@/lib/settings";
+import lamby from "@/assets/professor-lamby.png.asset.json";
 import { useMyProfile } from "@/lib/profile";
 import { BrandLogo } from "@/components/study/BrandLogo";
 import { useGems } from "@/lib/gems-client";
@@ -141,7 +142,7 @@ export function AppTopBar({ name, today }: { name: string; today?: number }) {
   return (
     <header className="app-topbar">
       <Link to="/profile" className="top-avatar" aria-label="Your profile">
-        {avatar ? <img src={avatar} alt="" draggable={false} /> : initial}
+        <img src={avatar ?? lamby.url} alt="" draggable={false} />
       </Link>
       <div className="top-stats">
         <Link to="/streak" className="top-chip" aria-label={`${streak ?? 0} day streak. See your streak`}>

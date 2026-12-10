@@ -2,12 +2,13 @@ import { createFileRoute, Link, useRouter } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
 import { useRef, useState } from "react";
 import { toast } from "sonner";
-import { ChevronLeft, Settings2, Flame, Banknote, GraduationCap, Camera, Pencil, Trophy, UserPlus, Medal, Star, Target, Lock } from "lucide-react";
+import { ChevronLeft, Settings2, Flame, Banknote, GraduationCap, ImagePlus, Pencil, Trophy, UserPlus, Medal, Star, Target, Lock } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { useGems } from "@/lib/gems-client";
 import { useStreak } from "@/lib/streak";
 import { photoToAvatar, saveMyProfile, useMyProfile } from "@/lib/profile";
 import { StudyDialog } from "@/components/study/StudyDialog";
+import lamby from "@/assets/professor-lamby.png.asset.json";
 import { Button } from "@/components/ui/button";
 
 export const Route = createFileRoute("/_authenticated/profile")({
@@ -34,7 +35,6 @@ function ProfilePage() {
     <main className="page profile-page">
       <div className="profile-toprow">
         <button className="gummy-icon" onClick={() => router.history.back()} aria-label="Back"><ChevronLeft /></button>
-        <Link to="/settings" className="gummy-icon" aria-label="Settings"><Settings2 size={18} /></Link>
       </div>
 
       <section className="profile-hero animate-rise">
@@ -79,7 +79,7 @@ function ProfilePage() {
 export function Avatar({ name, src, className }: { name: string; src: string | null; className: string }) {
   return src
     ? <img src={src} alt="" className={className} draggable={false} />
-    : <div className={className} aria-hidden>{(name || "S").trim().charAt(0).toUpperCase()}</div>;
+    : <img src={lamby.url} alt="" className={className} draggable={false} />;
 }
 
 function EditProfile({ name, avatar, onClose, onSaved }: { name: string; avatar: string | null; onClose: () => void; onSaved: () => void }) {
@@ -105,9 +105,9 @@ function EditProfile({ name, avatar, onClose, onSaved }: { name: string; avatar:
       <div className="edit-profile">
         <button type="button" className="profile-avatar-btn" onClick={() => file.current?.click()} aria-label="Choose a photo">
           <Avatar name={n || name} src={pic} className="profile-avatar" />
-          <span className="profile-avatar-edit" aria-hidden><Camera size={16} /></span>
+          <span className="profile-avatar-edit" aria-hidden><ImagePlus size={16} /></span>
         </button>
-        <input ref={file} type="file" accept="image/*" hidden onChange={(e) => { void pick(e.target.files?.[0]); e.target.value = ""; }} />
+        <input ref={file} type="file" accept=".jpg,.jpeg,.png,.webp,.heic,.heif" hidden onChange={(e) => { void pick(e.target.files?.[0]); e.target.value = ""; }} />
         {pic && <button type="button" className="lamby-reset" onClick={() => setPic(null)}>Remove photo</button>}
         <label className="edit-profile-field">
           <span className="eyebrow">Name</span>

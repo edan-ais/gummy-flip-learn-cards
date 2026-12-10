@@ -6,7 +6,7 @@ import { toast } from "sonner";
 import { BellRing, Check, ChevronLeft, Copy, Flame, Gift, Link2, MessageSquare, Share2, UserPlus, Users, BookOpen } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { clearNudges, nudgeFriend, shareClass, FRIEND_INVITE_PRIZE } from "@/lib/friends.functions";
-import { inviteLink, inviteText, shareInvite, useFriends } from "@/lib/friends";
+import { inviteFromContacts, inviteLink, shareInvite, useFriends } from "@/lib/friends";
 import { StudyDialog } from "@/components/study/StudyDialog";
 import { Avatar } from "./profile";
 
@@ -55,7 +55,7 @@ function FriendsPage() {
         <p className="friend-invite-line">Invite a friend, get <strong>{FRIEND_INVITE_PRIZE} BrainBucks</strong></p>
         <button className="gummy-btn w-full" data-variant="primary" onClick={invite}><Share2 size={18} aria-hidden /> Invite friends</button>
         <div className="friend-invite-row">
-          <a className="gummy-btn" data-variant="ghost" href={`sms:?&body=${encodeURIComponent(inviteText(link))}`}><MessageSquare size={18} aria-hidden /> Text</a>
+          <button className="gummy-btn" data-variant="ghost" onClick={() => void inviteFromContacts(user.id)}><MessageSquare size={18} aria-hidden /> Contacts</button>
           <button className="gummy-btn" data-variant="ghost" onClick={async () => { await navigator.clipboard?.writeText(link); toast.success("Link copied"); }}><Copy size={18} aria-hidden /> Copy link</button>
         </div>
       </section>

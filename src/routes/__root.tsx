@@ -207,7 +207,7 @@ function RootComponent() {
             <MiniPlayer />
           </div>
           <BrainBucksDialog />
-          <Toaster position="top-center" />
+          <Toaster position="top-center" offset={{ top: "calc(env(safe-area-inset-top) + 76px)" }} mobileOffset={{ top: "calc(env(safe-area-inset-top) + 76px)" }} />
         </PlayerProvider>
       </SettingsProvider>
     </QueryClientProvider>

@@ -7,6 +7,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { canAfford, isFundsError } from "./study-feedback";
 import { FUNDS_EVENT } from "@/components/study/BrainBucksDialog";
 import { StudyDialog } from "@/components/study/StudyDialog";
+import { InviteBanner } from "@/components/study/InviteBanner";
 import { BrainBucksPacks } from "@/components/study/BrainBucksPacks";
 import { Button } from "@/components/ui/button";
 
@@ -88,6 +89,7 @@ export function useSpendGuard() {
             Go back
           </Button>
         </div>
+        <InviteBanner compact />
         <BrainBucksPacks />
     </StudyDialog>
   );

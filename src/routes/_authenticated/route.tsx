@@ -3,6 +3,7 @@ import { useEffect } from "react";
 import { useServerFn } from "@tanstack/react-start";
 import { useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
+import { refreshReminders } from "@/lib/reminders";
 import { acceptInvite } from "@/lib/friends.functions";
 import { syncWidgets } from "@/lib/widget-sync";
 import { supabase } from "@/integrations/supabase/client";
@@ -24,6 +25,10 @@ function Shell() {
   const { pathname } = useLocation();
   const inClass = pathname.startsWith("/exam/");
   useAutoCheckIn(user.id);
+  useEffect(() => {
+    supabase.from("exams").select("title,exam_date").eq("is_sample", false).not("exam_date", "is", null).then(({ data }) =>
+      refreshReminders((data ?? []).map((e) => ({ title: e.title, date: String(e.exam_date).slice(0, 10) }))).catch(() => undefined));
+  }, [user.id]);
   const accept = useServerFn(acceptInvite);
   const qc = useQueryClient();
   useEffect(() => {

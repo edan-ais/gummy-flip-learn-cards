@@ -1,25 +1,77 @@
-// Daily study reminder. iPhone app: real iOS notification permission prompt (local notifications).
-// Browser: falls back to the web Notification prompt.
+// Friendly reminders. iPhone/Android app: real notification permission prompt, then a set of local notifications.
+// Browser: falls back to the web Notification prompt (no scheduling).
 type Cap = { isNativePlatform?: () => boolean };
+const FLAG = "studylamb.reminders";
+const isNative = () => Boolean((window as unknown as { Capacitor?: Cap }).Capacitor?.isNativePlatform?.());
+
+type Note = { id: number; title: string; body: string; on: { hour: number; minute: number; weekday?: number } };
+const T = "StudyLamb";
+/** Weekday: 1 = Sunday ... 7 = Saturday. Calm, short, never guilt. */
+const WEEKLY: Note[] = [
+  { id: 7010, title: T, body: "Good morning! Lamby saved you a snack.", on: { hour: 8, minute: 30 } },
+  { id: 7011, title: T, body: "Quick lunch break review? Just a few cards.", on: { hour: 12, minute: 30, weekday: 2 } },
+  { id: 7012, title: T, body: "Your daily quest is waiting on My Plan.", on: { hour: 16, minute: 0 } },
+  { id: 7013, title: T, body: "Keep your streak going. A few cards is enough.", on: { hour: 20, minute: 30 } },
+  { id: 7014, title: T, body: "Midweek check: how are your ranks looking?", on: { hour: 18, minute: 30, weekday: 4 } },
+  { id: 7015, title: T, body: "Study with a friend today and keep each other going.", on: { hour: 17, minute: 30, weekday: 6 } },
+  { id: 7016, title: T, body: "Weekend win: review one set and rest easy.", on: { hour: 10, minute: 30, weekday: 7 } },
+  { id: 7017, title: T, body: "New week! Set a goal and start a fresh streak.", on: { hour: 9, minute: 0, weekday: 2 } },
+  { id: 7018, title: T, body: "Invite a friend and earn 10 BrainBucks.", on: { hour: 18, minute: 0, weekday: 1 } },
+];
+
+async function plugin() {
+  const { LocalNotifications } = await import("@capacitor/local-notifications");
+  return LocalNotifications;
+}
+
+export async function scheduleReminders(minutes = 15, exams: { title: string; date: string }[] = []) {
+  const LN = await plugin();
+  const old = [...WEEKLY.map((n) => n.id), 7001, ...Array.from({ length: 40 }, (_, i) => 7100 + i)];
+  await LN.cancel({ notifications: old.map((id) => ({ id })) }).catch(() => undefined);
+  const notifications: Parameters<typeof LN.schedule>[0]["notifications"] = [
+    { id: 7001, title: T, body: `Time for today's ${minutes} minutes!`, schedule: { on: { hour: 18, minute: 0 }, allowWhileIdle: true } },
+    ...WEEKLY.map((n) => ({ id: n.id, title: n.title, body: n.body, schedule: { on: n.on, allowWhileIdle: true } })),
+  ];
+  // Exam countdown: a week before, 3 days, the day before and the morning of.
+  let k = 0;
+  for (const ex of exams.slice(0, 8)) {
+    const d = new Date(`${ex.date}T09:00:00`);
+    for (const [before, line] of [[7, "is in a week"], [3, "is in 3 days"], [1, "is tomorrow. You've got this"], [0, "is today. Good luck"]] as const) {
+      const at = new Date(d.getTime() - before * 86_400_000);
+      if (at.getTime() > Date.now() + 60_000 && k < 40) notifications.push({ id: 7100 + k++, title: T, body: `${ex.title} ${line}.`, schedule: { at, allowWhileIdle: true } });
+    }
+  }
+  await LN.schedule({ notifications });
+}
+
+export const remindersOn = () => { try { return localStorage.getItem(FLAG) === "on"; } catch { return false; } };
 
 export async function askForReminders(minutes: number): Promise<boolean> {
-  const cap = (window as unknown as { Capacitor?: Cap }).Capacitor;
-  if (cap?.isNativePlatform?.()) {
-    const { LocalNotifications } = await import("@capacitor/local-notifications");
-    let st = await LocalNotifications.checkPermissions();
-    if (st.display === "prompt" || st.display === "prompt-with-rationale") st = await LocalNotifications.requestPermissions();
+  if (isNative()) {
+    const LN = await plugin();
+    let st = await LN.checkPermissions();
+    if (st.display === "prompt" || st.display === "prompt-with-rationale") st = await LN.requestPermissions();
     if (st.display !== "granted") return false;
-    await LocalNotifications.cancel({ notifications: [{ id: 7001 }] }).catch(() => undefined);
-    await LocalNotifications.schedule({
-      notifications: [{
-        id: 7001,
-        title: "StudyLamb",
-        body: `Time for today's ${minutes} minutes!`,
-        schedule: { on: { hour: 18, minute: 0 }, allowWhileIdle: true },
-      }],
-    });
+    await scheduleReminders(minutes);
+    try { localStorage.setItem(FLAG, "on"); } catch { /* ignore */ }
     return true;
   }
   if ("Notification" in window && Notification.permission === "default") return (await Notification.requestPermission()) === "granted";
   return "Notification" in window && Notification.permission === "granted";
+}
+
+export async function stopReminders() {
+  try { localStorage.setItem(FLAG, "off"); } catch { /* ignore */ }
+  if (!isNative()) return;
+  const LN = await plugin();
+  const pending = await LN.getPending();
+  if (pending.notifications.length) await LN.cancel({ notifications: pending.notifications });
+}
+
+/** On app start: if reminders are on, refresh the schedule (keeps exam countdowns current). */
+export async function refreshReminders(exams: { title: string; date: string }[]) {
+  if (!isNative() || !remindersOn()) return;
+  const LN = await plugin();
+  if ((await LN.checkPermissions()).display !== "granted") return;
+  await scheduleReminders(15, exams);
 }
