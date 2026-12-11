@@ -1,12 +1,13 @@
 import { createFileRoute, Outlet, redirect, useLocation } from "@tanstack/react-router";
-import { useEffect } from "react";
+import { useEffect, useState } from "react";
 import { useRouter } from "@tanstack/react-router";
 import { useServerFn } from "@tanstack/react-start";
 import { useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 import { warmData, warmImages } from "@/lib/prefetch";
 import { coursesQuery, pickContinueExam } from "@/lib/courses";
-import { refreshReminders } from "@/lib/reminders";
+import { askForReminders, isNativeApp, markRemindersAsked, refreshReminders, reminderStatus, remindersAsked } from "@/lib/reminders";
+import { RemindDialog } from "@/components/study/RemindDialog";
 import { acceptInvite } from "@/lib/friends.functions";
 import { syncWidgets } from "@/lib/widget-sync";
 import { supabase } from "@/integrations/supabase/client";
@@ -28,6 +29,19 @@ function Shell() {
   const { pathname } = useLocation();
   const inClass = pathname.startsWith("/exam/");
   useAutoCheckIn(user.id);
+  // Existing members never saw the reminder ask (it arrived after they joined):
+  // show it once as a pop-up, only in the installed app, only when the phone has not already decided.
+  const [showRemind, setShowRemind] = useState(false);
+  useEffect(() => {
+    if (!isNativeApp() || remindersAsked()) return;
+    const t = window.setTimeout(() => {
+      reminderStatus().then((st) => {
+        markRemindersAsked();
+        if (st === "off") setShowRemind(true);
+      }).catch(() => undefined);
+    }, 2500);
+    return () => window.clearTimeout(t);
+  }, []);
   useEffect(() => {
     supabase.from("exams").select("title,exam_date").eq("is_sample", false).not("exam_date", "is", null).then(({ data }) =>
       refreshReminders((data ?? []).map((e) => ({ title: e.title, date: String(e.exam_date).slice(0, 10) }))).catch(() => undefined));
@@ -50,6 +64,14 @@ function Shell() {
     const id = ric ? ric(warm) : window.setTimeout(warm, 1500);
     return () => { if (!ric) clearTimeout(id); };
   }, [router, qc, user.id]);
+  const pickRemind = async (yes: boolean) => {
+    setShowRemind(false);
+    if (!yes) return;
+    const r = await askForReminders(15);
+    if (r === "on") toast.success("Reminders are on. Lamby will nudge you gently.");
+    else if (r === "denied") toast.error("Notifications are blocked. Allow them in your phone's Settings app under StudyLamb.");
+    else if (r === "unavailable") toast.error("Reminders need the latest StudyLamb app. Update and try again.");
+  };
   const accept = useServerFn(acceptInvite);
   useEffect(() => { warmData(qc, user.id); warmImages(); }, [qc, user.id]);
   useEffect(() => {
@@ -74,6 +96,7 @@ function Shell() {
       {!inClass && !pathname.startsWith("/profile") && !pathname.startsWith("/settings") && !pathname.startsWith("/friends") && <AppTopBar name={name} />}
       <Outlet />
       {!inClass && <AppTabBar />}
+      {showRemind && <RemindDialog open minutes={15} onPick={(yes) => { void pickRemind(yes); }} />}
     </>
   );
 }

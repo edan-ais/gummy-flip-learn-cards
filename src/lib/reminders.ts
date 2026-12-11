@@ -1,8 +1,16 @@
 // Friendly reminders. iPhone/Android app: real notification permission prompt, then a set of local notifications.
 // Browser: falls back to the web Notification prompt (no scheduling).
+// Every entry point returns a visible status and never throws, so a tap always says what happened.
 type Cap = { isNativePlatform?: () => boolean };
 const FLAG = "studylamb.reminders";
+const ASKED = "studylamb.reminders.asked";
 const isNative = () => Boolean((window as unknown as { Capacitor?: Cap }).Capacitor?.isNativePlatform?.());
+
+/** True only inside the installed iPhone/Android app (not the website). */
+export const isNativeApp = isNative;
+
+/** Where reminders stand: "on", "off" (never asked or said no), "denied" (blocked by the phone), "unavailable" (app too old or web). */
+export type ReminderStatus = "on" | "off" | "denied" | "unavailable";
 
 type Note = { id: number; title: string; body: string; on: { hour: number; minute: number; weekday?: number } };
 const T = "StudyLamb";
@@ -46,32 +54,88 @@ export async function scheduleReminders(minutes = 15, exams: { title: string; da
 
 export const remindersOn = () => { try { return localStorage.getItem(FLAG) === "on"; } catch { return false; } };
 
-export async function askForReminders(minutes: number): Promise<boolean> {
+/** Whether we already asked once (onboarding pop-up or the one-time pop-up for existing members). */
+export const remindersAsked = () => { try { return localStorage.getItem(ASKED) === "yes"; } catch { return true; } };
+export const markRemindersAsked = () => { try { localStorage.setItem(ASKED, "yes"); } catch { /* ignore */ } };
+
+/** Current truth about reminders, safe to call anywhere. Never throws. */
+export async function reminderStatus(): Promise<ReminderStatus> {
   if (isNative()) {
-    const LN = await plugin();
-    let st = await LN.checkPermissions();
-    if (st.display === "prompt" || st.display === "prompt-with-rationale") st = await LN.requestPermissions();
-    if (st.display !== "granted") return false;
-    await scheduleReminders(minutes);
-    try { localStorage.setItem(FLAG, "on"); } catch { /* ignore */ }
-    return true;
+    try {
+      const LN = await plugin();
+      const st = await LN.checkPermissions();
+      if (st.display === "denied") return "denied";
+      return st.display === "granted" && remindersOn() ? "on" : "off";
+    } catch {
+      return "unavailable"; // installed app predates the reminders plugin
+    }
   }
-  if ("Notification" in window && Notification.permission === "default") return (await Notification.requestPermission()) === "granted";
-  return "Notification" in window && Notification.permission === "granted";
+  if (!("Notification" in window)) return "unavailable";
+  if (Notification.permission === "denied") return "denied";
+  return Notification.permission === "granted" && remindersOn() ? "on" : "off";
+}
+
+/**
+ * Ask for permission and schedule reminders. Always resolves to the visible outcome;
+ * it never throws, so callers can show exactly what happened.
+ */
+export async function askForReminders(minutes: number): Promise<ReminderStatus> {
+  if (isNative()) {
+    let LN: Awaited<ReturnType<typeof plugin>>;
+    try {
+      LN = await plugin();
+    } catch {
+      return "unavailable";
+    }
+    let st: Awaited<ReturnType<typeof LN.checkPermissions>>;
+    try {
+      st = await LN.checkPermissions();
+    } catch {
+      return "unavailable";
+    }
+    if (st.display === "denied") return "denied";
+    if (st.display === "prompt" || st.display === "prompt-with-rationale") {
+      try {
+        st = await LN.requestPermissions();
+      } catch {
+        return "unavailable";
+      }
+    }
+    if (st.display !== "granted") return "denied";
+    try {
+      await scheduleReminders(minutes);
+    } catch {
+      return "unavailable";
+    }
+    try { localStorage.setItem(FLAG, "on"); } catch { /* ignore */ }
+    return "on";
+  }
+  if (!("Notification" in window)) return "unavailable";
+  if (Notification.permission === "denied") return "denied";
+  const p = Notification.permission === "default" ? await Notification.requestPermission() : Notification.permission;
+  if (p === "granted") {
+    try { localStorage.setItem(FLAG, "on"); } catch { /* ignore */ }
+    return "on";
+  }
+  return "denied";
 }
 
 export async function stopReminders() {
   try { localStorage.setItem(FLAG, "off"); } catch { /* ignore */ }
   if (!isNative()) return;
-  const LN = await plugin();
-  const pending = await LN.getPending();
-  if (pending.notifications.length) await LN.cancel({ notifications: pending.notifications });
+  try {
+    const LN = await plugin();
+    const pending = await LN.getPending();
+    if (pending.notifications.length) await LN.cancel({ notifications: pending.notifications });
+  } catch { /* older app without the plugin: nothing to cancel */ }
 }
 
 /** On app start: if reminders are on, refresh the schedule (keeps exam countdowns current). */
 export async function refreshReminders(exams: { title: string; date: string }[]) {
   if (!isNative() || !remindersOn()) return;
-  const LN = await plugin();
-  if ((await LN.checkPermissions()).display !== "granted") return;
-  await scheduleReminders(15, exams);
+  try {
+    const LN = await plugin();
+    if ((await LN.checkPermissions()).display !== "granted") return;
+    await scheduleReminders(15, exams);
+  } catch { /* older app without the plugin: stay quiet */ }
 }

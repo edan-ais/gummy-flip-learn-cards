@@ -3149,6 +3149,10 @@ button.tab { background: none; border: 0; padding: 0; font: inherit; color: var(
 .ask-row { display: flex; gap: 10px; }
 .ask-btn { flex: 1; min-height: 52px; border-radius: 16px; border: 2px solid var(--border); background: #fff; font-weight: 800; font-size: 1rem; color: var(--heading); cursor: pointer; transition: background .15s, border-color .15s; }
 .ask-btn[data-on="true"] { background: color-mix(in srgb, var(--primary) 14%, #fff); border-color: var(--primary); color: var(--primary); }
+.ask-btn:disabled { opacity: .6; cursor: default; }
+.ask-note { margin: 0; font-size: .9rem; line-height: 1.45; color: var(--muted-foreground); font-weight: 600; }
+.remind-dialog-preview { margin: 4px 0 14px; }
+.remind-dialog-row { display: grid; gap: 10px; }
 
 .brainbucks-restore { align-self: center; gap: 6px; font-weight: 700; color: var(--primary); }
 

@@ -1,6 +1,6 @@
 import { createFileRoute, Link, useRouter } from "@tanstack/react-router";
-import { useState, type ReactNode } from "react";
-import { askForReminders, remindersOn, stopReminders } from "@/lib/reminders";
+import { useEffect, useState, type ReactNode } from "react";
+import { askForReminders, reminderStatus, stopReminders, type ReminderStatus } from "@/lib/reminders";
 import { toast } from "sonner";
 import { useServerFn } from "@tanstack/react-start";
 import { supabase } from "@/integrations/supabase/client";
@@ -24,7 +24,27 @@ function SettingsPage() {
   const router = useRouter();
   const deleteAccount = useServerFn(deleteMyAccount);
   const [confirmDelete, setConfirmDelete] = useState(false);
-  const [reminders, setReminders] = useState(remindersOn());
+  const [remState, setRemState] = useState<ReminderStatus>("off");
+  const [remBusy, setRemBusy] = useState(false);
+  useEffect(() => { reminderStatus().then(setRemState).catch(() => undefined); }, []);
+  const reminderNotes: Record<ReminderStatus, string> = {
+    on: "On. Lamby nudges you about studying, your daily quest and exams.",
+    off: "Off. Tap Yes for gentle study nudges.",
+    denied: "Blocked by this phone. Open the Settings app, tap StudyLamb, then Notifications, allow them, and tap Yes here again.",
+    unavailable: "This version of the app can't send reminders. Update StudyLamb, then tap Yes again.",
+  };
+  const askReminders = async () => {
+    setRemBusy(true);
+    try {
+      const r = await askForReminders(15);
+      setRemState(r);
+      if (r === "on") toast.success("Reminders are on. Lamby will nudge you gently.");
+      else if (r === "denied") toast.error("This phone is blocking StudyLamb notifications.");
+      else if (r === "unavailable") toast.error("Reminders need the latest StudyLamb app.");
+    } finally {
+      setRemBusy(false);
+    }
+  };
   return (
     <main className="page settings-page">
       <button className="gummy-icon mb-4" onClick={() => router.history.back()} aria-label="Back">
@@ -40,7 +60,7 @@ function SettingsPage() {
         <Ask q="Is it hard to stay focused for a long time?" yes={s.adhd} onYes={() => set({ adhd: true, chunkSize: 4 })} onNo={() => set({ adhd: false, chunkSize: 5 })} />
         <Ask q="Should cards you find hard come back more often?" yes={s.spaced} onYes={() => set({ spaced: true })} onNo={() => set({ spaced: false })} />
         <Ask q="Would you like to see a study timer?" yes={s.timers} onYes={() => set({ timers: true })} onNo={() => set({ timers: false })} />
-        <Ask q="Would you like friendly study reminders?" yes={reminders} onYes={async () => { setReminders(await askForReminders(15)); }} onNo={async () => { await stopReminders(); setReminders(false); }} />
+        <Ask q="Would you like friendly study reminders?" yes={remState === "on"} busy={remBusy} note={reminderNotes[remState]} onYes={askReminders} onNo={async () => { await stopReminders(); setRemState("off"); }} />
         <Ask q="Would you like listening to be a bit slower?" yes={s.speechRate < 1} onYes={() => set({ speechRate: 0.85 })} onNo={() => set({ speechRate: 1 })} />
       </div>
 
@@ -82,14 +102,15 @@ function SettingsPage() {
   );
 }
 
-function Ask({ q, yes, onYes, onNo }: { q: string; yes: boolean; onYes: () => void; onNo: () => void }) {
+function Ask({ q, yes, onYes, onNo, note, busy }: { q: string; yes: boolean; onYes: () => void; onNo: () => void; note?: string; busy?: boolean }) {
   return (
     <div className="gummy-card settings-card ask-card">
       <p className="ask-q">{q}</p>
       <div className="ask-row">
-        <button type="button" className="ask-btn" data-on={yes} aria-pressed={yes} onClick={onYes}>Yes</button>
-        <button type="button" className="ask-btn" data-on={!yes} aria-pressed={!yes} onClick={onNo}>No</button>
+        <button type="button" className="ask-btn" data-on={yes} aria-pressed={yes} disabled={busy} onClick={onYes}>Yes</button>
+        <button type="button" className="ask-btn" data-on={!yes} aria-pressed={!yes} disabled={busy} onClick={onNo}>No</button>
       </div>
+      {note && <p className="ask-note">{note}</p>}
     </div>
   );
 }

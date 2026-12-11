@@ -8,7 +8,8 @@ import { supabase } from "@/integrations/supabase/client";
 import { studySignUp } from "@/lib/hubl.functions";
 import { quickSession } from "@/lib/quick-session.functions";
 import { WELCOME_GEMS, GEM_COST } from "@/lib/gems";
-import { askForReminders } from "@/lib/reminders";
+import { askForReminders, markRemindersAsked } from "@/lib/reminders";
+import { RemindDialog } from "@/components/study/RemindDialog";
 import { lambyClipUrl, warmAllLambyClips } from "@/lib/lamby-clips";
 import { BrainBucksPacks, OfferPacks } from "@/components/study/BrainBucksPacks";
 
@@ -430,10 +431,22 @@ function Onboarding() {
       body = <div className="ob-center"><Lamby text="Even the smartest lambs make mistakes!" /><LambyClip name="read" sm /><ul className="ob-ach"><li><Check size={20} /> Every wrong answer shows me a weak spot</li><li><Check size={20} /> I bring those cards back sooner</li><li><Check size={20} /> Your plan gets smarter with every session</li></ul></div>;
       foot = <Btn label="CONTINUE" onClick={next} />;
       break;
-    case "remind":
-      body = <div className="ob-center"><Lamby text="I'll give you a little nudge when it's time to study!" /><div className="ob-notif"><Bell size={22} /><div><b>StudyLamb</b><br />Time for today's {minutes} minutes!</div></div></div>;
-      foot = (<><Btn label="REMIND ME TO STUDY" onClick={async () => { try { await askForReminders(Number(minutes) || 15); } catch { /* ignore */ } next(); }} /><Btn ghost label="NOT NOW" onClick={next} /></>);
+    case "remind": {
+      // The reminder ask is a pop-up over the flow, not another screen to tap past.
+      const pick = async (yes: boolean) => {
+        markRemindersAsked();
+        if (yes) {
+          const r = await askForReminders(Number(minutes) || 15);
+          if (r === "on") toast.success("Reminders are on. Lamby will nudge you gently.");
+          else if (r === "denied") toast("Notifications are blocked by this phone. You can turn them on later in Settings.");
+          else if (r === "unavailable") toast("This app version can't send reminders yet. Update StudyLamb to get them.");
+        }
+        next();
+      };
+      body = (<><div className="ob-center"><Lamby text="Almost ready!" /></div><RemindDialog open minutes={Number(minutes) || 15} onPick={(yes) => { void pick(yes); }} /></>);
+      foot = <></>;
       break;
+    }
     case "widget":
       body = <div className="ob-center"><Lamby text="Keep your finals countdown right on your home screen!" /><div className="ob-phone" aria-hidden><div className="ob-wgt"><img src="/lamby/professor-512.webp" alt="" /><div><b>{days} {days === 1 ? "day" : "days"} to finals</b><br />{goalDays} day streak goal</div></div></div></div>;
       foot = (<><Btn label="I'M IN" onClick={next} /><Btn ghost label="NOT NOW" onClick={skipTwo} /></>);
