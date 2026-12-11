@@ -30,6 +30,7 @@ import { Route as AuthenticatedStartRouteImport } from './routes/_authenticated/
 import { Route as AuthenticatedStreakRouteImport } from './routes/_authenticated/streak'
 import { Route as AuthenticatedSubscriptionRouteImport } from './routes/_authenticated/subscription'
 import { Route as AuthConfirmRouteImport } from './routes/auth_.confirm'
+import { Route as AuthenticatedCoursesCourseIdRouteImport } from './routes/_authenticated/courses_.$courseId'
 import { Route as AuthenticatedExamExamIdRouteImport } from './routes/_authenticated/exam.$examId'
 import { Route as AuthenticatedExamsNewRouteImport } from './routes/_authenticated/exams.new'
 import { Route as AuthenticatedScriptsNewRouteImport } from './routes/_authenticated/scripts.new'
@@ -146,6 +147,12 @@ const AuthConfirmRoute = AuthConfirmRouteImport.update({
   path: '/auth/confirm',
   getParentRoute: () => rootRouteImport,
 } as any)
+const AuthenticatedCoursesCourseIdRoute =
+  AuthenticatedCoursesCourseIdRouteImport.update({
+    id: '/courses_/$courseId',
+    path: '/courses/$courseId',
+    getParentRoute: () => AuthenticatedRouteRoute,
+  } as any)
 const AuthenticatedExamExamIdRoute = AuthenticatedExamExamIdRouteImport.update({
   id: '/exam/$examId',
   path: '/exam/$examId',
@@ -219,6 +226,7 @@ export interface FileRoutesByFullPath {
   '/streak': typeof AuthenticatedStreakRoute
   '/subscription': typeof AuthenticatedSubscriptionRoute
   '/auth/confirm': typeof AuthConfirmRoute
+  '/courses/$courseId': typeof AuthenticatedCoursesCourseIdRoute
   '/exam/$examId': typeof AuthenticatedExamExamIdRouteWithChildren
   '/exams/new': typeof AuthenticatedExamsNewRoute
   '/scripts/new': typeof AuthenticatedScriptsNewRoute
@@ -250,6 +258,7 @@ export interface FileRoutesByTo {
   '/streak': typeof AuthenticatedStreakRoute
   '/subscription': typeof AuthenticatedSubscriptionRoute
   '/auth/confirm': typeof AuthConfirmRoute
+  '/courses/$courseId': typeof AuthenticatedCoursesCourseIdRoute
   '/exams/new': typeof AuthenticatedExamsNewRoute
   '/scripts/new': typeof AuthenticatedScriptsNewRoute
   '/exam/$examId/cards': typeof AuthenticatedExamExamIdCardsRoute
@@ -282,6 +291,7 @@ export interface FileRoutesById {
   '/_authenticated/streak': typeof AuthenticatedStreakRoute
   '/_authenticated/subscription': typeof AuthenticatedSubscriptionRoute
   '/auth_/confirm': typeof AuthConfirmRoute
+  '/_authenticated/courses_/$courseId': typeof AuthenticatedCoursesCourseIdRoute
   '/_authenticated/exam/$examId': typeof AuthenticatedExamExamIdRouteWithChildren
   '/_authenticated/exams/new': typeof AuthenticatedExamsNewRoute
   '/_authenticated/scripts/new': typeof AuthenticatedScriptsNewRoute
@@ -315,6 +325,7 @@ export interface FileRouteTypes {
     | '/streak'
     | '/subscription'
     | '/auth/confirm'
+    | '/courses/$courseId'
     | '/exam/$examId'
     | '/exams/new'
     | '/scripts/new'
@@ -346,6 +357,7 @@ export interface FileRouteTypes {
     | '/streak'
     | '/subscription'
     | '/auth/confirm'
+    | '/courses/$courseId'
     | '/exams/new'
     | '/scripts/new'
     | '/exam/$examId/cards'
@@ -377,6 +389,7 @@ export interface FileRouteTypes {
     | '/_authenticated/streak'
     | '/_authenticated/subscription'
     | '/auth_/confirm'
+    | '/_authenticated/courses_/$courseId'
     | '/_authenticated/exam/$examId'
     | '/_authenticated/exams/new'
     | '/_authenticated/scripts/new'
@@ -550,6 +563,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthConfirmRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/_authenticated/courses_/$courseId': {
+      id: '/_authenticated/courses_/$courseId'
+      path: '/courses/$courseId'
+      fullPath: '/courses/$courseId'
+      preLoaderRoute: typeof AuthenticatedCoursesCourseIdRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
     '/_authenticated/exam/$examId': {
       id: '/_authenticated/exam/$examId'
       path: '/exam/$examId'
@@ -653,6 +673,7 @@ interface AuthenticatedRouteRouteChildren {
   AuthenticatedStartRoute: typeof AuthenticatedStartRoute
   AuthenticatedStreakRoute: typeof AuthenticatedStreakRoute
   AuthenticatedSubscriptionRoute: typeof AuthenticatedSubscriptionRoute
+  AuthenticatedCoursesCourseIdRoute: typeof AuthenticatedCoursesCourseIdRoute
   AuthenticatedExamExamIdRoute: typeof AuthenticatedExamExamIdRouteWithChildren
   AuthenticatedExamsNewRoute: typeof AuthenticatedExamsNewRoute
   AuthenticatedScriptsNewRoute: typeof AuthenticatedScriptsNewRoute
@@ -670,6 +691,7 @@ const AuthenticatedRouteRouteChildren: AuthenticatedRouteRouteChildren = {
   AuthenticatedStartRoute: AuthenticatedStartRoute,
   AuthenticatedStreakRoute: AuthenticatedStreakRoute,
   AuthenticatedSubscriptionRoute: AuthenticatedSubscriptionRoute,
+  AuthenticatedCoursesCourseIdRoute: AuthenticatedCoursesCourseIdRoute,
   AuthenticatedExamExamIdRoute: AuthenticatedExamExamIdRouteWithChildren,
   AuthenticatedExamsNewRoute: AuthenticatedExamsNewRoute,
   AuthenticatedScriptsNewRoute: AuthenticatedScriptsNewRoute,

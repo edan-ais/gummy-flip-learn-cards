@@ -21,10 +21,10 @@ const notesQuery = (examId: string) =>
   });
 
 /** Uploaded materials + personal notes, shown on the exam home page. */
-export function NotesPanel({ examId, materials }: { examId: string; materials: Material[] }) {
-  const [tab, setTab] = useState<"uploaded" | "mine">("uploaded");
+export function NotesPanel({ examId, materials, showPersonal, selectedMaterial }: { examId: string; materials: Material[]; showPersonal?: boolean; selectedMaterial?: string }) {
+  const [tab, setTab] = useState<"uploaded" | "mine">(showPersonal ? "mine" : "uploaded");
   return (
-    <section className="mt-6">
+    <section className="mt-6" id="study-materials">
       <p className="eyebrow">Notes</p>
       <h2 className="page-title text-xl">{tab === "uploaded" ? "What you uploaded" : "My notes"}</h2>
       <div className="seg mb-4 mt-3">
@@ -40,7 +40,7 @@ export function NotesPanel({ examId, materials }: { examId: string; materials: M
           <AddMaterials examId={examId} />
           {materials.length === 0 && <p className="text-sm text-muted-foreground">Nothing uploaded yet.</p>}
           {materials.map((m, i) => (
-            <MaterialView key={m.id} m={m} open={i === 0} />
+            <MaterialView key={m.id} m={m} open={selectedMaterial ? m.id === selectedMaterial : i === 0} />
           ))}
         </div>
       ) : (
@@ -189,6 +189,7 @@ function MyNotes({ examId }: { examId: string }) {
     setBody("");
     source.current = "typed";
     qc.invalidateQueries({ queryKey: ["notes", examId] });
+    qc.invalidateQueries({ queryKey: ["class-materials"] });
   };
 
   const record = async () => {
@@ -232,7 +233,7 @@ function MyNotes({ examId }: { examId: string }) {
         onClose={() => setDeleting(null)} onConfirm={async () => {
           const { error } = await supabase.from("personal_notes").delete().eq("id", deleting);
           if (error) { toast.error("Couldn't delete your note. Please try again."); return; }
-          await qc.invalidateQueries({ queryKey: ["notes", examId] });
+          await Promise.all([qc.invalidateQueries({ queryKey: ["notes", examId] }), qc.invalidateQueries({ queryKey: ["class-materials"] })]);
           toast.success("Note deleted.");
         }} />}
       <div className="gummy-card space-y-3">

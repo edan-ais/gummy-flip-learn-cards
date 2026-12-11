@@ -35,7 +35,7 @@ function ExamLayout() {
     <AppTopBar name={String(user.user_metadata?.name ?? user.email ?? "")} today={data.today} />
     <div className="exam-layout" data-home={home}>
       <Outlet />
-      <ExamTabBar examId={examId} title={data.exam.title} script={isScript(data.materials)} />
+      <ExamTabBar examId={examId} title={data.exam.title} courseId={data.exam.course_id ?? undefined} script={isScript(data.materials)} />
       <GoalCelebration today={data.today} userId={user.id} />
     </div>
     </>

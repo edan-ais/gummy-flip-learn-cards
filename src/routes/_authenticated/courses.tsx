@@ -1,30 +1,16 @@
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
-import { queryOptions, useQueryClient, useSuspenseQuery } from "@tanstack/react-query";
+import { useQueryClient, useSuspenseQuery } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
-import { useEffect, useRef, useState } from "react";
-import { actionError, useSpendGuard } from "@/lib/gems-client";
-import { GEM_COST, filesCost } from "@/lib/gems";
-import { Plus, ChevronRight, Loader2, AlertCircle, Trash2, Pencil, Check, GraduationCap, MoreHorizontal, Play } from "lucide-react";
+import { useEffect, useState } from "react";
+import { actionError } from "@/lib/gems-client";
+import { Loader2, Check, GraduationCap, Play } from "lucide-react";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
 import { ClassArtwork } from "@/components/study/ClassArtwork";
 import { buildFinalReview } from "@/lib/study.functions";
 import { Button } from "@/components/ui/button";
-import { DeleteDialog } from "@/components/study/DeleteDialog";
-import { DropdownMenu, DropdownMenuTrigger, DropdownMenuContent, DropdownMenuItem } from "@/components/ui/dropdown-menu";
 
-const coursesQuery = queryOptions({
-  queryKey: ["courses"],
-  queryFn: async () => {
-    const { data, error } = await supabase
-      .from("courses")
-      .select("id,title,color,is_sample,created_at, exams(id,title,status,created_at,is_sample)")
-      .order("is_sample", { ascending: false })
-      .order("created_at");
-    if (error) throw error;
-    return data;
-  },
-});
+import { coursesQuery } from "@/lib/courses-data";
 
 export const Route = createFileRoute("/_authenticated/courses")({
   head: () => ({
@@ -47,7 +33,6 @@ function Courses() {
   const nav = useNavigate();
   const { user } = Route.useRouteContext();
   const [adding, setAdding] = useState(false);
-  const [expanded, setExpanded] = useState<string | null>(null);
   const [lastExam, setLastExam] = useState<string | null>(null);
   useEffect(() => {
     try { setLastExam(localStorage.getItem(`studylamb.continue.${user.id}`)); } catch { /* Storage can be disabled. */ }
@@ -64,7 +49,6 @@ function Courses() {
   const [picking, setPicking] = useState(false);
   const [picked, setPicked] = useState<Set<string>>(new Set());
   const [buildingFinal, setBuildingFinal] = useState(false);
-  const [deleting, setDeleting] = useState<{ id: string; kind: "class" | "exam" } | null>(null);
   const buildFinal = useServerFn(buildFinalReview);
 
   const refresh = () => qc.invalidateQueries({ queryKey: ["courses"] });
@@ -77,31 +61,7 @@ function Courses() {
     setTitle("");
     setAdding(false);
     await refresh();
-    nav({ to: "/exams/new", search: { courseId: c.id } });
-  };
-
-  const renameCourse = async (id: string, current: string) => {
-    const next = prompt("Rename class", current)?.trim();
-    if (!next || next === current) return;
-    const { error } = await supabase.from("courses").update({ title: next }).eq("id", id);
-    if (error) return toast.error(error.message);
-    refresh();
-  };
-
-  const removeCourse = async (id: string) => {
-    setDeleting({ id, kind: "class" });
-  };
-
-  const renameExam = async (id: string, current: string) => {
-    const next = prompt("Rename exam", current)?.trim();
-    if (!next || next === current) return;
-    const { error } = await supabase.from("exams").update({ title: next }).eq("id", id);
-    if (error) return toast.error(error.message);
-    refresh();
-  };
-
-  const removeExam = async (id: string) => {
-    setDeleting({ id, kind: "exam" });
+    nav({ to: "/courses/$courseId", params: { courseId: c.id } });
   };
 
   const togglePick = (id: string) =>
@@ -137,21 +97,13 @@ function Courses() {
 
   return (
     <main className="page continue-classes">
-      {deleting && <DeleteDialog title={`Delete this ${deleting.kind}?`}
-        description={deleting.kind === "class" ? "This also removes its exams and study materials. This can't be undone." : "This removes the exam and its study materials. This can't be undone."}
-        onClose={() => setDeleting(null)} onConfirm={async () => {
-          const { error } = await supabase.from(deleting.kind === "class" ? "courses" : "exams").delete().eq("id", deleting.id);
-          if (error) { toast.error("Couldn't delete it. Please try again."); return; }
-          toast.success(deleting.kind === "class" ? "Class deleted." : "Exam deleted.");
-          await refresh();
-        }} />}
       <header className="classes-heading">
         <h1 className="sr-only">Classes</h1>
       </header>
       {featured && continueExam && !picking && !adding && <section className="continue-feature" aria-label="Continue studying">
         <p className="eyebrow">{lastExam === continueExam.id ? "Pick up where you left off" : "Ready when you are"}</p>
         <Button asChild variant="ghost" className="class-art feature-art">
-          <Link to="/exam/$examId" params={{ examId: continueExam.id }} aria-label={`Continue ${featured.title}`}><ClassArtwork title={featured.title} sample={featured.is_sample} /></Link>
+          <Link to="/courses/$courseId" params={{ courseId: featured.id }} aria-label={`Open ${featured.title}`}><ClassArtwork title={featured.title} sample={featured.is_sample} /></Link>
         </Button>
         <div className="continue-copy"><h2>{featured.title}</h2><p>{continueExam.title}</p>
           <Button asChild className="continue-link jump-back"><Link to="/exam/$examId" params={{ examId: continueExam.id }}><span className="jump-play" aria-hidden><Play fill="currentColor" /></span>{lastExam === continueExam.id ? "Jump back in" : "Start studying"}</Link></Button>
@@ -161,48 +113,24 @@ function Courses() {
         <div className="classes-heading library-heading"><h2>{picking ? "Choose classes" : "All classes"}</h2>
         </div>
         <div className="class-art-grid">
-        {data.map((c) => (
-          <div key={c.id} className="class-tile" data-selected={expanded === c.id || picked.has(c.id)}>
-            <Button variant="ghost" className="class-art" aria-label={picking ? `Include ${c.title} in final review` : `Open ${c.title}`} aria-expanded={picking ? undefined : expanded === c.id}
-              {...(picking ? { role: "checkbox", "aria-checked": picked.has(c.id) } : {})}
-              disabled={picking && c.is_sample}
-              onClick={() => picking ? togglePick(c.id) : setExpanded(expanded === c.id ? null : c.id)}>
-              <ClassArtwork title={c.title} sample={c.is_sample} />
-              {picking && picked.has(c.id) && <span className="class-picked"><Check size={20} /></span>}
-            </Button>
-            <h3>{c.title}</h3>
-            <p>{c.is_sample ? "Sample class" : `${c.exams.length} exam${c.exams.length === 1 ? "" : "s"}`}</p>
-          </div>
-        ))}
+        {data.map((c) => {
+          const info = <><h3>{c.title}</h3><p>{c.is_sample ? "Sample class" : `${c.exams.length} study set${c.exams.length === 1 ? "" : "s"}`}</p></>;
+          return picking ? (
+            <div key={c.id} className="class-tile" data-selected={picked.has(c.id)}>
+              <Button variant="ghost" className="class-art" aria-label={`Include ${c.title} in final review`} role="checkbox" aria-checked={picked.has(c.id)} disabled={c.is_sample} onClick={() => togglePick(c.id)}>
+                <ClassArtwork title={c.title} sample={c.is_sample} />
+                {picked.has(c.id) && <span className="class-picked"><Check size={20} /></span>}
+              </Button>
+              {info}
+            </div>
+          ) : (
+            <Link key={c.id} to="/courses/$courseId" params={{ courseId: c.id }} className="class-tile class-tile-link" aria-label={`Open ${c.title}`}>
+              <span className="class-art"><ClassArtwork title={c.title} sample={c.is_sample} /></span>
+              {info}
+            </Link>
+          );
+        })}
         </div>
-        {data.filter((c) => c.id === expanded && !picking).map((c) => <section className="class-expanded" key={c.id} aria-label={`${c.title} exams`}>
-          <div className="classes-heading"><h2>{c.title}</h2>
-            {!c.is_sample && <DropdownMenu>
-              <DropdownMenuTrigger asChild><Button variant="ghost" size="icon" aria-label={`Class actions for ${c.title}`} title="Class actions"><MoreHorizontal /></Button></DropdownMenuTrigger>
-              <DropdownMenuContent align="end">
-                <DropdownMenuItem onSelect={() => renameCourse(c.id, c.title)}><Pencil /> Rename class</DropdownMenuItem>
-                <DropdownMenuItem onSelect={() => removeCourse(c.id)}><Trash2 /> Delete class</DropdownMenuItem>
-              </DropdownMenuContent>
-            </DropdownMenu>}
-          </div>
-          <ul className="class-exams">
-            {c.exams.map((e) => <li key={e.id}>
-              <Link to="/exam/$examId" params={{ examId: e.id }} className="class-exam-link"><span>{e.title}</span>
-                {e.status === "processing" && <Loader2 size={18} className="animate-spin" />}
-                {e.status === "failed" && <AlertCircle size={18} className="text-destructive" />}
-                <ChevronRight size={18} />
-              </Link>
-              {!e.is_sample && <DropdownMenu>
-                <DropdownMenuTrigger asChild><Button variant="ghost" size="icon" aria-label={`Exam actions for ${e.title}`} title="Exam actions"><MoreHorizontal /></Button></DropdownMenuTrigger>
-                <DropdownMenuContent align="end">
-                  <DropdownMenuItem onSelect={() => renameExam(e.id, e.title)}><Pencil /> Rename exam</DropdownMenuItem>
-                  <DropdownMenuItem onSelect={() => removeExam(e.id)}><Trash2 /> Delete exam</DropdownMenuItem>
-                </DropdownMenuContent>
-              </DropdownMenu>}
-            </li>)}
-          </ul>
-          {!c.is_sample && <Button asChild variant="link"><Link to="/exams/new" search={{ courseId: c.id }}><Plus /> New exam</Link></Button>}
-        </section>)}
       </section>
       <div className="class-form-area">
         {adding ? (

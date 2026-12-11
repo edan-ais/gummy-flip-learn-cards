@@ -20,7 +20,7 @@ const TABS = [
   { to: "/exam/$examId/practice", label: "Practice", icon: PenLine },
 ] as const;
 
-export function ExamTabBar({ examId, title, script = false }: { examId: string; title?: string; script?: boolean }) {
+export function ExamTabBar({ examId, title, courseId, script = false }: { examId: string; title?: string; courseId?: string; script?: boolean }) {
   const { pathname } = useLocation();
   return (
     <nav className="tabbar study-tabbar" aria-label="Study sections">
@@ -34,10 +34,13 @@ export function ExamTabBar({ examId, title, script = false }: { examId: string; 
           <p className="side-exam-title">{title}</p>
         </div>
       )}
-      <Link to="/courses" className="tab" data-active={false}>
+      {courseId ? <Link to="/courses/$courseId" params={{ courseId }} className="tab" data-active={false}>
+        <span className="tab-icon"><GraduationCap size={22} /></span>
+        <span className="tab-label">Class</span>
+      </Link> : <Link to="/courses" className="tab" data-active={false}>
         <span className="tab-icon"><GraduationCap size={22} /></span>
         <span className="tab-label">Classes</span>
-      </Link>
+      </Link>}
       {TABS.filter((tab) => !script || tab.label === "Home" || tab.label === "Listen" || tab.label === "Memorize").map(({ to, label, icon: Icon }) => {
         const path = to.replace("$examId", examId);
         const active = label === "Home" ? pathname.replace(/\/$/, "") === path : pathname.startsWith(path) || (label === "Practice" && pathname.endsWith("/sample-exam"));
@@ -75,7 +78,7 @@ export function MiniPlayer() {
   const params = useParams({ strict: false }) as { examId?: string };
   if (!p.started || !p.current || pathname.endsWith("/podcast")) return null;
   return (
-    <div className="mini-player" data-tabs={!!params.examId}>
+    <div className="mini-player" data-tabs={!!params.examId || (pathname.startsWith("/courses/") && pathname !== "/courses/")}>
       <div className="flex min-w-0 flex-1 items-center gap-3 pl-1">
         <span className="mini-art">
           <Headphones size={18} />

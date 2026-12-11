@@ -19,6 +19,9 @@ import { ScriptEditor } from "@/components/study/ScriptEditor";
 import { Button } from "@/components/ui/button";
 
 export const Route = createFileRoute("/_authenticated/exam/$examId/")({
+  validateSearch: (s: Record<string, unknown>): { notes?: boolean; material?: string } => ({
+    notes: s.notes === true || undefined, material: typeof s.material === "string" ? s.material : undefined,
+  }),
   head: () => ({
     meta: [
       { title: "Exam overview · StudyLamb" },
@@ -34,6 +37,7 @@ export const Route = createFileRoute("/_authenticated/exam/$examId/")({
 
 function ExamHome() {
   const { examId } = Route.useParams();
+  const { notes, material } = Route.useSearch();
   const { data } = useSuspenseQuery(examQuery(examId));
   const { s, set } = useSettings();
   const qc = useQueryClient();
@@ -128,7 +132,7 @@ function ExamHome() {
 
       </div>
       <div className="exam-notes">
-        <NotesPanel examId={examId} materials={data.materials} />
+        <NotesPanel key={material ?? (notes ? "notes" : "uploaded")} examId={examId} materials={data.materials} showPersonal={notes} selectedMaterial={material} />
       </div>
       </div>
     </main>
