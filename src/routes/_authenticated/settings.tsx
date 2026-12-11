@@ -1,6 +1,7 @@
 import { createFileRoute, Link, useRouter } from "@tanstack/react-router";
 import { useEffect, useState, type ReactNode } from "react";
 import { askForReminders, reminderStatus, stopReminders, type ReminderStatus } from "@/lib/reminders";
+import { pendingReminderCount, scheduleTestReminder } from "@/lib/smart-reminders";
 import { toast } from "sonner";
 import { useServerFn } from "@tanstack/react-start";
 import { supabase } from "@/integrations/supabase/client";
@@ -26,9 +27,14 @@ function SettingsPage() {
   const [confirmDelete, setConfirmDelete] = useState(false);
   const [remState, setRemState] = useState<ReminderStatus>("off");
   const [remBusy, setRemBusy] = useState(false);
-  useEffect(() => { reminderStatus().then(setRemState).catch(() => undefined); }, []);
+  const [remPending, setRemPending] = useState<number | null>(null);
+  const [testBusy, setTestBusy] = useState(false);
+  useEffect(() => {
+    reminderStatus().then(setRemState).catch(() => undefined);
+    pendingReminderCount().then((n) => { if (n !== null) setRemPending(n); }).catch(() => undefined);
+  }, []);
   const reminderNotes: Record<ReminderStatus, string> = {
-    on: "On. Lamby nudges you about studying, your daily quest and exams.",
+    on: `On. Lamby nudges you about studying, your daily quest and exams.${remPending !== null ? ` ${remPending} reminders scheduled.` : ""}`,
     off: "Off. Tap Yes for gentle study nudges.",
     denied: "Blocked by this phone. Open the Settings app, tap StudyLamb, then Notifications, allow them, and tap Yes here again.",
     unavailable: "This version of the app can't send reminders. Update StudyLamb, then tap Yes again.",
@@ -38,6 +44,7 @@ function SettingsPage() {
     try {
       const r = await askForReminders(15);
       setRemState(r);
+      pendingReminderCount().then((n) => { if (n !== null) setRemPending(n); }).catch(() => undefined);
       if (r === "on") toast.success("Reminders are on. Lamby will nudge you gently.");
       else if (r === "denied") toast.error("This phone is blocking StudyLamb notifications.");
       else if (r === "unavailable") toast.error("Reminders need the latest StudyLamb app.");
@@ -61,6 +68,26 @@ function SettingsPage() {
         <Ask q="Should cards you find hard come back more often?" yes={s.spaced} onYes={() => set({ spaced: true })} onNo={() => set({ spaced: false })} />
         <Ask q="Would you like to see a study timer?" yes={s.timers} onYes={() => set({ timers: true })} onNo={() => set({ timers: false })} />
         <Ask q="Would you like friendly study reminders?" yes={remState === "on"} busy={remBusy} note={reminderNotes[remState]} onYes={askReminders} onNo={async () => { await stopReminders(); setRemState("off"); }} />
+        {remState === "on" && (
+          <button
+            type="button"
+            className="gummy-btn settings-wide"
+            data-variant="ghost"
+            disabled={testBusy}
+            onClick={async () => {
+              setTestBusy(true);
+              try {
+                const ok = await scheduleTestReminder();
+                if (ok) toast.success("Test reminder set. Close the app now: it pops up in about a minute.");
+                else toast.error("Couldn't schedule the test. Check that notifications are allowed for StudyLamb.");
+              } finally {
+                setTestBusy(false);
+              }
+            }}
+          >
+            Send a test reminder in 1 minute
+          </button>
+        )}
         <Ask q="Would you like listening to be a bit slower?" yes={s.speechRate < 1} onYes={() => set({ speechRate: 0.85 })} onNo={() => set({ speechRate: 1 })} />
       </div>
 
