@@ -100,7 +100,7 @@ function EditProfile({ name, avatar, onClose, onSaved }: { name: string; avatar:
     finally { setBusy(false); }
   };
   return (
-    <StudyDialog open onOpenChange={(o) => { if (!o && !busy) onClose(); }} title="Your profile" description="Change your name or photo.">
+    <StudyDialog open onOpenChange={(o) => { if (!o && !busy) onClose(); }} title="Your profile" description="Change your name or photo." mascot={false}>
       <div className="edit-profile">
         <button type="button" className="profile-avatar-btn" onClick={() => file.current?.click()} aria-label="Choose a photo">
           <Avatar name={n || name} src={pic} className="profile-avatar" />
