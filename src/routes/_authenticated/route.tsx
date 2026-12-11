@@ -5,6 +5,7 @@ import { useServerFn } from "@tanstack/react-start";
 import { useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 import { warmData, warmImages } from "@/lib/prefetch";
+import { coursesQuery, pickContinueExam } from "@/lib/courses";
 import { refreshReminders } from "@/lib/reminders";
 import { acceptInvite } from "@/lib/friends.functions";
 import { syncWidgets } from "@/lib/widget-sync";
@@ -32,15 +33,24 @@ function Shell() {
       refreshReminders((data ?? []).map((e) => ({ title: e.title, date: String(e.exam_date).slice(0, 10) }))).catch(() => undefined));
   }, [user.id]);
   const router = useRouter();
+  const qc = useQueryClient();
   useEffect(() => {
     // Warm up the main screens in the background so tapping a tab shows it right away.
-    const warm = () => ["/courses", "/quest", "/leaderboard", "/subscription", "/profile", "/friends", "/streak"].forEach((to) => void router.preloadRoute({ to } as never).catch(() => undefined));
+    const warm = () => {
+      ["/courses", "/quest", "/leaderboard", "/subscription", "/profile", "/friends", "/streak"].forEach((to) => void router.preloadRoute({ to } as never).catch(() => undefined));
+      // Warm the exam the Classes screen features, so tapping in shows it right away too.
+      void qc.ensureQueryData(coursesQuery).then((data) => {
+        let last: string | null = null;
+        try { last = localStorage.getItem(`studylamb.continue.${user.id}`); } catch { /* Storage can be disabled. */ }
+        const pick = pickContinueExam(data, last);
+        if (pick) void router.preloadRoute({ to: "/exam/$examId", params: { examId: pick.exam.id } } as never).catch(() => undefined);
+      }).catch(() => undefined);
+    };
     const ric = (window as unknown as { requestIdleCallback?: (f: () => void) => number }).requestIdleCallback;
     const id = ric ? ric(warm) : window.setTimeout(warm, 1500);
     return () => { if (!ric) clearTimeout(id); };
-  }, [router]);
+  }, [router, qc, user.id]);
   const accept = useServerFn(acceptInvite);
-  const qc = useQueryClient();
   useEffect(() => { warmData(qc, user.id); warmImages(); }, [qc, user.id]);
   useEffect(() => {
     const j = localStorage.getItem("sl_join");

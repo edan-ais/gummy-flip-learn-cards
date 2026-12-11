@@ -4,6 +4,9 @@ import { getQuests } from "@/lib/quests.functions";
 import { walletQuery } from "@/lib/gems-client";
 import { fetchMyProfile } from "@/lib/profile";
 import { ALL_FOODS } from "@/lib/foods";
+import { CLASS_ART } from "@/lib/class-art";
+import { coursesQuery, pickContinueExam } from "@/lib/courses";
+import { examQuery } from "@/lib/exam-data";
 
 const IMAGES = [
   "/lamby/avatar.webp", "/lamby/present.webp", "/lamby/professor-512.webp", "/lamby/standing-think.webp",
@@ -14,7 +17,7 @@ const IMAGES = [
 const kept: HTMLImageElement[] = [];
 /** Decode every image the app shows up front so nothing pops in when a screen opens. */
 export function warmImages(extra: (string | null | undefined)[] = []) {
-  for (const src of [...IMAGES, ...ALL_FOODS.map((f) => f.src), ...extra]) {
+  for (const src of [...IMAGES, ...CLASS_ART, ...ALL_FOODS.map((f) => f.src), ...extra]) {
     if (!src || src.startsWith("data:")) continue;
     const img = new Image();
     img.decoding = "async";
@@ -22,6 +25,17 @@ export function warmImages(extra: (string | null | undefined)[] = []) {
     img.decode?.().catch(() => undefined);
     kept.push(img);
   }
+}
+
+/** The exam the Classes screen features, so its bundle is ready before the tap. */
+export async function warmContinueExam(qc: QueryClient, uid: string) {
+  try {
+    const data = await qc.ensureQueryData(coursesQuery);
+    let last: string | null = null;
+    try { last = localStorage.getItem(`studylamb.continue.${uid}`); } catch { /* Storage can be disabled. */ }
+    const pick = pickContinueExam(data, last);
+    if (pick) await qc.prefetchQuery(examQuery(pick.exam.id));
+  } catch { /* Warming is best-effort. */ }
 }
 
 /** At sign-in: fetch the data every main screen needs, so tab switches show everything at once. */
@@ -33,4 +47,6 @@ export function warmData(qc: QueryClient, uid: string) {
   run(["quests"], () => getQuests());
   run(["friends"], () => getFriends({ data: { tz: new Date().getTimezoneOffset() } }));
   run(["ranks"], () => getRanks());
+  void qc.prefetchQuery(coursesQuery).catch(() => undefined);
+  void warmContinueExam(qc, uid);
 }

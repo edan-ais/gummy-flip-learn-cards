@@ -1501,7 +1501,6 @@ html[data-font="lexend"] {
 
 @keyframes content-appear { from { opacity: 0; } to { opacity: 1; } }
 .app-frame, body { transition: background-color 120ms ease; }
-.exam-layout > main, .app-frame > main { animation: content-appear 120ms ease-out; }
 .pod-page .pod-row { height: auto; min-height: 72px; padding: 10px 6px; white-space: normal; }
 .pod-page .pod-row-title { display: block; }
 .pod-page ul > li + li { margin-top: 4px; }
@@ -3256,12 +3255,9 @@ button.tab { background: none; border: 0; padding: 0; font: inherit; color: var(
 .invite-banner[data-compact="true"] { padding: 10px 14px; margin: 10px 0; }
 .invite-banner[data-compact="true"] .invite-banner-icon { width: 40px; height: 40px; }
 
-/* Screen glide between pages */
-@keyframes page-glide { from { opacity: 0; } to { opacity: 1; } }
-.page { animation: page-glide 160ms ease-out both; }
+/* Screen changes cross-fade from the current screen, so art never reveals from blank */
 ::view-transition-old(root), ::view-transition-new(root) { animation-duration: 180ms; }
 .app-topbar, .tabbar, nav[aria-label="Main"] { view-transition-name: none; }
-@media (prefers-reduced-motion: reduce) { .page { animation: none; } }
 
 /* Ranks design A: lavender podium, then the full list */
 .podium-real { background: linear-gradient(#e6dcfb, rgba(240,245,251,0)); box-shadow: none; border-radius: 28px; margin: 12px 0 16px; padding: 22px 12px 0; gap: 10px; }

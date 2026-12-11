@@ -1,5 +1,5 @@
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
-import { queryOptions, useQueryClient, useSuspenseQuery } from "@tanstack/react-query";
+import { useQueryClient, useSuspenseQuery } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
 import { useEffect, useRef, useState } from "react";
 import { actionError, useSpendGuard } from "@/lib/gems-client";
@@ -8,23 +8,11 @@ import { Plus, ChevronRight, Loader2, AlertCircle, Trash2, Pencil, Check, Gradua
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
 import { ClassArtwork } from "@/components/study/ClassArtwork";
+import { coursesQuery, pickContinueExam } from "@/lib/courses";
 import { buildFinalReview } from "@/lib/study.functions";
 import { Button } from "@/components/ui/button";
 import { DeleteDialog } from "@/components/study/DeleteDialog";
 import { DropdownMenu, DropdownMenuTrigger, DropdownMenuContent, DropdownMenuItem } from "@/components/ui/dropdown-menu";
-
-const coursesQuery = queryOptions({
-  queryKey: ["courses"],
-  queryFn: async () => {
-    const { data, error } = await supabase
-      .from("courses")
-      .select("id,title,color,is_sample,created_at, exams(id,title,status,created_at,is_sample)")
-      .order("is_sample", { ascending: false })
-      .order("created_at");
-    if (error) throw error;
-    return data;
-  },
-});
 
 export const Route = createFileRoute("/_authenticated/courses")({
   head: () => ({
@@ -127,13 +115,9 @@ function Courses() {
     }
   };
 
-  const ownCourses = data.filter((c) => !c.is_sample);
-  const featured = data.find((c) => c.exams.some((e) => e.id === lastExam))
-    ?? ownCourses.find((c) => c.exams.some((e) => e.status === "ready"))
-    ?? ownCourses.find((c) => c.exams.length > 0)
-    ?? data.find((c) => c.exams.length > 0);
-  const continueExam = featured?.exams.find((e) => e.id === lastExam)
-    ?? featured?.exams.find((e) => e.status === "ready") ?? featured?.exams[0];
+  const cont = pickContinueExam(data, lastExam);
+  const featured = cont?.course;
+  const continueExam = cont?.exam;
 
   return (
     <main className="page continue-classes">
