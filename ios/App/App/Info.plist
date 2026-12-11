@@ -22,6 +22,12 @@
 	<string>$(CURRENT_PROJECT_VERSION)</string>
 	<key>LSRequiresIPhoneOS</key>
 	<true/>
+	<key>NSCameraUsageDescription</key>
+	<string>StudyLamb uses the camera so you can photograph your notes, textbook pages and homework to build your study sets.</string>
+	<key>NSPhotoLibraryUsageDescription</key>
+	<string>StudyLamb lets you choose photos of your notes and study pages to add to your study sets.</string>
+	<key>NSMicrophoneUsageDescription</key>
+	<string>StudyLamb uses the microphone so you can record voice notes for your classes.</string>
 	<key>UILaunchStoryboardName</key>
 	<string>LaunchScreen</string>
 	<key>UIApplicationSceneManifest</key>

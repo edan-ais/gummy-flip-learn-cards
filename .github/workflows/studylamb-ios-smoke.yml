@@ -22,6 +22,10 @@ jobs:
           npx cap sync ios
           sed -i '' -E 's/IPHONEOS_DEPLOYMENT_TARGET = 1[0-4]\.0/IPHONEOS_DEPLOYMENT_TARGET = 15.0/g' ios/App/App.xcodeproj/project.pbxproj ios/App/Pods/Pods.xcodeproj/project.pbxproj
           /usr/libexec/PlistBuddy -c "Add :ITSAppUsesNonExemptEncryption bool false" ios/App/App/Info.plist || true
+          # The web app's Camera/Photo/Mic buttons crash the app on tap without these privacy keys.
+          for KEY in NSCameraUsageDescription NSPhotoLibraryUsageDescription NSMicrophoneUsageDescription; do
+            /usr/libexec/PlistBuddy -c "Print :$KEY" ios/App/App/Info.plist >/dev/null || { echo "Info.plist missing $KEY"; exit 1; }
+          done
           ruby ios-extras/add_targets.rb
       - name: Build Release for simulator
         run: |
