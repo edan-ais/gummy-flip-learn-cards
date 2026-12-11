@@ -11,7 +11,7 @@ import { processExam } from "@/lib/study.functions";
 import { restorePendingUpload, persistPendingUpload } from "@/lib/pending-upload";
 import { Page } from "@/components/study/Shell";
 
-type Search = { courseId?: string; examId?: string; pending?: boolean; course?: string; source?: "photo" | "note"; fromClass?: boolean };
+type Search = { courseId?: string; examId?: string; pending?: boolean; course?: string };
 
 export const Route = createFileRoute("/_authenticated/exams/new")({
   validateSearch: (s: Record<string, unknown>): Search => ({
@@ -19,8 +19,6 @@ export const Route = createFileRoute("/_authenticated/exams/new")({
     examId: typeof s.examId === "string" ? s.examId : undefined,
     pending: s.pending === "1" || s.pending === 1 || s.pending === true,
     course: typeof s.course === "string" ? s.course : undefined,
-    source: s.source === "photo" || s.source === "note" ? s.source : undefined,
-    fromClass: s.fromClass === true,
   }),
   head: () => ({
     meta: [
@@ -53,7 +51,7 @@ const kindOf = (f: File): Item["kind"] | null => {
 };
 
 function NewExam() {
-  const { courseId, examId, pending, course, source, fromClass } = Route.useSearch();
+  const { courseId, examId, pending, course } = Route.useSearch();
   const { user } = Route.useRouteContext();
   const nav = useNavigate();
   const qc = useQueryClient();
@@ -61,7 +59,7 @@ function NewExam() {
   const [title, setTitle] = useState("");
   const [items, setItems] = useState<Item[]>([]);
   const [paste, setPaste] = useState("");
-  const [showPaste, setShowPaste] = useState(source === "note");
+  const [showPaste, setShowPaste] = useState(false);
   const [courseName, setCourseName] = useState(course ?? "");
   const [busy, setBusy] = useState<string | null>(null);
   const fileRef = useRef<HTMLInputElement>(null);
@@ -137,7 +135,7 @@ function NewExam() {
   }, []);
 
   const submit = async () => {
-    if (!examId && !title.trim()) return toast.error("Name your study set first.");
+    if (!examId && !title.trim()) return toast.error("Name your exam first.");
     if (!items.length) return toast.error("Add at least one study material.");
     if (submitting.current) return;
     submitting.current = true;
@@ -156,14 +154,6 @@ function NewExam() {
       if (!cid) {
         setBusy(null);
         return toast.error("Add a class first, then upload your notes.");
-      }
-      if (fromClass) {
-        const { data: selectedClass, error: classError } = await supabase.from("courses").select("id").eq("id", cid).eq("owner_id", user.id).eq("is_sample", false).maybeSingle();
-        if (classError || !selectedClass) throw new Error("Class not found.");
-        if (examId) {
-          const { data: selectedSet, error: setError } = await supabase.from("exams").select("id").eq("id", examId).eq("course_id", cid).eq("owner_id", user.id).eq("is_sample", false).maybeSingle();
-          if (setError || !selectedSet) throw new Error("Study set not found in this class.");
-        }
       }
       setBusy("Saving your materials…");
       let id = examId ?? createdExam.current ?? undefined;
@@ -238,24 +228,24 @@ function NewExam() {
 
   return (
     <Page
-      eyebrow={fromClass ? undefined : examId ? "Add materials" : "New exam"}
-      title={fromClass ? source === "note" ? "Add notes" : source === "photo" ? "Add a photo or file" : "New study set" : examId ? "Add more" : "What are you studying?"}
+      eyebrow={examId ? "Add materials" : "New exam"}
+      title={examId ? "Add more" : "What are you studying?"}
       action={
-        <button className="gummy-icon" onClick={() => fromClass && courseId ? nav({ to: "/courses/$courseId", params: { courseId } }) : examId ? nav({ to: "/exam/$examId", params: { examId } }) : nav({ to: "/courses" })} aria-label="Back">
+        <button className="gummy-icon" onClick={() => nav({ to: examId ? "/exam/$examId" : "/courses", params: examId ? { examId } : undefined })} aria-label="Back">
           <ChevronLeft />
         </button>
       }
     >
       {dialog}
       {!examId && (
-        <input className="gummy-input mb-4" aria-label="Study set name" placeholder="Study set name, e.g. Unit 3 review" value={title} onChange={(e) => setTitle(e.target.value)} />
+        <input className="gummy-input mb-4" placeholder="Exam name, e.g. Unit 3 test" value={title} onChange={(e) => setTitle(e.target.value)} />
       )}
       <div className="grid grid-cols-3 gap-3">
         <button className="upload-tile" onClick={() => fileRef.current?.click()}>
           <Upload /> Files
         </button>
         <button className="upload-tile" onClick={() => camRef.current?.click()}>
-          <Camera /> {source === "photo" ? "Take photo" : "Photo"}
+          <Camera /> Photo
         </button>
         <button className="upload-tile" onClick={() => setShowPaste(true)}>
           <ClipboardType /> Paste
@@ -267,7 +257,7 @@ function NewExam() {
 
       {showPaste && (
         <div className="gummy-card mt-4 space-y-3 animate-pop">
-          <textarea className="gummy-input min-h-40" aria-label="Notes" placeholder="Type or paste your notes…" value={paste} onChange={(e) => setPaste(e.target.value)} />
+          <textarea className="gummy-input min-h-40" placeholder="Paste notes, a chapter, a study guide…" value={paste} onChange={(e) => setPaste(e.target.value)} />
           <button
             className="gummy-btn w-full"
             data-variant="ghost"
@@ -278,7 +268,7 @@ function NewExam() {
               setShowPaste(false);
             }}
           >
-            Add notes
+            Add pasted text
           </button>
         </div>
       )}
@@ -298,7 +288,7 @@ function NewExam() {
         })}
       </ul>
       <button className="gummy-btn mt-6 w-full" data-variant="primary" onClick={submit} disabled={!items.length}>
-        {examId ? "Update study set" : "Build my study set"}
+        Build my study set
       </button>
     </Page>
   );

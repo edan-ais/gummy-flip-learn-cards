@@ -26,7 +26,6 @@ function Shell() {
   const { user } = Route.useRouteContext();
   const { pathname } = useLocation();
   const inClass = pathname.startsWith("/exam/");
-  const inClassHub = pathname.startsWith("/courses/") && pathname !== "/courses/";
   useAutoCheckIn(user.id);
   useEffect(() => {
     supabase.from("exams").select("title,exam_date").eq("is_sample", false).not("exam_date", "is", null).then(({ data }) =>
@@ -64,7 +63,7 @@ function Shell() {
     <>
       {!inClass && !pathname.startsWith("/profile") && !pathname.startsWith("/settings") && !pathname.startsWith("/friends") && <AppTopBar name={name} />}
       <Outlet />
-      {!inClass && !inClassHub && <AppTabBar />}
+      {!inClass && <AppTabBar />}
     </>
   );
 }
