@@ -26,7 +26,7 @@ jobs:
       - name: Pin and verify Xcode and SDK 27+
         run: |
           set -euo pipefail
-          XCODE=$(ls -d /Applications/Xcode_2[7-9]*.app /Applications/Xcode_[3-9][0-9]*.app 2>/dev/null | sort -V | tail -1)
+          XCODE=$(ls -d /Applications/Xcode_*.app 2>/dev/null | sort -V | awk -F_ '$2+0>=27' | tail -1)
           test -n "$XCODE" || { echo "No Xcode 27+ found on this runner image"; exit 1; }
           sudo xcode-select -s "$XCODE/Contents/Developer"
           xcodebuild -version
