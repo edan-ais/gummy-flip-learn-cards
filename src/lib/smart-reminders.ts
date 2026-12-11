@@ -140,15 +140,17 @@ export async function gatherSmartInput(now = new Date()): Promise<SmartInput | n
   const settings = (profile?.settings ?? {}) as { dailyGoal?: number; checkin?: CheckinState };
   const dailyGoal = Math.max(1, settings.dailyGoal ?? 20);
 
-  // Streak and check-in: study days plus Feed Lamby days, same rule as the in-app streak.
+  // An app open is itself today's check-in (any app action counts), and this refresh only
+  // runs on an open. Counting it here avoids racing the separate check-in write: without
+  // this, reopening could cancel tomorrow's streak saver and fail to reschedule it.
   const dayKey = (d: Date) => `${d.getFullYear()}-${d.getMonth()}-${d.getDate()}`;
   const studyDays = new Set((reviews ?? []).map((r) => dayKey(new Date(r.updated_at))));
   const fedDays = new Set((settings.checkin?.days ?? []).filter((k) => /^\d{4}-\d{2}-\d{2}$/.test(k)).map((k) => { const [y, m, d] = k.split("-").map(Number); return dayKey(new Date(y, m - 1, d)); }));
   const allDays = new Set([...studyDays, ...fedDays]);
-  const checkedInToday = allDays.has(dayKey(now));
-  let streak = 0;
+  const checkedInToday = true; // we are here because the app is open
+  let streak = 1;
   const sd = new Date(now);
-  if (!checkedInToday) sd.setDate(sd.getDate() - 1);
+  sd.setDate(sd.getDate() - 1);
   while (allDays.has(dayKey(sd))) { streak++; sd.setDate(sd.getDate() - 1); }
 
   // Cards due by tomorrow 9am (the fire time), grouped by class.
