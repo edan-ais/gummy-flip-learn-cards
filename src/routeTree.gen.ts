@@ -29,6 +29,7 @@ import { Route as AuthenticatedSettingsRouteImport } from './routes/_authenticat
 import { Route as AuthenticatedStartRouteImport } from './routes/_authenticated/start'
 import { Route as AuthenticatedStreakRouteImport } from './routes/_authenticated/streak'
 import { Route as AuthenticatedSubscriptionRouteImport } from './routes/_authenticated/subscription'
+import { Route as ApiLeaderboardPushRouteImport } from './routes/api/leaderboard-push'
 import { Route as AuthConfirmRouteImport } from './routes/auth_.confirm'
 import { Route as AuthenticatedExamExamIdRouteImport } from './routes/_authenticated/exam.$examId'
 import { Route as AuthenticatedExamsNewRouteImport } from './routes/_authenticated/exams.new'
@@ -141,6 +142,11 @@ const AuthenticatedSubscriptionRoute =
     path: '/subscription',
     getParentRoute: () => AuthenticatedRouteRoute,
   } as any)
+const ApiLeaderboardPushRoute = ApiLeaderboardPushRouteImport.update({
+  id: '/api/leaderboard-push',
+  path: '/api/leaderboard-push',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const AuthConfirmRoute = AuthConfirmRouteImport.update({
   id: '/auth_/confirm',
   path: '/auth/confirm',
@@ -218,6 +224,7 @@ export interface FileRoutesByFullPath {
   '/start': typeof AuthenticatedStartRoute
   '/streak': typeof AuthenticatedStreakRoute
   '/subscription': typeof AuthenticatedSubscriptionRoute
+  '/api/leaderboard-push': typeof ApiLeaderboardPushRoute
   '/auth/confirm': typeof AuthConfirmRoute
   '/exam/$examId': typeof AuthenticatedExamExamIdRouteWithChildren
   '/exams/new': typeof AuthenticatedExamsNewRoute
@@ -249,6 +256,7 @@ export interface FileRoutesByTo {
   '/start': typeof AuthenticatedStartRoute
   '/streak': typeof AuthenticatedStreakRoute
   '/subscription': typeof AuthenticatedSubscriptionRoute
+  '/api/leaderboard-push': typeof ApiLeaderboardPushRoute
   '/auth/confirm': typeof AuthConfirmRoute
   '/exams/new': typeof AuthenticatedExamsNewRoute
   '/scripts/new': typeof AuthenticatedScriptsNewRoute
@@ -281,6 +289,7 @@ export interface FileRoutesById {
   '/_authenticated/start': typeof AuthenticatedStartRoute
   '/_authenticated/streak': typeof AuthenticatedStreakRoute
   '/_authenticated/subscription': typeof AuthenticatedSubscriptionRoute
+  '/api/leaderboard-push': typeof ApiLeaderboardPushRoute
   '/auth_/confirm': typeof AuthConfirmRoute
   '/_authenticated/exam/$examId': typeof AuthenticatedExamExamIdRouteWithChildren
   '/_authenticated/exams/new': typeof AuthenticatedExamsNewRoute
@@ -314,6 +323,7 @@ export interface FileRouteTypes {
     | '/start'
     | '/streak'
     | '/subscription'
+    | '/api/leaderboard-push'
     | '/auth/confirm'
     | '/exam/$examId'
     | '/exams/new'
@@ -345,6 +355,7 @@ export interface FileRouteTypes {
     | '/start'
     | '/streak'
     | '/subscription'
+    | '/api/leaderboard-push'
     | '/auth/confirm'
     | '/exams/new'
     | '/scripts/new'
@@ -376,6 +387,7 @@ export interface FileRouteTypes {
     | '/_authenticated/start'
     | '/_authenticated/streak'
     | '/_authenticated/subscription'
+    | '/api/leaderboard-push'
     | '/auth_/confirm'
     | '/_authenticated/exam/$examId'
     | '/_authenticated/exams/new'
@@ -398,6 +410,7 @@ export interface RootRouteChildren {
   PrivacyRoute: typeof PrivacyRoute
   SupportRoute: typeof SupportRoute
   TermsRoute: typeof TermsRoute
+  ApiLeaderboardPushRoute: typeof ApiLeaderboardPushRoute
   AuthConfirmRoute: typeof AuthConfirmRoute
 }
 
@@ -542,6 +555,13 @@ declare module '@tanstack/react-router' {
       fullPath: '/subscription'
       preLoaderRoute: typeof AuthenticatedSubscriptionRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
+    }
+    '/api/leaderboard-push': {
+      id: '/api/leaderboard-push'
+      path: '/api/leaderboard-push'
+      fullPath: '/api/leaderboard-push'
+      preLoaderRoute: typeof ApiLeaderboardPushRouteImport
+      parentRoute: typeof rootRouteImport
     }
     '/auth_/confirm': {
       id: '/auth_/confirm'
@@ -688,6 +708,7 @@ const rootRouteChildren: RootRouteChildren = {
   PrivacyRoute: PrivacyRoute,
   SupportRoute: SupportRoute,
   TermsRoute: TermsRoute,
+  ApiLeaderboardPushRoute: ApiLeaderboardPushRoute,
   AuthConfirmRoute: AuthConfirmRoute,
 }
 export const routeTree = rootRouteImport

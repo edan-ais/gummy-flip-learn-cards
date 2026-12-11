@@ -2,6 +2,7 @@ import { createFileRoute, Link, useRouter } from "@tanstack/react-router";
 import { useEffect, useState, type ReactNode } from "react";
 import { askForReminders, reminderStatus, stopReminders, type ReminderStatus } from "@/lib/reminders";
 import { pendingReminderCount, scheduleTestReminder } from "@/lib/smart-reminders";
+import { clearPushTokens } from "@/lib/push";
 import { toast } from "sonner";
 import { useServerFn } from "@tanstack/react-start";
 import { supabase } from "@/integrations/supabase/client";
@@ -67,7 +68,7 @@ function SettingsPage() {
         <Ask q="Is it hard to stay focused for a long time?" yes={s.adhd} onYes={() => set({ adhd: true, chunkSize: 4 })} onNo={() => set({ adhd: false, chunkSize: 5 })} />
         <Ask q="Should cards you find hard come back more often?" yes={s.spaced} onYes={() => set({ spaced: true })} onNo={() => set({ spaced: false })} />
         <Ask q="Would you like to see a study timer?" yes={s.timers} onYes={() => set({ timers: true })} onNo={() => set({ timers: false })} />
-        <Ask q="Would you like friendly study reminders?" yes={remState === "on"} busy={remBusy} note={reminderNotes[remState]} onYes={askReminders} onNo={async () => { await stopReminders(); setRemState("off"); }} />
+        <Ask q="Would you like friendly study reminders?" yes={remState === "on"} busy={remBusy} note={reminderNotes[remState]} onYes={askReminders} onNo={async () => { await stopReminders(); await clearPushTokens(); setRemState("off"); }} />
         {remState === "on" && (
           <button
             type="button"
@@ -102,6 +103,7 @@ function SettingsPage() {
         className="gummy-btn settings-wide mt-4"
         data-variant="ghost"
         onClick={async () => {
+          await clearPushTokens();
           await supabase.auth.signOut();
           window.location.href = "/auth";
         }}

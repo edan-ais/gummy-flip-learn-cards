@@ -1,0 +1,27 @@
+name: StudyLamb leaderboard push
+# Triggers the overtake job ("Maya just passed you on the leaderboard.") through
+# the scoped endpoint POST /api/leaderboard-push on the existing server.
+# Least privilege by design: the only secret here is LEADERBOARD_JOB_SECRET, a
+# single-purpose token that can trigger this one job and nothing else. No
+# database keys, no APNs keys in this repo. The job itself stays inert until
+# the server has the secret configured, and the schedule stays commented out
+# until Edan approves the cadence; run it by hand meanwhile.
+on:
+  workflow_dispatch:
+  # schedule:
+  #   - cron: "17 * * * *"
+permissions:
+  contents: read
+jobs:
+  leaderboard-push:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Trigger the overtake job
+        env:
+          LEADERBOARD_JOB_SECRET: ${{ secrets.LEADERBOARD_JOB_SECRET }}
+        run: |
+          set -euo pipefail
+          test -n "$LEADERBOARD_JOB_SECRET"
+          curl -fsS -X POST "https://studylamb.waiwiser.com/api/leaderboard-push" \
+            -H "authorization: Bearer $LEADERBOARD_JOB_SECRET"

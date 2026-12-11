@@ -97,6 +97,9 @@ export const acceptInvite = createServerFn({ method: "POST" })
     if (!already) {
       const { error } = await db.rpc("credit_gems", { _user: them, _amount: FRIEND_INVITE_PRIZE, _reason: "Friend joined from your invite", _ref: `friend:${them}:${me}` as unknown as string });
       if (error && !/duplicate|gem_ledger_ref_uniq/i.test(error.message)) console.error("friend prize failed", error.message);
+      // Push: your invitee joined. Inert until the APNs sender is configured.
+      void import("@/lib/push.server").then(({ sendPushToUser }) =>
+        sendPushToUser(them, "StudyLamb", "Your friend just joined StudyLamb. Study together?")).catch(() => undefined);
     }
     const p = await person(db, them, 0);
     return { ok: true as const, already, name: p.name };
@@ -169,6 +172,9 @@ export const shareClass = createServerFn({ method: "POST" })
       const { data: qs } = await db.from("questions").select("*").eq("exam_id", ex.id);
       if (qs?.length) await db.from("questions").insert(qs.map((q) => ({ exam_id: ne.id, section_id: q.section_id ? map.get(q.section_id) ?? null : null, q: q.q, a: q.a, position: q.position })));
     }
+    // Push: a class was shared with you. Inert until the APNs sender is configured.
+    void import("@/lib/push.server").then(({ sendPushToUser }) =>
+      sendPushToUser(data.friendId, "StudyLamb", "A classmate shared a card set with you.")).catch(() => undefined);
     return { ok: true, cards, title: course.title };
   });
 
