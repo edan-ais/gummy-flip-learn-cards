@@ -8,6 +8,7 @@ import { warmData, warmImages } from "@/lib/prefetch";
 import { coursesQuery, pickContinueExam } from "@/lib/courses";
 import { askForReminders, isNativeApp, markRemindersAsked, refreshReminders, reminderStatus, remindersAsked, remindersOn } from "@/lib/reminders";
 import { refreshSmartReminders } from "@/lib/smart-reminders";
+import { registerForPush } from "@/lib/push";
 import { RemindDialog } from "@/components/study/RemindDialog";
 import { acceptInvite } from "@/lib/friends.functions";
 import { syncWidgets } from "@/lib/widget-sync";
@@ -47,6 +48,7 @@ function Shell() {
     supabase.from("exams").select("title,exam_date").eq("is_sample", false).not("exam_date", "is", null).then(({ data }) =>
       refreshReminders((data ?? []).map((e) => ({ title: e.title, date: String(e.exam_date).slice(0, 10) }))).catch(() => undefined));
     refreshSmartReminders(remindersOn()).catch(() => undefined);
+    void registerForPush();
   }, [user.id]);
   const router = useRouter();
   const qc = useQueryClient();

@@ -242,6 +242,9 @@ export const processExam = createServerFn({ method: "POST" })
           .insert({ exam_id: exam.id, section_id: sec.id, position: i, title: s.title, detail: s.summary });
       }
       await supabase.from("exams").update({ status: "ready" }).eq("id", exam.id);
+      // Push: cards ready. Inert until the APNs sender is configured.
+      void import("@/lib/push.server").then(({ sendPushToUser }) =>
+        sendPushToUser(context.userId, "StudyLamb", `Your notes just became ${cp} flashcards. Take a look?`)).catch(() => undefined);
       return { ok: true as const };
     } catch (e) {
       const msg = e instanceof Error ? e.message : "Something went wrong.";
@@ -315,6 +318,9 @@ export const episodeAudio = createServerFn({ method: "POST" })
       const { error: saveError } = await supabase.from("podcasts").update({ script, storage_paths: paths, status: "ready" }).eq("id", p.id);
       if (saveError) throw saveError;
       saved = true;
+      // Push: episode ready. Inert until the APNs sender is configured.
+      void import("@/lib/push.server").then(({ sendPushToUser }) =>
+        sendPushToUser(context.userId, "StudyLamb", `${p.title ?? "Your episode"} is ready to listen. Good for a walk.`)).catch(() => undefined);
       return { urls: await signed(paths) };
     } catch (e) {
       if (!saved) {
