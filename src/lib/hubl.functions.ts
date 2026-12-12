@@ -60,8 +60,8 @@ export const studySignUp = createServerFn({ method: "POST" })
       const hash = link.data?.properties?.hashed_token;
       if (link.error || !hash) return GENERIC;
       await hublAction("render_and_send_email", { template_name: "studylamb_auth_signup", to: data.email, variables: { action_url: linkFor(origin, hash, "magiclink") } });
-    } catch {
-      console.error("studylamb signup mail failed");
+    } catch (e) {
+      console.error("studylamb signup mail failed", e instanceof Error ? e.message : "unknown");
     }
     return GENERIC;
   });
@@ -77,8 +77,8 @@ export const studyPasswordReset = createServerFn({ method: "POST" })
       const hash = link.data?.properties?.hashed_token;
       if (link.error || !hash) return GENERIC;
       await hublAction("render_and_send_email", { template_name: "studylamb_auth_recovery", to: data.email, variables: { action_url: linkFor(origin, hash, "recovery") } });
-    } catch {
-      console.error("studylamb reset mail failed");
+    } catch (e) {
+      console.error("studylamb reset mail failed", e instanceof Error ? e.message : "unknown");
     }
     return GENERIC;
   });

@@ -21,7 +21,7 @@ export async function hublAction<T = Record<string, unknown>>(name: string, body
     signal: AbortSignal.timeout(15000),
   });
   const json = (await r.json().catch(() => ({}))) as T & { ok?: boolean };
-  if (!r.ok) throw new Error(`hubl_${name}_failed`);
+  if (!r.ok) throw new Error(`hubl_${name}_failed_${r.status}`);
   return json;
 }
 
