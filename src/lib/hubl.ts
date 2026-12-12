@@ -17,11 +17,11 @@ export async function hublAction<T = Record<string, unknown>>(name: string, body
     method: "POST",
     headers: { "Content-Type": "application/json", "x-org-id": HUBL_ORG, "x-hubl-host": "studylamb.waiwiser.com" },
     body: JSON.stringify({ organizationId: HUBL_ORG, ...body }),
-    redirect: "error",
+    redirect: "manual",
     signal: AbortSignal.timeout(15000),
   });
   const json = (await r.json().catch(() => ({}))) as T & { ok?: boolean };
-  if (!r.ok) throw new Error(`hubl_${name}_failed_${r.status}`);
+  if (!r.ok || r.status >= 300) throw new Error(`hubl_${name}_failed_${r.status}`);
   return json;
 }
 
