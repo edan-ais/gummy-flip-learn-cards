@@ -3290,3 +3290,78 @@ button.tab { background: none; border: 0; padding: 0; font: inherit; color: var(
 .rank-board[data-grey="true"] { filter: grayscale(1); opacity: .45; pointer-events: none; user-select: none; }
 .rank-remind { display: flex; flex-direction: column; align-items: center; gap: 12px; text-align: center; padding: 20px; margin-bottom: 22px; color: #5b3f8c; font-weight: 700; }
 .rank-remind p { margin: 0; color: var(--heading); }
+
+/* ===== Laptop shell v2: one sidebar + content column on every signed-in page ===== */
+html { --banner-h: 0px; }
+html:has(.get-app-banner) { --banner-h: 48px; }
+html.is-native { --banner-h: 0px; }
+@media (prefers-reduced-motion: no-preference) {
+  html { scroll-behavior: smooth; }
+}
+@media (min-width: 1024px) {
+  :root { --side-w: 232px; }
+  html { scroll-padding-top: calc(var(--banner-h) + 84px); }
+  /* Signed-in pages use the sidebar; the marketing top bar is for signed-out pages only. */
+  .app-frame:has(.tabbar) .web-topbar { display: none; }
+  .app-frame:has(.tabbar) { max-width: none; padding-left: var(--side-w); }
+  .app-frame:has(.tabbar) .exam-layout,
+  .app-frame:has(.tabbar) .continue-classes,
+  .app-frame:has(.tabbar) .continue-classes { padding-left: 0; }
+  .app-frame:has(.tabbar) .app-topbar { margin-left: 0 !important; }
+  .app-frame:has(.tabbar) .continue-classes { width: auto; max-width: 1080px; margin-inline: auto !important; padding-inline: 40px; }
+  .app-frame:has(.tabbar) .tabbar,
+  .app-frame:has(.continue-classes) .app-tabbar,
+  .study-tabbar {
+    position: fixed; left: 0; right: auto; bottom: 0; top: var(--banner-h);
+    width: var(--side-w); height: auto; transform: none;
+    display: flex; flex-direction: column; align-items: stretch; gap: 2px;
+    padding: 22px 14px; border-radius: 0; overflow-y: auto;
+    background: var(--card); box-shadow: none; border-right: 1px solid var(--border);
+  }
+  .tabbar .side-brand { padding: 2px 10px 22px; }
+  .tabbar .tab { height: 44px; min-height: 44px; flex: 0 0 auto; padding: 0 12px; justify-content: flex-start; align-items: center; transition: background .18s ease, color .18s ease; }
+  .tabbar .tab-label { font-size: 15px !important; line-height: 1.2; }
+  .tabbar .tab[data-active="true"] { background: color-mix(in oklab, var(--primary) 11%, transparent); }
+
+  /* Header: a calm bar across the content column */
+  .app-topbar {
+    top: var(--banner-h); height: 68px; padding: 0 40px;
+    background: color-mix(in oklab, var(--card) 88%, transparent);
+    border-bottom: 1px solid var(--border);
+  }
+  .app-topbar .top-chip, .app-topbar .goal-chip { box-shadow: none; border: 1px solid var(--border); background: var(--card); }
+  .app-topbar .top-chip:hover { background: var(--muted); }
+
+  /* Content column */
+  .app-frame:has(.tabbar) .page,
+  .exam-layout > .page, .exam-layout:not([data-home="true"]) > .page {
+    max-width: 1080px; margin-inline: auto; padding: 36px 40px 96px;
+  }
+  .exam-layout .pod-page { max-width: 1160px; margin-inline: auto; padding: 36px 40px 140px; }
+  .pod-hero { top: calc(var(--banner-h) + 92px); }
+  .exam-layout .fit-page {
+    max-width: 860px; margin-inline: auto; padding: 24px 40px 32px;
+    height: calc(100dvh - var(--banner-h) - 68px); min-height: 560px;
+  }
+
+  /* Fixed players sit inside the content column, never under the sidebar */
+  .mini-player, .pod-now { right: 24px; left: auto; bottom: 24px; }
+
+  /* Smooth web feel: hover lift on interactive surfaces */
+  .gummy-btn, .pill, .top-chip { transition: transform .18s ease, filter .18s ease, background .18s ease, box-shadow .18s ease; }
+  .gummy-btn:hover:not(:disabled) { transform: translateY(-1px); }
+  .gummy-btn:active:not(:disabled) { transform: translateY(0); }
+}
+/* Smooth navigation: content cross-fades and settles while the shell stays still. */
+@media (min-width: 1024px) and (prefers-reduced-motion: no-preference) {
+  .tabbar { view-transition-name: sidebar; }
+  .app-topbar { view-transition-name: topbar; }
+  .get-app-banner { view-transition-name: banner; }
+  ::view-transition-group(sidebar), ::view-transition-group(topbar), ::view-transition-group(banner) { animation: none; }
+  ::view-transition-old(sidebar), ::view-transition-old(topbar), ::view-transition-old(banner) { animation: none; opacity: 0; }
+  ::view-transition-new(sidebar), ::view-transition-new(topbar), ::view-transition-new(banner) { animation: none; }
+  ::view-transition-old(root) { animation: vt-out 140ms ease both; }
+  ::view-transition-new(root) { animation: vt-in 240ms cubic-bezier(.2,.8,.2,1) both; }
+}
+@keyframes vt-out { to { opacity: 0; transform: translateY(-4px); } }
+@keyframes vt-in { from { opacity: 0; transform: translateY(8px); } }

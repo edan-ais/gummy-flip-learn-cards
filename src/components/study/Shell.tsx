@@ -198,6 +198,9 @@ export function AppTabBar() {
   const { pathname } = useLocation();
   return (
     <nav className="tabbar app-tabbar" aria-label="App sections">
+      <Link to="/courses" className="web-only side-brand" aria-label="StudyLamb home">
+        <BrandLogo compact /><span>StudyLamb</span>
+      </Link>
       {APP_TABS.map(({ to, label, icon: Icon }) => {
         if (label === "Add") return <AddTab key="add" />;
         const active = pathname.startsWith(to);
