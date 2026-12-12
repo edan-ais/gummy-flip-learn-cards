@@ -51,6 +51,20 @@ async function refund(userId: string, cost: number, reason: string, ref?: string
  * refunds the charge and marks the exam failed so the student can retry.
  */
 const AI_TIMEOUT_MS = { transcribeFile: 3 * 60_000, organize: 5 * 60_000, script: 3 * 60_000, clip: 90_000 } as const;
+/** Run work for each item with a few in flight at once, keeping result order. */
+async function mapLimit<T, R>(items: T[], limit: number, fn: (item: T, i: number) => Promise<R>): Promise<R[]> {
+  const out = new Array<R>(items.length);
+  let next = 0;
+  const workers = Array.from({ length: Math.min(limit, items.length) }, async () => {
+    while (next < items.length) {
+      const i = next++;
+      out[i] = await fn(items[i], i);
+    }
+  });
+  await Promise.all(workers);
+  return out;
+}
+
 async function withTimeout<T>(work: Promise<T>, ms: number, message: string): Promise<T> {
   let timer: ReturnType<typeof setTimeout> | undefined;
   const timeout = new Promise<never>((_, reject) => {
@@ -307,14 +321,13 @@ export const episodeAudio = createServerFn({ method: "POST" })
       const chunks = chunkText(script);
       extra = extraEpisodeCost(chunks.length);
       if (extra) await charge(supabase, extra, "Abstract episode (longer)");
-      const paths: string[] = [];
-      for (const [i, c] of chunks.entries()) {
+      const paths = await mapLimit(chunks, 4, async (c, i) => {
         const wav = await withTimeout(speech(c), AI_TIMEOUT_MS.clip, "Voicing the episode took too long. Your BrainBucks were returned; try again.");
         const path = `episodes/${p.exam_id}/${p.id}/${i}.wav`;
         const { error } = await supabaseAdmin.storage.from("audio").upload(path, wav, { contentType: "audio/wav", upsert: true });
         if (error) throw error;
-        paths.push(path);
-      }
+        return path;
+      });
       const { error: saveError } = await supabase.from("podcasts").update({ script, storage_paths: paths, status: "ready" }).eq("id", p.id);
       if (saveError) throw saveError;
       saved = true;
@@ -344,29 +357,27 @@ export const speak = createServerFn({ method: "POST" })
     const { speech, chunkText } = await import("./ai/gateway.server");
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
     const chunks = chunkText(data.text, 1200);
-    const paths: string[] = [];
     const missing = new Set<string>();
-    for (const c of chunks) {
+    const paths = await mapLimit(chunks, 6, async (c) => {
       const name = `${await sha(c)}.wav`;
       const path = `tts/${name}`;
       const { data: hits, error } = await supabaseAdmin.storage.from("audio").list("tts", { search: name, limit: 1 });
       if (error) throw error;
       if (!hits?.some((hit) => hit.name === name)) missing.add(path);
-    }
+      return path;
+    });
     // Only new clips cost gems; anything already voiced is free to replay.
     const cost = missing.size * GEM_COST.speechClip;
     if (data.quoteOnly) return { urls: [] as string[], texts: chunks, cost };
     await charge(context.supabase, cost, "Read aloud");
     try {
-      for (const c of chunks) {
-      const path = `tts/${await sha(c)}.wav`;
-      if (missing.has(path)) {
+      await mapLimit(chunks, 4, async (c, i) => {
+        const path = paths[i];
+        if (!missing.has(path)) return;
         const wav = await withTimeout(speech(c), AI_TIMEOUT_MS.clip, "Reading aloud took too long. Your BrainBucks were returned; try again.");
         const { error } = await supabaseAdmin.storage.from("audio").upload(path, wav, { contentType: "audio/wav", upsert: true });
         if (error) throw error;
-      }
-        paths.push(path);
-      }
+      });
       return { urls: await signed(paths), texts: chunks, cost };
     } catch (e) {
       await refund(context.userId, cost, "Read aloud");
