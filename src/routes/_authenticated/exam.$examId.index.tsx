@@ -2,8 +2,10 @@ import { createFileRoute, Link, useRouter } from "@tanstack/react-router";
 import { useSuspenseQuery, useQueryClient } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
 import { useState } from "react";
-import { ClipboardCheck, RefreshCw, Target, Loader2, AlertCircle, Pencil } from "lucide-react";
+import { ClipboardCheck, RefreshCw, Target, AlertCircle, Pencil } from "lucide-react";
 import { toast } from "sonner";
+import { TaskProgress } from "@/components/study/TaskProgress";
+import { studySetSeconds } from "@/lib/progress-estimate";
 import { actionError } from "@/lib/gems-client";
 import { examQuery } from "@/lib/exam-data";
 import { mastery } from "@/lib/srs";
@@ -60,8 +62,13 @@ function ExamHome() {
     return (
       <main className="page">
         <div className="gummy-card flex flex-col items-center gap-3 py-10 text-center">
-          {data.exam.status === "failed" ? <AlertCircle className="text-destructive" size={36} /> : <Loader2 className="animate-spin text-primary" size={36} />}
-          <h1 className="text-lg font-extrabold">{data.exam.status === "failed" ? "We couldn't build this study set" : "Building your study set…"}</h1>
+          {data.exam.status === "failed" ? <AlertCircle className="text-destructive" size={36} /> : null}
+          <h1 className="text-lg font-extrabold">{data.exam.status === "failed" ? "We couldn't build this study set" : "Building your study set"}</h1>
+          {data.exam.status !== "failed" && (
+            <div className="w-full max-w-md px-4">
+              <TaskProgress label="Reading and organizing" startedAt={new Date(data.exam.created_at).getTime()} estSeconds={studySetSeconds(data.materials.map(() => 1024 * 1024))} />
+            </div>
+          )}
           {data.exam.error && (
             <p className="text-sm text-muted-foreground">
               {data.exam.error.includes("NOT_ENOUGH_GEMS") ? (

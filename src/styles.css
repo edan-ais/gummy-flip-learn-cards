@@ -3376,3 +3376,17 @@ html.is-native { --banner-h: 0px; }
 }
 @keyframes vt-out { to { opacity: 0; transform: translateY(-4px); } }
 @keyframes vt-in { from { opacity: 0; transform: translateY(8px); } }
+
+/* Long-task progress bar (replaces spinners) */
+.task-progress { width: 100%; text-align: left; display: grid; gap: 8px; }
+.task-progress-top { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; }
+.task-progress-label { font-weight: 700; color: var(--heading); min-width: 0; }
+.task-progress-pct { font-weight: 800; font-variant-numeric: tabular-nums; color: var(--primary); }
+.task-progress-track { height: 14px; border-radius: 999px; background: color-mix(in oklab, var(--primary) 14%, var(--card)); overflow: hidden; box-shadow: inset 0 2px 3px color-mix(in oklab, var(--foreground) 10%, transparent); }
+.task-progress-track > span { display: block; height: 100%; border-radius: inherit; background: linear-gradient(90deg, var(--primary), color-mix(in oklab, var(--primary) 70%, white)); transition: width .5s cubic-bezier(.3,.9,.4,1); }
+.task-progress-meta { display: flex; justify-content: space-between; gap: 12px; flex-wrap: wrap; font-size: 0.875rem; color: var(--muted-foreground); }
+.task-progress-cost { display: inline-flex; align-items: center; gap: 4px; font-weight: 600; }
+.task-progress.compact { gap: 5px; }
+.task-progress.compact .task-progress-track { height: 8px; }
+.task-progress.compact .task-progress-label { font-size: 0.875rem; }
+@media (prefers-reduced-motion: reduce) { .task-progress-track > span { transition: none; } }

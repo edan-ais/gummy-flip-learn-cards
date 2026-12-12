@@ -2,6 +2,8 @@ import { queryOptions, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
 import { useEffect, useRef, useState } from "react";
 import { ChevronDown, Mic, Square, Trash2, FileText, Loader2, ExternalLink, Upload, Camera } from "lucide-react";
+import { TaskProgress } from "@/components/study/TaskProgress";
+import { studySetSeconds } from "@/lib/progress-estimate";
 import { toast } from "sonner";
 import { actionError, useSpendGuard } from "@/lib/gems-client";
 import { GEM_COST, filesCost } from "@/lib/gems";
@@ -57,6 +59,7 @@ function AddMaterials({ examId }: { examId: string }) {
   const { confirmSpend, dialog } = useSpendGuard();
   const [busy, setBusy] = useState(false);
   const fileRef = useRef<HTMLInputElement>(null);
+  const [task, setTask] = useState<{ startedAt: number; est: number; cost: number } | null>(null);
   const camRef = useRef<HTMLInputElement>(null);
 
   const add = async (files: FileList | null) => {
@@ -103,8 +106,9 @@ function AddMaterials({ examId }: { examId: string }) {
         if (!text) addedSizes.push(f.size);
       }
       if (!added) return;
-      if (!(await confirmSpend(GEM_COST.parseBase + filesCost(addedSizes)))) return;
-      toast("Reading your new pages… this can take a minute or two.");
+      const quoted = GEM_COST.parseBase + filesCost(addedSizes);
+      if (!(await confirmSpend(quoted))) return;
+      setTask({ startedAt: Date.now(), est: studySetSeconds(addedSizes), cost: quoted });
       const r = await process({ data: { examId } });
       if (!r.ok) actionError(r.error, "We couldn't add those pages.");
       else toast.success("Added! Your study set now includes the new pages.");
@@ -113,6 +117,7 @@ function AddMaterials({ examId }: { examId: string }) {
       actionError(e, "That upload didn't go through. Try again.");
     } finally {
       setBusy(false);
+      setTask(null);
       if (fileRef.current) fileRef.current.value = "";
       if (camRef.current) camRef.current.value = "";
     }
@@ -123,13 +128,17 @@ function AddMaterials({ examId }: { examId: string }) {
       {dialog}
       <div className="grid grid-cols-2 gap-3">
         <button className="gummy-btn" data-variant="ghost" onClick={() => fileRef.current?.click()} disabled={busy}>
-          {busy ? <Loader2 className="animate-spin" size={18} /> : <Upload size={18} />} Upload
+          <Upload size={18} /> {busy && !task ? "Uploading…" : "Upload"}
         </button>
         <button className="gummy-btn" data-variant="ghost" onClick={() => camRef.current?.click()} disabled={busy}>
           <Camera size={18} /> Camera
         </button>
       </div>
-      <p className="caption mt-2 text-center">Add more chapter pages — the study set updates to include them.</p>
+      {task ? (
+        <div className="mt-3"><TaskProgress compact label="Reading your new pages" startedAt={task.startedAt} estSeconds={task.est} cost={task.cost} /></div>
+      ) : (
+        <p className="caption mt-2 text-center">Add more chapter pages — the study set updates to include them.</p>
+      )}
       <input ref={fileRef} type="file" hidden multiple accept=".pdf,image/*,.docx,.txt,.md,text/plain" onChange={(e) => add(e.target.files)} />
       <input ref={camRef} type="file" hidden accept="image/*" capture="environment" onChange={(e) => add(e.target.files)} />
     </div>

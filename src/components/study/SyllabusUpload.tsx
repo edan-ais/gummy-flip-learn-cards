@@ -2,7 +2,9 @@ import { useRef, useState } from "react";
 import { useServerFn } from "@tanstack/react-start";
 import { actionError, useSpendGuard } from "@/lib/gems-client";
 import { GEM_COST, filesCost } from "@/lib/gems";
-import { FileUp, Loader2 } from "lucide-react";
+import { FileUp } from "lucide-react";
+import { TaskProgress } from "@/components/study/TaskProgress";
+import { syllabusSeconds } from "@/lib/progress-estimate";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
 import { processSyllabus } from "@/lib/study.functions";
@@ -12,7 +14,7 @@ import { Button } from "@/components/ui/button";
 export function SyllabusUpload({ onDone, compact = false }: { onDone: () => Promise<unknown>; compact?: boolean }) {
   const spend = useSpendGuard();
   const run = useServerFn(processSyllabus);
-  const [busy, setBusy] = useState(false);
+  const [busy, setBusy] = useState<{ startedAt: number; est: number; cost: number } | null>(null);
   const ref = useRef<HTMLInputElement>(null);
 
   const handle = async (files: FileList | null) => {
@@ -22,8 +24,9 @@ export function SyllabusUpload({ onDone, compact = false }: { onDone: () => Prom
     if (!ok) return toast.error("Use a PDF, photo, Word (.docx) or text file.");
     if (f.size > 25 * 1024 * 1024) return toast.error("That file is over 25 MB.");
     const needsRead = !f.name.endsWith(".docx") && !f.type.startsWith("text/");
-    if (!(await spend.confirmSpend(GEM_COST.parseBase + (needsRead ? filesCost([f.size]) : 0)))) return;
-    setBusy(true);
+    const quoted = GEM_COST.parseBase + (needsRead ? filesCost([f.size]) : 0);
+    if (!(await spend.confirmSpend(quoted))) return;
+    setBusy({ startedAt: Date.now(), est: syllabusSeconds(f.size), cost: quoted });
     try {
       const { data: u } = await supabase.auth.getUser();
       if (!u.user) throw new Error("Please sign in to add your syllabus.");
@@ -45,7 +48,7 @@ export function SyllabusUpload({ onDone, compact = false }: { onDone: () => Prom
     } catch (e) {
       actionError(e, "We couldn't read that syllabus. Try a clearer file.");
     } finally {
-      setBusy(false);
+      setBusy(null);
       if (ref.current) ref.current.value = "";
     }
   };
@@ -53,9 +56,13 @@ export function SyllabusUpload({ onDone, compact = false }: { onDone: () => Prom
   return (
     <>
       {spend.dialog}
-      <Button variant="outline" className={compact ? "gummy-chip" : "gummy-btn w-full"} onClick={() => ref.current?.click()} disabled={busy}>
-        {busy ? <Loader2 className="animate-spin" size={18} /> : <FileUp size={18} />} Upload a syllabus
-      </Button>
+      {busy ? (
+        <TaskProgress compact label="Reading your syllabus" startedAt={busy.startedAt} estSeconds={busy.est} cost={busy.cost} />
+      ) : (
+        <Button variant="outline" className={compact ? "gummy-chip" : "gummy-btn w-full"} onClick={() => ref.current?.click()}>
+          <FileUp size={18} /> Upload a syllabus
+        </Button>
+      )}
       <input ref={ref} type="file" hidden accept=".pdf,image/*,.docx,.txt,.md,text/plain" onChange={(e) => handle(e.target.files)} />
     </>
   );

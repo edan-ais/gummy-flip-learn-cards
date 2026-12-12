@@ -4,6 +4,8 @@ import { useServerFn } from "@tanstack/react-start";
 import { useMemo, useState } from "react";
 import { Play, Pause, SkipBack, SkipForward, Shuffle, MoreHorizontal, Loader2, Sparkles, MessagesSquare, Wand2, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { TaskProgress } from "@/components/study/TaskProgress";
+import { EPISODE_SECONDS } from "@/lib/progress-estimate";
 import { toast } from "sonner";
 import { actionError, useSpendGuard } from "@/lib/gems-client";
 import { GEM_COST } from "@/lib/gems";
@@ -38,6 +40,7 @@ function Podcast() {
   const say = useServerFn(speak);
   const [mode, setMode] = useState<"qa" | "abstract">("abstract");
   const [making, setMaking] = useState<string | null>(null);
+  const [makingSince, setMakingSince] = useState(0);
   const spend = useSpendGuard();
   const script = isScript(data.materials);
 
@@ -68,7 +71,7 @@ function Podcast() {
     subtitle: x.detail || "Episode",
     resolve: async () => {
       if (!x.audio_urls.length && !x.storage_paths.length && x.status !== "generating" && !(await spend.confirmSpend(GEM_COST.episode))) throw new Error("Episode creation paused.");
-      if (x.status !== "ready") setMaking(x.id);
+      if (x.status !== "ready") { setMaking(x.id); setMakingSince(Date.now()); }
       try {
         const r = await ep({ data: { podcastId: x.id } });
         if (x.status !== "ready") qc.invalidateQueries({ queryKey: ["exam", examId] });
@@ -142,7 +145,7 @@ function Podcast() {
               <li key={t.key}>
                 <Button variant="ghost" className={`pod-row ${script ? "h-auto" : ""}`} disabled={!!making || p.loading || pod?.status === "generating"} onClick={() => (active ? p.toggle() : p.playQueue(tracks, i))}>
                   <span className="pod-thumb" data-mode={script ? "qa" : mode}>
-                    {making === pod?.id ? <Loader2 size={18} className="animate-spin" /> : i + 1}
+                    {i + 1}
                   </span>
                   <div className="min-w-0 flex-1 text-left">
                     <p className="pod-row-title truncate" data-active={active}>
@@ -150,7 +153,9 @@ function Podcast() {
                       {t.title}
                     </p>
                     {script && <p className="mt-1 whitespace-pre-wrap text-sm text-muted-foreground">{qa[i]?.a}</p>}
-                    <p className="pod-meta truncate">
+                    {pod && making === pod.id ? (
+                      <div className="mt-1"><TaskProgress compact label="Creating your episode" startedAt={makingSince} estSeconds={EPISODE_SECONDS} cost={GEM_COST.episode} /></div>
+                    ) : <p className="pod-meta truncate">
                       {pod
                         ? pod.status === "ready"
                           ? t.subtitle
@@ -162,7 +167,7 @@ function Podcast() {
                           : m === "learning"
                             ? "Still learning"
                             : "New"}
-                    </p>
+                    </p>}
                   </div>
                   <MoreHorizontal size={20} className="text-muted-foreground" />
                 </Button>

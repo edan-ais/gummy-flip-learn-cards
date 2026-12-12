@@ -2,10 +2,12 @@ import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { useQueryClient } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
 import { useEffect, useRef, useState } from "react";
-import { FileText, Image as ImageIcon, ClipboardType, X, Loader2, Upload, Camera, ChevronLeft } from "lucide-react";
+import { FileText, Image as ImageIcon, ClipboardType, X, Upload, Camera, ChevronLeft } from "lucide-react";
+import { TaskProgress } from "@/components/study/TaskProgress";
+import { studySetSeconds } from "@/lib/progress-estimate";
 import { toast } from "sonner";
 import { actionError, useSpendGuard } from "@/lib/gems-client";
-import { GEM_COST, filesCost } from "@/lib/gems";
+import { GEM_COST, filesCost, processCost } from "@/lib/gems";
 import { supabase } from "@/integrations/supabase/client";
 import { processExam } from "@/lib/study.functions";
 import { restorePendingUpload, persistPendingUpload } from "@/lib/pending-upload";
@@ -61,7 +63,7 @@ function NewExam() {
   const [paste, setPaste] = useState("");
   const [showPaste, setShowPaste] = useState(false);
   const [courseName, setCourseName] = useState(course ?? "");
-  const [busy, setBusy] = useState<string | null>(null);
+  const [busy, setBusy] = useState<{ label: string; startedAt: number; est: number; floor: number; cost?: number } | null>(null);
   const fileRef = useRef<HTMLInputElement>(null);
   const camRef = useRef<HTMLInputElement>(null);
   const { confirmSpend, dialog } = useSpendGuard();
@@ -155,7 +157,11 @@ function NewExam() {
         setBusy(null);
         return toast.error("Add a class first, then upload your notes.");
       }
-      setBusy("Saving your materials…");
+      const uploadTotal = items.length;
+      const uploadEst = Math.max(4, Math.round(items.reduce((n, it) => n + (it.file?.size ?? 0), 0) / (1024 * 1024) * 2 + uploadTotal));
+      const uploadStart = Date.now();
+      let uploaded = 0;
+      setBusy({ label: "Uploading your materials", startedAt: uploadStart, est: uploadEst, floor: 0 });
       let id = examId ?? createdExam.current ?? undefined;
       if (!id) {
         const { data, error } = await supabase
@@ -189,14 +195,18 @@ function NewExam() {
           .insert({ exam_id: id, name: it.name, mime, storage_path: path, extracted_text: text, file_hash: it.hash ?? null });
         if (error) throw error;
         savedItems.current.add(it.id);
+        uploaded++;
+        setBusy({ label: `Uploading your materials (${uploaded}/${uploadTotal})`, startedAt: uploadStart, est: uploadEst, floor: uploaded / uploadTotal });
       }
       const estFiles = items.filter((it) => it.file && it.kind !== "text" && it.kind !== "doc").map((it) => it.file!.size);
       setBusy(null);
       // The up-front charge is exact: base step plus reading each file. The
       // organize steps are charged after reading, once the real text length is
       // known, so there is no per-file character guess to under-price PDFs.
-      if (!(await confirmSpend(GEM_COST.parseBase + filesCost(estFiles)))) return;
-      setBusy("Reading and organizing… this can take a minute or two.");
+      const quoted = GEM_COST.parseBase + filesCost(estFiles);
+      if (!(await confirmSpend(quoted))) return;
+      const chars = items.reduce((n, it) => n + (it.text?.length ?? 0), 0);
+      setBusy({ label: "Reading and organizing", startedAt: Date.now(), est: studySetSeconds(estFiles, chars), floor: 0, cost: processCost(chars, estFiles) });
       const r = await process({ data: { examId: id } });
       await qc.invalidateQueries();
       if (!r.ok) actionError(r.error, "We couldn't build this study set.");
@@ -218,9 +228,8 @@ function NewExam() {
   if (busy)
     return (
       <Page title="Building your study set">
-        <div className="gummy-card flex flex-col items-center gap-4 py-12 text-center animate-pop">
-          <Loader2 className="animate-spin text-primary" size={40} />
-          <p className="font-bold">{busy}</p>
+        <div className="gummy-card flex flex-col items-center gap-4 px-5 py-10 text-center animate-pop">
+          <TaskProgress label={busy.label} startedAt={busy.startedAt} estSeconds={busy.est} floor={busy.floor} cost={busy.cost} />
           <p className="text-sm text-muted-foreground">We're splitting it into sections, flashcards and practice questions.</p>
         </div>
       </Page>
