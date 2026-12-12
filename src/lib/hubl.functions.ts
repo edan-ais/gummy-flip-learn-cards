@@ -26,7 +26,10 @@ async function allowed(admin: any, email: string, ip: string) {
   const limits = [3, 10];
   for (let i = 0; i < 2; i++) {
     const { count, error } = await admin.from("auth_mail_throttle").select("id", { count: "exact", head: true }).eq("key", keys[i]).gte("created_at", since);
-    if (error || (count ?? 0) >= limits[i]) return false;
+    if (error || (count ?? 0) >= limits[i]) {
+      console.error("studylamb auth mail throttled", i === 0 ? "email" : "ip", error ? "lookup_error" : "limit");
+      return false;
+    }
   }
   const { error } = await admin.from("auth_mail_throttle").insert(keys.map((key) => ({ key })));
   return !error;
