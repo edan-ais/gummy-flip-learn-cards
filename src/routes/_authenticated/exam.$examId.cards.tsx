@@ -114,6 +114,7 @@ function Cards() {
 
   return (
     <main className="fit-page">
+      <h1 className="sr-only">Flashcards</h1>
       {speech.dialog}
       <div className="cards-head">
         <Select value={section ?? "all"} onValueChange={(v) => setSection(v === "all" ? null : v)}>

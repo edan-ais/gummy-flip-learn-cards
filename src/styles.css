@@ -3390,3 +3390,6 @@ html.is-native { --banner-h: 0px; }
 .task-progress.compact .task-progress-track { height: 8px; }
 .task-progress.compact .task-progress-label { font-size: 0.875rem; }
 @media (prefers-reduced-motion: reduce) { .task-progress-track > span { transition: none; } }
+
+/* Visible keyboard focus on the flashcard (WCAG 2.4.7) */
+.flip-card:focus-visible { outline: 3px solid #5b3fd0 !important; outline-offset: 4px !important; border-radius: 28px; }

@@ -113,6 +113,7 @@ function Memorize() {
 
   return (
     <main className="page compact">
+      <h1 className="sr-only">Memorize</h1>
       <SectionPills sections={data.sections} value={section} onChange={setSection} />
       <div className="mt-3 flex items-center gap-2">
         <Button variant="ghost" size="icon" className="gummy-icon sm" disabled={pos === 0} onClick={() => reset(pos - 1)} aria-label="Previous">

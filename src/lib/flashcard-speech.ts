@@ -1,7 +1,11 @@
 import { useCallback, useEffect, useRef, useState } from "react";
+import { toast } from "sonner";
 import { useServerFn } from "@tanstack/react-start";
 import { speak } from "./study.functions";
 import { useGems, useSpendGuard, actionError } from "./gems-client";
+
+const blocked = (e: unknown) => (e as { name?: string })?.name === "NotAllowedError";
+const BLOCKED_MSG = "Your browser paused the audio. Tap the speaker to play it.";
 
 export function speechWords(text: string) {
   return Array.from(text.matchAll(/\S+/g), (match) => ({ text: match[0], start: match.index ?? 0 }));
@@ -97,6 +101,7 @@ export function useFlashcardSpeech(text: string, enabled: boolean, rate: number,
       const fail = (e: unknown) => {
         if (my !== token.current) return;
         stop();
+        if (blocked(e)) { setError(BLOCKED_MSG); toast(BLOCKED_MSG); return; }
         setError("Audio couldn't start. Tap the speaker to try again.");
         actionError(e, "Could not read this aloud.");
       };
@@ -109,6 +114,7 @@ export function useFlashcardSpeech(text: string, enabled: boolean, rate: number,
     } catch (e) {
       if (my !== token.current) return;
       stop();
+      if (blocked(e)) { setError(BLOCKED_MSG); toast(BLOCKED_MSG); return; }
       setError("Audio couldn't start. Tap the speaker to try again.");
       actionError(e, "Could not read this aloud.");
     }
