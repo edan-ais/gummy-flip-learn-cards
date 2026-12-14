@@ -202,7 +202,10 @@ function RootComponent() {
                 if (main) {
                   main.id = "main-content";
                   main.setAttribute("tabindex", "-1");
-                  main.focus();
+                  const banner = document.querySelector<HTMLElement>(".get-app-banner");
+                  const bh = banner && getComputedStyle(banner).display !== "none" ? banner.getBoundingClientRect().height : 0;
+                  main.style.scrollMarginTop = `${Math.ceil(bh) + 8}px`;
+                  main.focus({ preventScroll: true });
                   main.scrollIntoView({ block: "start" });
                 }
               }}
