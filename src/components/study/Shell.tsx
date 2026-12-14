@@ -74,6 +74,24 @@ export function MiniPlayer() {
   const { pathname } = useLocation();
   const params = useParams({ strict: false }) as { examId?: string };
   if (!p.started || !p.current || pathname.endsWith("/podcast")) return null;
+
+  const close = () => {
+    p.close();
+    // The Close button is about to disappear. Keep the user in the current section.
+    const currentTab = document.querySelector<HTMLAnchorElement>(
+      ".study-tabbar .tab[data-active='true'], .app-tabbar .tab[data-active='true']",
+    );
+    if (currentTab) {
+      currentTab.focus({ preventScroll: true });
+    } else {
+      const main = document.querySelector<HTMLElement>(".app-frame main");
+      if (main) {
+        if (!main.hasAttribute("tabindex")) main.tabIndex = -1;
+        main.focus({ preventScroll: true });
+      }
+    }
+  };
+
   return (
     <div className="mini-player" data-tabs={!!params.examId}>
       <div className="flex min-w-0 flex-1 items-center gap-3 pl-1">
@@ -94,7 +112,7 @@ export function MiniPlayer() {
           <Play size={18} fill="currentColor" />
         )}
       </Button>
-      <Button variant="ghost" size="icon" className="gummy-icon sm shrink-0" onClick={p.close} aria-label="Close podcast player" title="Close podcast player"><X size={18} /></Button>
+      <Button variant="ghost" size="icon" className="gummy-icon sm shrink-0" onClick={close} aria-label="Close podcast player" title="Close podcast player"><X size={18} /></Button>
       <span className="mini-progress" style={{ width: `${(p.time / (p.duration || 1)) * 100}%` }} />
     </div>
   );

@@ -619,6 +619,10 @@
       color 0.2s,
       background 0.3s var(--spring);
   }
+  .tabbar .tab:focus-visible {
+    outline: 3px solid var(--primary);
+    outline-offset: -3px;
+  }
   .tab-icon {
     display: grid;
     place-items: center;
