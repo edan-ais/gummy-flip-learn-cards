@@ -464,7 +464,7 @@ function Onboarding() {
   const showBack = i > 2 && !["welcome", "build", "profile", "mistakes", "ignite", "born", "bonus", "boost", "pay1", "pay2", "lesson"].includes(step);
 
   return (
-    <div className="ob-root" data-step={step}>
+    <main id="main-content" className="ob-root" data-step={step}>
       <h1 className="sr-only">StudyLamb setup</h1>
       <div className="ob-top">
         {showBack ? <button type="button" className="ob-x" aria-label="Back" onClick={back}>‹</button> : <span className="ob-x" />}
@@ -473,6 +473,6 @@ function Onboarding() {
       </div>
       <div className="ob-body">{body}</div>
       <div className="ob-foot">{foot}</div>
-    </div>
+    </main>
   );
 }

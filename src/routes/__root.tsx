@@ -71,6 +71,8 @@ const BANNER_CSS = `
 .get-app-banner img{width:28px;height:28px;border-radius:8px}
 .get-app-banner a{display:inline-flex;align-items:center;min-height:32px;padding:0 14px;border-radius:999px;background:#fff;color:#5b3fd0;font-weight:800;text-decoration:none}
 html.is-native .get-app-banner{display:none}
+html:has(.ob-root) .get-app-banner{display:none}
+html:has(.ob-root){--banner-h:0px}
 `;
 
 /** Pinned to the top of the website at all times (never inside the installed apps). */
@@ -195,10 +197,13 @@ function RootComponent() {
               className="sr-only focus:not-sr-only focus:fixed focus:left-2 focus:top-2 focus:z-[100] focus:rounded-md focus:bg-background focus:px-3 focus:py-2 focus:text-sm focus:font-bold focus:text-foreground focus:shadow-lg focus:outline focus:outline-2 focus:outline-offset-2"
               onClick={(e) => {
                 e.preventDefault();
-                const main = document.querySelector("main");
-                if (main instanceof HTMLElement) {
+                const mains = Array.from(document.querySelectorAll<HTMLElement>("main"));
+                const main = mains.find((m) => m.offsetParent !== null || m.getClientRects().length > 0) ?? mains[0];
+                if (main) {
+                  main.id = "main-content";
                   main.setAttribute("tabindex", "-1");
                   main.focus();
+                  main.scrollIntoView({ block: "start" });
                 }
               }}
             >

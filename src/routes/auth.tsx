@@ -58,7 +58,7 @@ function Auth() {
   };
 
   return (
-    <main className="page auth-page flex min-h-dvh flex-col justify-center">
+    <main id="main-content" className="page auth-page flex min-h-dvh flex-col justify-center">
       <div className="mb-8 text-center animate-rise">
         <div className="flex justify-center"><BrandLogo /></div>
         <h1 className="page-title mt-4">StudyLamb</h1>
@@ -67,10 +67,10 @@ function Auth() {
       {(
         <div className="gummy-card space-y-3 animate-pop">
           <form onSubmit={submit} className="space-y-3">
-            <label htmlFor="auth-email" className="sr-only">Email</label>
-            <input id="auth-email" className="gummy-input !mt-0" type="email" inputMode="email" autoCapitalize="none" autoCorrect="off" required placeholder="Email" value={email} onChange={(e) => setEmail(e.target.value)} autoComplete="email" />
-            <label htmlFor="auth-password" className="sr-only">Password</label>
-            <input id="auth-password" className="gummy-input" type="password" required minLength={6} placeholder="Password" value={pw} onChange={(e) => setPw(e.target.value)} autoComplete={mode === "in" ? "current-password" : "new-password"} />
+            <label htmlFor="auth-email" className="block text-sm font-bold text-foreground">Email</label>
+            <input id="auth-email" className="gummy-input !mt-1" type="email" inputMode="email" autoCapitalize="none" autoCorrect="off" required placeholder="Email" value={email} onChange={(e) => setEmail(e.target.value)} autoComplete="email" />
+            <label htmlFor="auth-password" className="block text-sm font-bold text-foreground">Password</label>
+            <input id="auth-password" className="gummy-input !mt-1" type="password" required minLength={6} placeholder="Password" value={pw} onChange={(e) => setPw(e.target.value)} autoComplete={mode === "in" ? "current-password" : "new-password"} />
             <Button type="submit" className="gummy-btn w-full" data-variant="primary" disabled={busy}>
               {mode === "in" ? "Sign in" : "Create account"}
             </Button>

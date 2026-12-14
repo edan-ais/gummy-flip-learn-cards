@@ -1,5 +1,5 @@
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
-import { useEffect } from "react";
+import { useEffect, useRef, useState } from "react";
 import { BrandLogo, StudySplash } from "@/components/study/BrandLogo";
 import { supabase } from "@/integrations/supabase/client";
 import { warmAllLambyClips } from "@/lib/lamby-clips";
@@ -25,7 +25,7 @@ html:not(.sl-auth-check) .native-boot{display:none!important}
 .wl-btn{display:inline-flex;align-items:center;justify-content:center;min-height:52px;padding:0 26px;border-radius:16px;font-weight:800;font-size:17px;text-decoration:none}
 .wl-btn.primary{background:#5b3fd0;color:#fff}
 .wl-btn.ghost{background:#fff;color:#5b3fd0;border:2px solid #d9ccff}
-.wl-video{width:100%;aspect-ratio:1/1;border-radius:36px;object-fit:cover;background:#c3a8f5;display:block}
+.wl-vwrap{display:flex;flex-direction:column;align-items:center;gap:10px}.wl-pause{min-height:44px;padding:0 18px;border-radius:999px;border:2px solid #5b3fd0;background:#fff;color:#3d2a8f;font-weight:700;font-family:inherit;cursor:pointer}.wl-video{width:100%;aspect-ratio:1/1;border-radius:36px;object-fit:cover;background:#c3a8f5;display:block}
 .wl-features{display:grid;grid-template-columns:repeat(3,1fr);gap:16px;padding-bottom:48px}
 .wl-card{background:#fff;border-radius:24px;padding:24px;border:1px solid #e7defd}
 .wl-card h2{font-size:20px;margin:0 0 8px;font-weight:800}
@@ -64,7 +64,7 @@ function WebLanding() {
           <Link to="/" className="wl-brand"><BrandLogo compact /> StudyLamb</Link>
           <Link to="/auth" className="wl-link">Sign in</Link>
         </nav>
-        <header className="wl-hero">
+        <main id="main-content" className="wl-main"><header className="wl-hero">
           <div>
             <h1>Study smarter. Stress less. Ace your finals.</h1>
             <p>Add your class notes. Professor Lamby turns them into flashcards, memory drills, podcasts and practice exams that fit how you learn.</p>
@@ -73,7 +73,7 @@ function WebLanding() {
               <Link to="/auth" className="wl-btn ghost">I already have an account</Link>
             </div>
           </div>
-          <video className="wl-video" src="/lamby/wave.mp4" poster="/lamby/wave.jpg" autoPlay muted loop playsInline aria-label="Professor Lamby waving hello" />
+          <WaveVideo />
         </header>
         <section className="wl-features" aria-label="What you get">
           <div className="wl-card"><h2>Flashcards from your notes</h2><p>Paste or upload your notes and get cards you can flip, draw on and drill until they stick.</p></div>
@@ -85,6 +85,7 @@ function WebLanding() {
           <p>A quiet design, one clear step at a time, made for students who find studying hard to start.</p>
           <Link to="/onboarding" className="wl-btn primary">Try StudyLamb</Link>
         </section>
+        </main>
         <footer className="wl-foot">
           <Link to="/privacy">Privacy</Link>
           <Link to="/terms">Terms</Link>
@@ -100,6 +101,24 @@ function WebLanding() {
  *  In the installed apps the head script tags the page sl-auth-check before first paint, so the welcome stays hidden behind
  *  the thinking-Lamby splash until the saved session check finishes. A signed-in user goes straight into the app with no
  *  flash of the sign-in screen; only a signed-out visitor ever sees the welcome. */
+function WaveVideo() {
+  const ref = useRef<HTMLVideoElement>(null);
+  const [playing, setPlaying] = useState(true);
+  useEffect(() => {
+    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) { ref.current?.pause(); setPlaying(false); }
+  }, []);
+  const toggle = () => {
+    const v = ref.current; if (!v) return;
+    if (v.paused) { void v.play(); setPlaying(true); } else { v.pause(); setPlaying(false); }
+  };
+  return (
+    <div className="wl-vwrap">
+      <video ref={ref} className="wl-video" src="/lamby/wave.mp4" poster="/lamby/wave.jpg" autoPlay muted loop playsInline aria-label="Professor Lamby waving hello" />
+      <button type="button" className="wl-pause" onClick={toggle} aria-pressed={!playing}>{playing ? "Pause animation" : "Play animation"}</button>
+    </div>
+  );
+}
+
 function Landing() {
   const nav = useNavigate();
   useEffect(() => {

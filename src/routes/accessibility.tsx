@@ -18,7 +18,7 @@ export const Route = createFileRoute("/accessibility")({
 
 function AccessibilityPage() {
   return (
-    <main className="page" aria-labelledby="a11y-title">
+    <main id="main-content" className="page" aria-labelledby="a11y-title">
       <h1 id="a11y-title" className="page-title">
         Accessibility statement
       </h1>
