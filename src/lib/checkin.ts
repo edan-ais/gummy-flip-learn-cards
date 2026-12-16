@@ -29,7 +29,7 @@ export function pickPrize(r: number): number {
   return BOX_PRIZES[0].amount;
 }
 
-export type CheckinState = { days: string[]; claimed: string | null; boxes: { date: string; amount: number }[] };
+export type CheckinState = { days: string[]; claimed: string | null; boxes: { date: string; amount: number }[]; foods?: Record<string, string> };
 export const EMPTY_CHECKIN: CheckinState = { days: [], claimed: null, boxes: [] };
 
 const DAY = 86_400_000;
@@ -80,4 +80,13 @@ export function withCheckin(s: CheckinState, today: string): CheckinState | null
   const last = [...s.days].sort().at(-1);
   if (last && today < last) return null;
   return { ...s, days: [...s.days, today].sort().slice(-60) };
+}
+
+export const isFoodId = (f: unknown): f is string => typeof f === "string" && /^[a-z0-9][a-z0-9_-]{0,39}$/i.test(f);
+
+/** Remember the snack picked on a checked-in day. The first snack of a day stays; days that fell out of the history are dropped. */
+export function withSnack(s: CheckinState, day: string, food: string): CheckinState | null {
+  if (!isFoodId(food) || !s.days.includes(day) || s.foods?.[day]) return null;
+  const foods = Object.fromEntries(Object.entries({ ...s.foods, [day]: food }).filter(([d]) => s.days.includes(d)));
+  return { ...s, foods };
 }

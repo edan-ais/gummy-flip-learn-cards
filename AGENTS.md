@@ -27,3 +27,6 @@
 - Classes use shared ClassArtwork and a user-scoped local last-opened exam hint for Continue, falling back to an available class; exam management expands in place. Why: prioritize returning to study without changing study data or rules.
 - Render AppTopBar from the exam layout with its cached daily-review count, and from the authenticated shell elsewhere; both tab bars share dimensions. Why: keep live progress in one header without duplicate balance controls or extra reads.
 - Website front pages (`/` web landing, `/download`) share `src/components/web/Marketing.tsx` (CSS, nav, footer, store badges, Lamby clips) and store links live in `src/lib/stores.ts`; these styles are scoped to `.web-landing` and never load in the installed apps or signed-in screens. Why: the website look can change without touching the app.
+- `/courses` tiles link straight into a class; class/exam add, rename and delete live in `ClassManager` inside the class. Why: one tap opens a class.
+- Date inputs use `DateField` (native on touch, calendar popover with a mouse); the app banner renders only on `/` and `/download`. Why: web polish without touching the tool.
+- `/auth/confirm` spends the emailed token only on button press; Lamby's snack per day is stored via `withSnack` and shown on the streak calendar. Why: mail scanners must not use up links; the calendar never guesses.

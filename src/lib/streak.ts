@@ -55,3 +55,11 @@ export function useTodayReviews() {
   });
   return q.data ?? 0;
 }
+
+/** The snack fed to Lamby on each day (YYYY-MM-DD -> food id), for the streak calendar. */
+export function useFedSnacks(): Record<string, string> {
+  const get = useServerFn(getCheckin);
+  const today = localDayKey();
+  const q = useQuery({ queryKey: ["checkin", today], staleTime: 30_000, queryFn: () => get({ data: { today } }) });
+  return (q.data as { foods?: Record<string, string> } | undefined)?.foods ?? {};
+}

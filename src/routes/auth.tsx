@@ -1,6 +1,7 @@
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
 import { toast } from "sonner";
+import { MailCheck } from "lucide-react";
 import { BrandLogo } from "@/components/study/BrandLogo";
 import { supabase } from "@/integrations/supabase/client";
 import { Button } from "@/components/ui/button";
@@ -27,7 +28,7 @@ export const Route = createFileRoute("/auth")({
 function Auth() {
   const { redirect } = Route.useSearch();
   const nav = useNavigate();
-  const [mode, setMode] = useState<"in" | "up">("in");
+  const [mode, setMode] = useState<"in" | "up" | "forgot" | "sent">("in");
   const [email, setEmail] = useState("");
   const [pw, setPw] = useState("");
   const [busy, setBusy] = useState(false);
@@ -51,10 +52,12 @@ function Auth() {
     if (r.error) return toast.error(mode === "up" ? "Not yet. Check your email, or try signing in." : r.error.message);
   };
 
-  const forgot = async () => {
-    if (!email) return toast("Type your email first, then tap Forgot password.");
-    const r = await studyPasswordReset({ data: { email } }).catch(() => null);
-    toast(r?.message ?? "If that email can use StudyLamb, a message is on its way.");
+  const forgot = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setBusy(true);
+    await studyPasswordReset({ data: { email: email.trim().toLowerCase() } }).catch(() => null);
+    setBusy(false);
+    setMode("sent");
   };
 
   return (
@@ -64,7 +67,32 @@ function Auth() {
         <h1 className="page-title mt-4">StudyLamb</h1>
         <p className="mt-2 text-muted-foreground">Recall it. Draw it. Hear it.</p>
       </div>
-      {(
+      {mode === "sent" ? (
+        <div className="gummy-card auth-sent space-y-3 animate-pop" role="status">
+          <span className="auth-sent-icon" aria-hidden><MailCheck size={30} /></span>
+          <h2>Check your email</h2>
+          <p>If <strong>{email.trim().toLowerCase()}</strong> has a StudyLamb account, we just sent a link to choose a new password.</p>
+          <ol>
+            <li>Open the email called <strong>Reset your StudyLamb password</strong>.</li>
+            <li>Tap <strong>Choose a new password</strong>.</li>
+            <li>Type your new password and save it.</li>
+          </ol>
+          <p className="caption">It can take a minute. Look in your spam or junk folder too.</p>
+          <Button type="button" className="gummy-btn w-full" data-variant="primary" onClick={() => setMode("in")}>Back to sign in</Button>
+          <Button variant="link" type="button" className="w-full text-center text-sm font-bold text-primary" onClick={() => setMode("forgot")}>Use a different email or send it again</Button>
+        </div>
+      ) : mode === "forgot" ? (
+        <div className="gummy-card space-y-3 animate-pop">
+          <form onSubmit={forgot} className="space-y-3">
+            <h2 className="text-lg font-bold">Reset your password</h2>
+            <p className="text-muted-foreground">Type the email you signed up with. We'll send you a link to choose a new password.</p>
+            <label htmlFor="reset-email" className="block text-sm font-bold text-foreground">Email</label>
+            <input id="reset-email" autoFocus className="gummy-input !mt-1" type="email" inputMode="email" autoCapitalize="none" autoCorrect="off" required placeholder="Email" value={email} onChange={(e) => setEmail(e.target.value)} autoComplete="email" />
+            <Button type="submit" className="gummy-btn w-full" data-variant="primary" disabled={busy}>{busy ? "Sending…" : "Send reset link"}</Button>
+          </form>
+          <Button variant="link" type="button" className="w-full text-center text-sm font-bold text-primary" onClick={() => setMode("in")}>Back to sign in</Button>
+        </div>
+      ) : (
         <div className="gummy-card space-y-3 animate-pop">
           <form onSubmit={submit} className="space-y-3">
             <label htmlFor="auth-email" className="block text-sm font-bold text-foreground">Email</label>
@@ -75,7 +103,7 @@ function Auth() {
               {mode === "in" ? "Sign in" : "Create account"}
             </Button>
           </form>
-          {mode === "in" && <Button variant="link" type="button" className="w-full text-center text-sm font-bold text-primary" onClick={forgot}>Forgot password?</Button>}
+          {mode === "in" && <Button variant="outline" type="button" className="gummy-btn w-full" data-variant="ghost" onClick={() => setMode("forgot")}>Forgot password?</Button>}
           <Button variant="link" type="button" className="w-full text-center text-sm font-bold text-primary" onClick={() => setMode(mode === "in" ? "up" : "in")}>
             {mode === "in" ? "New here? Create an account" : "Have an account? Sign in"}
           </Button>

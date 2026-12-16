@@ -2,7 +2,7 @@ import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 import {
-  EMPTY_CHECKIN, boxEarnedOn, checkinStatus, isDayKey, pickPrize, withCheckin, type CheckinState,
+  EMPTY_CHECKIN, boxEarnedOn, checkinStatus, isDayKey, isFoodId, pickPrize, withCheckin, withSnack, type CheckinState,
 } from "./checkin";
 
 const Input = z.object({ today: z.string().regex(/^\d{4}-\d{2}-\d{2}$/) });
@@ -23,6 +23,7 @@ async function load(userId: string) {
     days: Array.isArray(raw.days) ? raw.days.filter(isDayKey) : [],
     claimed: isDayKey(raw.claimed) ? raw.claimed : null,
     boxes: Array.isArray(raw.boxes) ? raw.boxes.slice(-5) : [],
+    foods: Object.fromEntries(Object.entries((raw.foods && typeof raw.foods === "object" ? raw.foods : {}) as Record<string, unknown>).filter((e): e is [string, string] => isDayKey(e[0]) && isFoodId(e[1]))),
   };
   return { supabaseAdmin, settings, state: { ...EMPTY_CHECKIN, ...state } };
 }
@@ -33,7 +34,7 @@ async function save(supabaseAdmin: Awaited<ReturnType<typeof load>>["supabaseAdm
   if (error) throw new Error("Couldn't save your check-in. Please try again.");
 }
 
-const view = (state: CheckinState, today: string) => ({ ...checkinStatus(state, today), days: state.days, lastBox: state.boxes.at(-1) ?? null });
+const view = (state: CheckinState, today: string) => ({ ...checkinStatus(state, today), days: state.days, foods: state.foods ?? {}, lastBox: state.boxes.at(-1) ?? null });
 
 export const getCheckin = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
@@ -46,11 +47,14 @@ export const getCheckin = createServerFn({ method: "POST" })
 /** Check in for today. Safe to repeat: a second tap on the same day changes nothing. */
 export const checkIn = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
-  .inputValidator((d) => Input.parse(d))
+  .inputValidator((d) => Input.extend({ food: z.string().max(40).optional() }).parse(d))
   .handler(async ({ data, context }) => {
     if (!dayOk(data.today)) throw new Error("Your device date looks off. Check its date and time settings.");
     const { supabaseAdmin, settings, state } = await load(context.userId);
-    const next = withCheckin(state, data.today);
+    const checked = withCheckin(state, data.today);
+    // The snack fed to Lamby is kept with the day, so the streak calendar can show it.
+    const fed = data.food ? withSnack(checked ?? state, data.today, data.food) : null;
+    const next = fed ?? checked;
     if (!next) return view(state, data.today);
     await save(supabaseAdmin, context.userId, settings, next);
     return view(next, data.today);

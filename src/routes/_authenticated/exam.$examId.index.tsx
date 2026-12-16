@@ -19,6 +19,8 @@ import { CalendarDays } from "lucide-react";
 import { isScript, SCRIPT_MIME } from "@/lib/scripts";
 import { ScriptEditor } from "@/components/study/ScriptEditor";
 import { Button } from "@/components/ui/button";
+import { ClassManager } from "@/components/study/ClassManager";
+import { DateField } from "@/components/study/DateField";
 
 export const Route = createFileRoute("/_authenticated/exam/$examId/")({
   head: () => ({
@@ -56,6 +58,7 @@ function ExamHome() {
     <p className="eyebrow">Word-for-word script</p><h1 className="page-title">{data.exam.title}</h1>
     <div className="mt-4 flex flex-wrap gap-2"><Link to="/exam/$examId/memorize" params={{ examId }} className="gummy-btn">Memorize</Link><Link to="/exam/$examId/podcast" params={{ examId }} className="gummy-chip">Listen</Link><Button variant="outline" className="gummy-chip" onClick={() => setEditingScript(!editingScript)}><Pencil size={16} /> {editingScript ? "Cancel edit" : "Edit script"}</Button></div>
     <div className="mt-5">{editingScript ? <ScriptEditor examId={examId} courseId={data.exam.course_id} initialTitle={data.exam.title} initialText={data.materials.find((m) => m.mime === SCRIPT_MIME)?.extracted_text ?? ""} onSaved={async () => { await qc.invalidateQueries({ queryKey: ["exam", examId] }); await qc.invalidateQueries({ queryKey: ["courses"] }); setEditingScript(false); toast.success("Script saved."); }} /> : <p className="whitespace-pre-wrap leading-relaxed">{data.materials.find((m) => m.mime === SCRIPT_MIME)?.extracted_text}</p>}</div>
+    <ClassManager courseId={data.exam.course_id} examId={examId} />
   </main>;
 
   if (data.exam.status !== "ready")
@@ -94,6 +97,7 @@ function ExamHome() {
             <RefreshCw size={16} /> {busy ? "Working…" : "Try again"}
           </button>
         </div>
+        <ClassManager courseId={data.exam.course_id} examId={examId} />
       </main>
     );
 
@@ -132,6 +136,7 @@ function ExamHome() {
       </Link>
 
       {own && data.sections.length > 0 && <ChaptersCard examId={examId} />}
+      <ClassManager courseId={data.exam.course_id} examId={examId} />
 
       </div>
       <div className="exam-notes">
@@ -212,13 +217,12 @@ function PlanCard({ examId }: { examId: string }) {
           </button>
         ))}
       </div>
-      <input
-        type="date"
+      <DateField
         className="gummy-input due-date-input mt-3"
-        aria-label="Due date"
+        label="Due date"
         value={data.plan.due_date ?? ""}
         min={new Date().toISOString().slice(0, 10)}
-        onChange={(e) => savePlan({ due_date: e.target.value || null })}
+        onChange={(v) => savePlan({ due_date: v || null })}
       />
       <p className="caption mt-2" data-pace={data.pace.mode}>{paceLabel(data.pace)}</p>
     </div>

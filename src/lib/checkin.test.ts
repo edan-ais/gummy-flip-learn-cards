@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { BOX_PRIZES, BOX_STREAK, boxExpected, boxWorstCaseUsd, checkinStatus, pickPrize, withCheckin, boxEarnedOn, type CheckinState } from "./checkin";
+import { BOX_PRIZES, BOX_STREAK, boxExpected, boxWorstCaseUsd, checkinStatus, pickPrize, withCheckin, withSnack, boxEarnedOn, type CheckinState } from "./checkin";
 import { FREE_BUDGET_USD_PER_STUDENT } from "./gems";
 
 const st = (days: string[], claimed: string | null = null): CheckinState => ({ days, claimed, boxes: [] });
@@ -48,5 +48,16 @@ describe("mystery box prizes", () => {
     expect(boxExpected()).toBeGreaterThan(4);
     expect(boxExpected()).toBeLessThan(8);
     expect(boxWorstCaseUsd()).toBeLessThan(FREE_BUDGET_USD_PER_STUDENT / 4);
+  });
+});
+
+describe("snack of the day", () => {
+  it("remembers the snack picked on a checked-in day", () => {
+    expect(withSnack(st(["2026-12-01"]), "2026-12-01", "apple")?.foods).toEqual({ "2026-12-01": "apple" });
+  });
+  it("keeps the first snack of a day and ignores days that were not checked in", () => {
+    const s = { ...st(["2026-12-01"]), foods: { "2026-12-01": "apple" } };
+    expect(withSnack(s, "2026-12-01", "carrot")).toBeNull();
+    expect(withSnack(st(["2026-12-01"]), "2026-12-02", "apple")).toBeNull();
   });
 });

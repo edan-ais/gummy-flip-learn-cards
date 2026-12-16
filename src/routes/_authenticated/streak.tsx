@@ -3,7 +3,9 @@ import { useQuery } from "@tanstack/react-query";
 import { useMemo, useState } from "react";
 import { ChevronLeft, ChevronRight, Star } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
-import { useFedDays } from "@/lib/streak";
+import { useFedDays, useFedSnacks } from "@/lib/streak";
+import { ALL_FOODS } from "@/lib/foods";
+import { localDayKey } from "@/lib/checkin";
 import { CheckInCard } from "@/components/study/CheckInCard";
 
 export const Route = createFileRoute("/_authenticated/streak")({
@@ -30,6 +32,7 @@ function StreakPage() {
     },
   });
   const fed = useFedDays();
+  const snacks = useFedSnacks();
   const [offset, setOffset] = useState(0);
   const stats = useMemo(() => {
     const all = [...(q.data ?? []), ...fed];
@@ -79,11 +82,14 @@ function StreakPage() {
           {["S", "M", "T", "W", "T", "F", "S"].map((d, i) => <span key={i} className="text-xs text-muted-foreground">{d}</span>)}
           {cells.map((n, i) => {
             if (n === null) return <span key={i} />;
-            const on = stats.days.has(key(new Date(first.getFullYear(), first.getMonth(), n)));
+            const day = new Date(first.getFullYear(), first.getMonth(), n);
+            const on = stats.days.has(key(day));
+            const snack = ALL_FOODS.find((f) => f.id === snacks[localDayKey(day)]);
             return (
-              <span key={i} aria-label={on ? `Studied on day ${n}` : undefined}
-                style={{ aspectRatio: "1", display: "grid", placeItems: "center", borderRadius: 999, fontSize: 13, fontWeight: 700,
-                  background: on ? "var(--primary)" : "transparent", color: on ? "var(--primary-foreground)" : "inherit", opacity: on ? 1 : .6 }}>{n}</span>
+              <span key={i} className="streak-day" data-on={on} data-snack={Boolean(snack)}
+                aria-label={snack ? `Day ${n}: fed Lamby a ${snack.label.toLowerCase()}` : on ? `Studied on day ${n}` : undefined}>
+                {snack ? <><img src={snack.src} alt="" loading="lazy" /><small>{n}</small></> : n}
+              </span>
             );
           })}
         </div>

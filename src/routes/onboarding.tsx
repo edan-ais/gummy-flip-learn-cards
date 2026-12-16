@@ -1,4 +1,5 @@
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
+import { DateField } from "@/components/study/DateField";
 import { useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
 import { shrinkImage } from "@/lib/shrink-image";
@@ -331,7 +332,7 @@ function Onboarding() {
       foot = <Btn label="CONTINUE" onClick={next} disabled={!what.length} />;
       break;
     case "when":
-      body = (<><Lamby text="When is your final?" /><div className="ob-list">{WHEN.map((w, n) => <Opt key={w.t} label={w.t} on={whenIdx === n && !whenDate} onClick={() => { setWhenIdx(n); setWhenDate(""); }} />)}</div><div className="ob-form"><input aria-label="Exact date of your final" type="date" min={new Date().toISOString().slice(0, 10)} value={whenDate} onChange={(e) => setWhenDate(e.target.value)} /></div><div className="ob-fine">Or pick the exact date.</div></>);
+      body = (<><Lamby text="When is your final?" /><div className="ob-list">{WHEN.map((w, n) => <Opt key={w.t} label={w.t} on={whenIdx === n && !whenDate} onClick={() => { setWhenIdx(n); setWhenDate(""); }} />)}</div><div className="ob-form"><DateField label="Exact date of your final" min={new Date().toISOString().slice(0, 10)} value={whenDate} onChange={setWhenDate} /></div><div className="ob-fine">Or pick the exact date.</div></>);
       foot = <Btn label="CONTINUE" onClick={next} disabled={whenIdx === null && !whenDate} />;
       break;
     case "know":

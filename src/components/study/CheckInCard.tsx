@@ -21,12 +21,13 @@ export function CheckInCard() {
   const [reveal, setReveal] = useState<null | { stage: "shake" | "won"; amount: number | null }>(null);
   const c = q.data;
 
-  const check = async () => {
+  const check = async (food?: string) => {
+    const already = Boolean(c?.checkedToday);
     setBusy(true);
     try {
-      const r = await doCheckIn({ data: { today } });
+      const r = await doCheckIn({ data: food ? { today, food } : { today } });
       qc.setQueryData(["checkin", today], r);
-      toast.success(r.boxReady ? "Checked in. Your mystery box is ready!" : "Checked in for today.");
+      if (!already) toast.success(r.boxReady ? "Checked in. Your mystery box is ready!" : "Checked in for today.");
     } catch (e) { toast.error(e instanceof Error ? e.message : "Couldn't check in. Please try again."); }
     finally { setBusy(false); }
   };
@@ -53,7 +54,7 @@ export type CheckInData = { progress: number; checkedToday: boolean; boxReady: b
 type Reveal = null | { stage: "shake" | "won"; amount: number | null };
 
 export function CheckInView({ c, busy, reveal, onCheck, onOpen, onClose }: {
-  c: CheckInData | undefined; busy: boolean; reveal: Reveal; onCheck: () => void; onOpen: () => void; onClose: () => void;
+  c: CheckInData | undefined; busy: boolean; reveal: Reveal; onCheck: (food?: string) => void; onOpen: () => void; onClose: () => void;
 }) {
   const progress = c?.progress ?? 0;
   return (
@@ -97,7 +98,7 @@ export function CheckInView({ c, busy, reveal, onCheck, onOpen, onClose }: {
 const SEEN_KEY = "studylamb.fedshown";
 
 /** Lamby waits with a thought bubble, munches when a snack is dropped on her, and grows rounder as the week goes. */
-export function LambyStage({ c, busy, onFeed }: { c: CheckInData | undefined; busy: boolean; onFeed: () => void }) {
+export function LambyStage({ c, busy, onFeed }: { c: CheckInData | undefined; busy: boolean; onFeed: (food?: string) => void }) {
   const lamby = useRef<HTMLDivElement>(null);
   const vid = useRef<HTMLVideoElement>(null);
   const [drag, setDrag] = useState<{ id: string; x: number; y: number } | null>(null);
@@ -134,7 +135,7 @@ export function LambyStage({ c, busy, onFeed }: { c: CheckInData | undefined; bu
     setMunch(true);
     const v = vid.current;
     if (v) { if (!start.current?.moved) { try { v.currentTime = 0; } catch { /* Ignore. */ } } void v.play().catch(() => {}); }
-    if (!c?.checkedToday) onFeed();
+    onFeed(snack || undefined);
     try { localStorage.setItem(SEEN_KEY, localDayKey()); } catch { /* Storage can be disabled. */ }
     setTimeout(() => { setMunch(false); setSeen(true); }, EAT_MS);
   };

@@ -71,7 +71,7 @@ html:has(.ob-root) .get-app-banner{display:none}
 html:has(.ob-root){--banner-h:0px}
 `;
 
-/** Pinned to the top of the website at all times (never inside the installed apps). */
+/** Pinned to the top of the advertising pages only (welcome and download), never inside the tool or the installed apps. */
 function GetAppBanner() {
   return (
     <div className="get-app-banner" role="region" aria-label="Get the StudyLamb app">
@@ -177,7 +177,7 @@ function RootComponent() {
     <QueryClientProvider client={queryClient}>
       <SettingsProvider>
         <PlayerProvider>
-          <GetAppBanner />
+          {(pathname === "/" || pathname === "/download") && <GetAppBanner />}
           <div className="app-frame">
             <a
               href="#main-content"
