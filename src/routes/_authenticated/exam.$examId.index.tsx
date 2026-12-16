@@ -12,7 +12,7 @@ import { mastery } from "@/lib/srs";
 import { useSettings } from "@/lib/settings";
 import { processExam } from "@/lib/study.functions";
 import { LowBalanceNudge } from "@/lib/gems-client";
-import { paceLabel, todayCount, type PlanKind } from "@/lib/pacing";
+import { todayCount, type PlanKind } from "@/lib/pacing";
 import { NotesPanel } from "@/components/study/NotesPanel";
 import { supabase } from "@/integrations/supabase/client";
 import { CalendarDays } from "lucide-react";
@@ -56,7 +56,7 @@ function ExamHome() {
   const own = !data.exam.is_sample;
 
   if (isScript(data.materials)) return <main className="page">
-    <p className="eyebrow">Word-for-word script</p><h1 className="page-title">{data.exam.title}</h1>
+    <h1 className="page-title">{data.exam.title}</h1>
     <div className="mt-4 flex flex-wrap gap-2"><Link to="/exam/$examId/memorize" params={{ examId }} className="gummy-btn">Memorize</Link><Link to="/exam/$examId/podcast" params={{ examId }} className="gummy-chip">Listen</Link><Button variant="outline" className="gummy-chip" onClick={() => setEditingScript(!editingScript)}><Pencil size={16} /> {editingScript ? "Cancel edit" : "Edit script"}</Button></div>
     <div className="mt-5">{editingScript ? <ScriptEditor examId={examId} courseId={data.exam.course_id} initialTitle={data.exam.title} initialText={data.materials.find((m) => m.mime === SCRIPT_MIME)?.extracted_text ?? ""} onSaved={async () => { await qc.invalidateQueries({ queryKey: ["exam", examId] }); await qc.invalidateQueries({ queryKey: ["courses"] }); setEditingScript(false); toast.success("Script saved."); }} /> : <p className="whitespace-pre-wrap leading-relaxed">{data.materials.find((m) => m.mime === SCRIPT_MIME)?.extracted_text}</p>}</div>
     <ClassManager courseId={data.exam.course_id} examId={examId} />
@@ -111,7 +111,6 @@ function ExamHome() {
   return (
     <main className="page today-home">
       <LowBalanceNudge />
-      <p className="eyebrow">{data.exam.course?.title}</p>
       <h1 className="page-title">{data.exam.title}</h1>
 
       <section className="today-card" aria-label="Today">
@@ -241,7 +240,6 @@ function PlanCard({ examId }: { examId: string }) {
         min={new Date().toISOString().slice(0, 10)}
         onChange={(v) => savePlan({ due_date: v || null })}
       />
-      <p className="caption mt-2" data-pace={data.pace.mode}>{paceLabel(data.pace)}</p>
     </div>
   );
 }

@@ -3470,5 +3470,5 @@ html.is-native { --banner-h: 0px; }
 .today-tool small { position: absolute; top: -6px; right: -8px; padding: 0 7px; border-radius: 999px; background: var(--primary); color: var(--primary-foreground); font-size: 11px; line-height: 20px; font-weight: 700; }
 .today-tool[aria-expanded="true"] small { background: var(--card); color: var(--primary); }
 .today-panel { margin-top: 10px; }
-@media (min-width: 1024px) { .app-frame:has(.tabbar) main.page.today-home, .exam-layout > main.page.today-home { max-width: 680px; } .today-card { padding: 28px 28px 24px; } }
+@media (min-width: 1024px) { .app-frame:has(.tabbar) main.page.today-home, .exam-layout > main.page.today-home { max-width: 960px; } .today-card { padding: 36px 48px 32px; } }
 @media (prefers-reduced-motion: reduce) { .today-tool, .today-ring-fill { transition: none; } }

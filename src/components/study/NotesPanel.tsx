@@ -134,10 +134,8 @@ function AddMaterials({ examId }: { examId: string }) {
           <Camera size={18} /> Camera
         </button>
       </div>
-      {task ? (
+      {task && (
         <div className="mt-3"><TaskProgress compact label="Reading your new pages" startedAt={task.startedAt} estSeconds={task.est} cost={task.cost} /></div>
-      ) : (
-        <p className="caption mt-2 text-center">Add more chapter pages — the study set updates to include them.</p>
       )}
       <input ref={fileRef} type="file" hidden multiple accept=".pdf,image/*,.docx,.txt,.md,text/plain" onChange={(e) => add(e.target.files)} />
       <input ref={camRef} type="file" hidden accept="image/*" capture="environment" onChange={(e) => add(e.target.files)} />
