@@ -6,8 +6,8 @@ import { SCRIPT_MIME, SCRIPT_SOURCE, scriptPassages } from "./scripts";
 /** Saving literal script text uses no AI and costs no BrainBucks. */
 export const saveScript = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
-  .inputValidator((input: { examId: string; courseId: string; title: string; text: string }) =>
-    z.object({ examId: z.string().uuid(), courseId: z.string().uuid(), title: z.string().trim().min(1), text: z.string().refine((s) => s.trim().length > 0) }).parse(input))
+  .inputValidator((input: { examId: string; courseId: string; title: string; text: string; courseTitle?: string | undefined }) =>
+    z.object({ examId: z.string().uuid(), courseId: z.string().uuid(), title: z.string().trim().min(1), text: z.string().refine((s) => s.trim().length > 0), courseTitle: z.string().trim().max(120).optional() }).parse(input))
   .handler(async ({ data, context }) => {
     const sb = context.supabase;
     const check = (error: unknown) => { if (error) throw new Error("Your script couldn't be saved. Please try again."); };
@@ -19,7 +19,11 @@ export const saveScript = createServerFn({ method: "POST" })
       if (!material?.some((m) => m.mime === SCRIPT_MIME)) throw new Error("This is not a script.");
     }
     if (!existing) {
-      check((await sb.from("courses").upsert({ id: data.courseId, owner_id: context.userId, title: data.title, color: "sky" })).error);
+      // Memorization can go into a class the student already has; only a brand-new class is created here, and never renamed.
+      const { data: course, error: courseError } = await sb.from("courses").select("owner_id").eq("id", data.courseId).maybeSingle();
+      check(courseError);
+      if (course && course.owner_id !== context.userId) throw new Error("Class not found.");
+      if (!course) check((await sb.from("courses").insert({ id: data.courseId, owner_id: context.userId, title: data.courseTitle || data.title, color: "sky" })).error);
       check((await sb.from("exams").insert({ id: data.examId, course_id: data.courseId, owner_id: context.userId, title: data.title, status: "processing" })).error);
       check((await sb.from("materials").insert({ exam_id: data.examId, name: "Original script", mime: SCRIPT_MIME, extracted_text: data.text })).error);
     }

@@ -5,7 +5,8 @@ import sampleCards from "@/data/sample-cards.json";
 import sampleQuestions from "@/data/sample-questions.json";
 import sampleNotes from "@/data/sample-notes.txt?raw";
 import { schedule, type Grade, type ReviewState } from "./srs";
-import { pace, type Pace, type Plan } from "./pacing";
+import { lessonPlan, pace, type Pace, type Plan } from "./pacing";
+import { useSettings } from "./settings";
 
 export type Card = Pick<Tables<"cards">, "id" | "exam_id" | "section_id" | "position" | "q" | "a" | "source">;
 export type Question = Pick<Tables<"questions">, "id" | "exam_id" | "section_id" | "position" | "q" | "a">;
@@ -84,7 +85,7 @@ export const examQuery = (examId: string) =>
         states,
         today: ev.count ?? 0,
         plan: p,
-        pace: pace(p.due_date, newCount),
+        pace: pace(p.due_date, newCount, new Date(), p.kind),
       };
     },
   });
@@ -95,7 +96,7 @@ export function useGrade(examId: string) {
   return async (itemId: string, kind: "card" | "question" | "memorize", grade: Grade) => {
     const key = examQuery(examId).queryKey;
     const b = qc.getQueryData<ExamBundle>(key);
-    const next = schedule(b?.states.get(itemId), itemId, grade);
+    const next = { ...schedule(b?.states.get(itemId), itemId, grade), updated_at: new Date().toISOString() };
     if (b) {
       const states = new Map(b.states);
       states.set(itemId, next);
@@ -109,7 +110,6 @@ export function useGrade(examId: string) {
         user_id: u.user.id,
         exam_id: examId,
         kind,
-        updated_at: new Date().toISOString(),
       }),
       supabase.from("study_events").insert({ user_id: u.user.id, exam_id: examId, kind: "review", value: grade }),
     ]);
@@ -119,4 +119,10 @@ export function useGrade(examId: string) {
 export async function logEvent(examId: string, kind: string, value: string) {
   const { data: u } = await supabase.auth.getUser();
   if (u.user) await supabase.from("study_events").insert({ user_id: u.user.id, exam_id: examId, kind, value });
+}
+
+/** The class's lesson plan for a set of cards or questions, shaped by due date, kind and the daily card count. */
+export function useLessonPlan<T extends { id: string }>(data: ExamBundle, items: T[]) {
+  const { s } = useSettings();
+  return lessonPlan(items, data.states, data.plan, s.dailyGoal, data.today);
 }

@@ -7,6 +7,32 @@
 import { supabase } from "@/integrations/supabase/client";
 import { ALL_FOODS } from "@/lib/foods";
 import { type CheckinState } from "@/lib/checkin";
+import { lessonPlan, type PlanKind } from "@/lib/pacing";
+import { type ReviewState } from "@/lib/srs";
+import { refreshReminders, remindersOn, type DueDate } from "@/lib/reminders";
+
+/** Every due date the student has set: the plan on a class, or the exam's own date when no plan was saved. */
+export async function planDueDates(): Promise<(DueDate & { examId: string; kind: PlanKind })[]> {
+  const [{ data: exams }, { data: plans }] = await Promise.all([
+    supabase.from("exams").select("id,title,exam_date,is_sample").limit(200),
+    supabase.from("exam_plans").select("exam_id,kind,due_date").limit(200),
+  ]);
+  const plan = new Map((plans ?? []).map((p) => [p.exam_id, p]));
+  return (exams ?? []).flatMap((e) => {
+    const p = plan.get(e.id);
+    const date = p ? p.due_date : e.is_sample ? null : e.exam_date;
+    return date ? [{ examId: e.id, title: e.title, date: String(date).slice(0, 10), kind: ((p?.kind as PlanKind | undefined) ?? "exam") }] : [];
+  });
+}
+
+/** Reschedule every reminder from the current plans. Call when a due date, kind or daily count changes, and on app open. */
+export async function refreshPlanReminders(): Promise<void> {
+  if (!isNative()) return;
+  try {
+    await refreshReminders(await planDueDates());
+    await refreshSmartReminders(remindersOn());
+  } catch { /* stay quiet: reminders are best effort */ }
+}
 
 type Cap = { isNativePlatform?: () => boolean };
 const isNative = () => Boolean((window as unknown as { Capacitor?: Cap }).Capacitor?.isNativePlatform?.());
@@ -125,14 +151,15 @@ export async function gatherSmartInput(now = new Date()): Promise<SmartInput | n
   const { data: u } = await supabase.auth.getUser();
   if (!u.user) return null;
 
-  const [{ data: exams }, { data: reviews }, { data: events }, { data: attempts }, { data: materials }, { data: cards }, { data: profile }] = await Promise.all([
+  const [{ data: exams }, { data: reviews }, { data: events }, { data: attempts }, { data: materials }, { data: cards }, { data: profile }, dueDates] = await Promise.all([
     supabase.from("exams").select("id,title,exam_date,created_at").eq("is_sample", false).limit(50),
-    supabase.from("review_state").select("exam_id,due_at,updated_at").limit(5000),
+    supabase.from("review_state").select("exam_id,item_id,due_at,updated_at,reps,lapses,interval_days,ease").limit(5000),
     supabase.from("study_events").select("kind,exam_id,created_at").gte("created_at", new Date(now.getTime() - 8 * 86_400_000).toISOString()).limit(10000),
     supabase.from("exam_attempts").select("exam_id,results,created_at").eq("finished", true).gte("created_at", new Date(now.getTime() - 30 * 86_400_000).toISOString()).order("created_at", { ascending: false }).limit(50),
     supabase.from("materials").select("exam_id,created_at").limit(200),
-    supabase.from("cards").select("exam_id").limit(5000),
+    supabase.from("cards").select("id,exam_id").limit(5000),
     supabase.from("profiles").select("settings").eq("id", u.user.id).maybeSingle(),
+    planDueDates().catch(() => []),
   ]);
 
   const examList = (exams ?? []) as ExamRow[];
@@ -153,11 +180,26 @@ export async function gatherSmartInput(now = new Date()): Promise<SmartInput | n
   sd.setDate(sd.getDate() - 1);
   while (allDays.has(dayKey(sd))) { streak++; sd.setDate(sd.getDate() - 1); }
 
-  // Cards due by tomorrow 9am (the fire time), grouped by class.
+  // Cards on tomorrow morning's plate (the fire time), grouped by class. Classes with a due date follow
+  // their lesson plan, so a closer date, a different kind of work or a new daily count changes the number.
   const horizon = at(now, 1, 9, 0);
-  const dueByExam = new Map<string, number>();
+  const planOf = new Map(dueDates.map((d) => [d.examId, d]));
+  const cardsOf = new Map<string, { id: string }[]>();
+  for (const c of cards ?? []) cardsOf.set(c.exam_id, [...(cardsOf.get(c.exam_id) ?? []), { id: c.id }]);
+  const statesOf = new Map<string, Map<string, ReviewState>>();
   for (const r of reviews ?? []) {
-    if (new Date(r.due_at) <= horizon) dueByExam.set(r.exam_id, (dueByExam.get(r.exam_id) ?? 0) + 1);
+    const m = statesOf.get(r.exam_id) ?? new Map<string, ReviewState>();
+    m.set(r.item_id, r as ReviewState);
+    statesOf.set(r.exam_id, m);
+  }
+  const dueByExam = new Map<string, number>();
+  for (const id of new Set([...statesOf.keys(), ...planOf.keys()])) {
+    const states = statesOf.get(id) ?? new Map<string, ReviewState>();
+    const plan = planOf.get(id);
+    const own = cardsOf.get(id);
+    const lp = own?.length ? lessonPlan(own, states, { kind: plan?.kind ?? "exam", due_date: plan?.date ?? null }, dailyGoal, 0, horizon) : null;
+    const n = lp ? (plan ? lp.today : lp.due) : [...states.values()].filter((r) => new Date(r.due_at) <= horizon).length;
+    if (n > 0) dueByExam.set(id, n);
   }
   const dueTotal = [...dueByExam.values()].reduce((a, b) => a + b, 0);
   const dueTopClass = dueByExam.size === 1 ? examTitle.get([...dueByExam.keys()][0]) ?? null : null;
@@ -166,9 +208,9 @@ export async function gatherSmartInput(now = new Date()): Promise<SmartInput | n
   const todays = (events ?? []).filter((e) => e.kind === "review" && new Date(e.created_at) >= startToday);
   const weekEvents = (events ?? []).filter((e) => e.kind === "review" && new Date(e.created_at) >= new Date(now.getTime() - 7 * 86_400_000));
 
-  const nextExamRow = examList
-    .filter((e) => e.exam_date && new Date(`${e.exam_date}T23:59:59`) >= now)
-    .sort((a, b) => String(a.exam_date).localeCompare(String(b.exam_date)))[0];
+  const nextExamRow = dueDates
+    .filter((e) => new Date(`${e.date}T23:59:59`) >= now)
+    .sort((a, b) => a.date.localeCompare(b.date))[0];
 
   const lp = (attempts ?? [])[0] as { results: Record<string, boolean>; created_at: string } | undefined;
   const lastPractice = lp
@@ -206,7 +248,7 @@ export async function gatherSmartInput(now = new Date()): Promise<SmartInput | n
     dueTotal,
     dueTopClass,
     dueShared: dueByExam.size > 1,
-    nextExam: nextExamRow ? { title: nextExamRow.title, date: new Date(`${nextExamRow.exam_date}T12:00:00`) } : null,
+    nextExam: nextExamRow ? { title: nextExamRow.title, date: new Date(`${nextExamRow.date}T12:00:00`) } : null,
     lastPractice,
     week: {
       sessions: new Set(weekEvents.map((e) => dayKey(new Date(e.created_at)))).size,

@@ -44,3 +44,19 @@ describe("jumping inside an episode", () => {
     for (let i = 0; i < 8; i++) expect(wordAt(clip, wordFraction(clip, i) * 30, 30)).toBe(i);
   });
 });
+
+import { typedWordSpot, wordSlice } from "./flashcard-speech";
+describe("reading each word as it is typed", () => {
+  const text = "The mitochondria is the powerhouse of the cell. It makes energy.";
+  it("finds the typed word inside the right clip", () => {
+    const clips = ["The mitochondria is the powerhouse of the cell.", "It makes energy."];
+    expect(typedWordSpot(text, clips, text.indexOf("powerhouse"))).toMatchObject({ part: 0, index: 4 });
+    expect(typedWordSpot(text, clips, text.indexOf("makes"))).toMatchObject({ part: 1, index: 1 });
+  });
+  it("plays only that word: slices follow each other in order and stay inside the clip", () => {
+    const a = wordSlice(text, 1, 6), b = wordSlice(text, 2, 6);
+    expect(a[0]).toBeLessThan(a[1]);
+    expect(b[0]).toBeGreaterThan(a[0]);
+    expect(wordSlice(text, 10, 6)[1]).toBe(6);
+  });
+});

@@ -7,6 +7,7 @@ export type ReviewState = {
   reps: number;
   lapses: number;
   due_at: string;
+  updated_at?: string;
 };
 
 const MIN = 1 / (24 * 60);

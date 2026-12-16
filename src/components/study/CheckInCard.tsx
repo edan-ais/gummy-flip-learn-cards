@@ -50,13 +50,16 @@ export function CheckInCard() {
   return <CheckInView c={c} busy={busy} reveal={reveal} onCheck={check} onOpen={openBox} onClose={() => setReveal(null)} />;
 }
 
-export type CheckInData = { progress: number; checkedToday: boolean; boxReady: boolean; daysToBox: number; lastBox: { date: string; amount: number } | null };
+export type CheckInData = { progress: number; checkedToday: boolean; boxReady: boolean; daysToBox: number; lastBox: { date: string; amount: number } | null; days?: string[]; foods?: Record<string, string> };
 type Reveal = null | { stage: "shake" | "won"; amount: number | null };
 
 export function CheckInView({ c, busy, reveal, onCheck, onOpen, onClose }: {
   c: CheckInData | undefined; busy: boolean; reveal: Reveal; onCheck: (food?: string) => void; onOpen: () => void; onClose: () => void;
 }) {
   const progress = c?.progress ?? 0;
+  // The days behind the filled circles, oldest first, so each one can show the snack Lamby got that day.
+  const run = [...(c?.days ?? [])].sort().slice(-progress);
+  const snackOn = (i: number) => ALL_FOODS.find((f) => f.id === c?.foods?.[run[i] ?? ""]);
   return (
     <section className="gummy-card checkin-card" aria-label="Feed Lamby">
       <div className="checkin-head">
@@ -70,8 +73,9 @@ export function CheckInView({ c, busy, reveal, onCheck, onOpen, onClose }: {
       </div>
       <ol className="checkin-days" aria-label={`${progress} of ${BOX_STREAK} days`}>
         {Array.from({ length: BOX_STREAK }, (_, i) => (
-          <li key={i} data-on={i < progress} data-today={i === progress - 1 && Boolean(c?.checkedToday)}>
-            {i < progress ? <Check size={16} strokeWidth={3} aria-hidden /> : i + 1}
+          <li key={i} data-on={i < progress} data-snack={Boolean(snackOn(i))} data-today={i === progress - 1 && Boolean(c?.checkedToday)}
+            aria-label={i < progress ? (snackOn(i) ? `Day ${i + 1}: fed Lamby a ${snackOn(i)!.label.toLowerCase()}` : `Day ${i + 1}: done`) : `Day ${i + 1}`}>
+            {i >= progress ? i + 1 : snackOn(i) ? <img src={snackOn(i)!.src} alt="" draggable={false} /> : <Check size={16} strokeWidth={3} aria-hidden />}
           </li>
         ))}
       </ol>

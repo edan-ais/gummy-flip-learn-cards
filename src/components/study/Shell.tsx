@@ -2,7 +2,7 @@ import { Link, useLocation, useNavigate, useParams } from "@tanstack/react-route
 import { useQueryClient } from "@tanstack/react-query";
 import { DropdownMenu, DropdownMenuTrigger, DropdownMenuContent, DropdownMenuItem } from "@/components/ui/dropdown-menu";
 import { SyllabusUpload } from "@/components/study/SyllabusUpload";
-import { Layers, Brain, Headphones, PenLine, Play, Pause, Loader2, Home, X, Star, Banknote, GraduationCap, Gem, Plus, ScrollText, Trophy, Gift, Settings2 } from "lucide-react";
+import { Layers, Brain, Headphones, PenLine, Play, Pause, Loader2, Home, X, Star, Banknote, GraduationCap, Gem, Plus, FilePlus2, Trophy, Gift, Settings2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { useEffect, useState, type ReactNode } from "react";
 import { usePlayer } from "@/lib/player";
@@ -184,7 +184,7 @@ const APP_TABS = [
   { to: "/subscription", label: "Store", icon: Gem },
 ] as const;
 
-/** Add button in the bottom bar: new class, new script, final review, upload a syllabus. */
+/** Add button in the bottom bar: add class, add materials, build final review, upload syllabus. */
 function AddTab() {
   const nav = useNavigate();
   const qc = useQueryClient();
@@ -202,10 +202,10 @@ function AddTab() {
         </button>
       </DropdownMenuTrigger>
       <DropdownMenuContent side="top" align="center">
-        <DropdownMenuItem onSelect={() => ask("class")}><Plus /> New class</DropdownMenuItem>
-        <DropdownMenuItem onSelect={() => nav({ to: "/scripts/new" })}><ScrollText /> New script</DropdownMenuItem>
-        <DropdownMenuItem onSelect={() => ask("final")}><GraduationCap /> Final review</DropdownMenuItem>
-        <div className="px-2 py-1"><SyllabusUpload onDone={() => qc.invalidateQueries({ queryKey: ["courses"] })} compact /></div>
+        <DropdownMenuItem onSelect={() => ask("class")}><Plus /> Add class</DropdownMenuItem>
+        <DropdownMenuItem onSelect={() => nav({ to: "/exams/new" })}><FilePlus2 /> Add materials</DropdownMenuItem>
+        <DropdownMenuItem onSelect={() => ask("final")}><GraduationCap /> Build final review</DropdownMenuItem>
+        <div><SyllabusUpload onDone={() => qc.invalidateQueries({ queryKey: ["courses"] })} compact /></div>
       </DropdownMenuContent>
     </DropdownMenu>
   );

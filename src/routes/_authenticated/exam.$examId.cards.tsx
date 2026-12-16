@@ -9,7 +9,7 @@ import { BreakCard } from "@/components/study/BreakCard";
 import { examQuery, logEvent, useGrade } from "@/lib/exam-data";
 import { requeue, studyOrder, type Grade } from "@/lib/srs";
 import { useSettings } from "@/lib/settings";
-import { pacedOrder } from "@/lib/pacing";
+import { lessonPlan, pacedOrder } from "@/lib/pacing";
 import { chunks } from "@/lib/literacy";
 import { load, save } from "@/lib/study";
 import { SpokenWords } from "@/components/study/FlashcardAudio";
@@ -46,9 +46,12 @@ function Cards() {
   const grade = useGrade(examId);
   const [section, setSection] = useState<string | null>(null);
   const initial = useMemo(
-    () => pacedOrder(data.cards.filter((c) => !section || c.section_id === section), data.states, s.spaced, data.pace),
+    () => {
+      const items = data.cards.filter((c) => !section || c.section_id === section);
+      return pacedOrder(items, data.states, s.spaced, lessonPlan(items, data.states, data.plan, s.dailyGoal, data.today).pace);
+    },
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [section, s.spaced, data.cards],
+    [section, s.spaced, data.cards, data.plan.kind, data.plan.due_date, s.dailyGoal],
   );
   const [queue, setQueue] = useState(initial);
   const [pos, setPos] = useState(0);

@@ -1,7 +1,8 @@
 import { queryOptions, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
 import { useEffect, useRef, useState } from "react";
-import { ChevronDown, Mic, Square, Trash2, FileText, Loader2, ExternalLink, Upload, Camera } from "lucide-react";
+import { Link } from "@tanstack/react-router";
+import { ScrollText, ChevronDown, Mic, Square, Trash2, FileText, Loader2, ExternalLink, Upload, Camera } from "lucide-react";
 import { TaskProgress } from "@/components/study/TaskProgress";
 import { studySetSeconds } from "@/lib/progress-estimate";
 import { toast } from "sonner";
@@ -23,7 +24,7 @@ const notesQuery = (examId: string) =>
   });
 
 /** Uploaded materials + personal notes, shown on the exam home page. */
-export function NotesPanel({ examId, materials }: { examId: string; materials: Material[] }) {
+export function NotesPanel({ examId, courseId, materials }: { examId: string; courseId?: string; materials: Material[] }) {
   const [tab, setTab] = useState<"uploaded" | "mine">("uploaded");
   return (
     <section className="mt-6">
@@ -37,7 +38,7 @@ export function NotesPanel({ examId, materials }: { examId: string; materials: M
       </div>
       {tab === "uploaded" ? (
         <div className="space-y-3">
-          <AddMaterials examId={examId} />
+          <AddMaterials examId={examId} courseId={courseId} />
           {materials.length === 0 && <p className="text-sm text-muted-foreground">Nothing uploaded yet.</p>}
           {materials.map((m, i) => (
             <MaterialView key={m.id} m={m} open={i === 0} />
@@ -51,7 +52,7 @@ export function NotesPanel({ examId, materials }: { examId: string; materials: M
 }
 
 /** Upload or photograph more chapter material; rebuilds the study set. */
-function AddMaterials({ examId }: { examId: string }) {
+function AddMaterials({ examId, courseId }: { examId: string; courseId?: string | undefined }) {
   const qc = useQueryClient();
   const process = useServerFn(processExam);
   const { confirmSpend, dialog } = useSpendGuard();
@@ -132,6 +133,11 @@ function AddMaterials({ examId }: { examId: string }) {
           <Camera size={18} /> Camera
         </button>
       </div>
+      {courseId && (
+        <Link to="/exams/new" search={{ courseId, kind: "memorize" }} className="gummy-btn mt-3 w-full" data-variant="ghost">
+          <ScrollText size={18} /> Add words to memorize
+        </Link>
+      )}
       {task && (
         <div className="mt-3"><TaskProgress compact label="Reading your new pages" startedAt={task.startedAt} estSeconds={task.est} cost={task.cost} /></div>
       )}

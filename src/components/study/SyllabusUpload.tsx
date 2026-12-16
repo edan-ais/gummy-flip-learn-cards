@@ -59,8 +59,8 @@ export function SyllabusUpload({ onDone, compact = false }: { onDone: () => Prom
       {busy ? (
         <TaskProgress compact label="Reading your syllabus" startedAt={busy.startedAt} estSeconds={busy.est} cost={busy.cost} />
       ) : (
-        <Button variant="outline" className={compact ? "gummy-chip" : "gummy-btn w-full"} onClick={() => ref.current?.click()}>
-          <FileUp size={18} /> Upload a syllabus
+        <Button variant={compact ? "ghost" : "outline"} className={compact ? "h-auto w-full justify-start gap-2 rounded-sm px-2 py-1.5 text-sm font-normal" : "gummy-btn w-full"} onClick={() => ref.current?.click()}>
+          <FileUp size={compact ? 16 : 18} /> {compact ? "Upload syllabus" : "Upload a syllabus"}
         </Button>
       )}
       <input ref={ref} type="file" hidden accept=".pdf,image/*,.docx,.txt,.md,text/plain" onChange={(e) => handle(e.target.files)} />

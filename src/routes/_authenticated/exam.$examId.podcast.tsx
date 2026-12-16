@@ -58,8 +58,8 @@ function Podcast() {
 
   const qaTracks: Track[] = qa.map((c) => ({
     key: `${script ? "script" : "qa"}:${c.id}`,
-    title: c.q,
-    subtitle: script ? "Exact script" : "Q&A",
+    title: script ? snippet(c.a) : c.q,
+    subtitle: script ? "Word for word" : "Q&A",
     resolve: async () => {
       const text = script ? c.a : `Question. ${c.q} ... Think about it. ... Answer. ${c.a}`;
       try {
@@ -168,8 +168,7 @@ function Podcast() {
           {data.exam.course?.title} · {tracks.length} {script ? "passages" : mode === "qa" ? "questions" : "episodes"}
         </p>
 
-        <div className="mt-3 flex items-center justify-between">
-          <SpeedMenu className="text-muted-foreground" size={24} />
+        <div className="mt-3 flex items-center justify-end">
           <div className="flex items-center gap-5">
             {!script && <button aria-label="Shuffle" className="text-muted-foreground" onClick={() => p.playQueue([...tracks].sort(() => Math.random() - 0.5), 0)}>
               <Shuffle size={24} />
@@ -193,14 +192,13 @@ function Podcast() {
                     {i + 1}
                   </span>
                   <div className="min-w-0 flex-1 text-left">
-                    <p className="pod-row-title truncate" data-active={active}>
+                    {script ? <p className="pod-row-title whitespace-pre-wrap" data-active={active}>{active && p.playing && <Eq />}{qa[i]?.a}</p> : <p className="pod-row-title truncate" data-active={active}>
                       {active && p.playing && <Eq />}
                       {t.title}
-                    </p>
-                    {script && <p className="mt-1 whitespace-pre-wrap text-sm text-muted-foreground">{qa[i]?.a}</p>}
+                    </p>}
                     {pod && making === pod.id ? (
                       <div className="mt-1"><TaskProgress compact label="Creating your episode" startedAt={makingSince} estSeconds={EPISODE_SECONDS} cost={GEM_COST.episode} /></div>
-                    ) : <p className="pod-meta truncate">
+                    ) : script ? null : <p className="pod-meta truncate">
                       {pod
                         ? pod.status === "ready"
                           ? t.subtitle
@@ -231,7 +229,6 @@ function Podcast() {
           </button>
           {words && (
             <div id="pod-words">
-              {topicList.length > 0 && <TopicList chips list={topicList} current={topic} go={goTopic} />}
               <div
                 ref={wordsRef}
                 className="pod-words"
@@ -284,14 +281,17 @@ function Podcast() {
   );
 }
 
+/** The opening words of a passage, for the player bar. */
+const snippet = (text: string) => { const w = text.trim().split(/\s+/); return w.slice(0, 7).join(" ") + (w.length > 7 ? "…" : ""); };
+
 const SPEEDS: [number, string][] = [[0.75, "Slow"], [0.85, "A bit slower"], [1, "Normal"], [1.25, "A bit faster"], [1.5, "Fast"], [2, "Fastest"]];
 
-function SpeedMenu({ size, className = "" }: { size: number; className?: string }) {
+function SpeedMenu({ size }: { size: number }) {
   const { s, set } = useSettings();
   return (
     <DropdownMenu>
       <DropdownMenuTrigger asChild>
-        <button type="button" className={className} aria-label="Speed"><MoreHorizontal size={size} /></button>
+        <button type="button" aria-label="Speed"><MoreHorizontal size={size} /></button>
       </DropdownMenuTrigger>
       <DropdownMenuContent align="end">
         <DropdownMenuLabel>Speed</DropdownMenuLabel>
@@ -303,9 +303,9 @@ function SpeedMenu({ size, className = "" }: { size: number; className?: string 
   );
 }
 
-function TopicList({ list, current, go, chips = false }: { list: Topic[]; current: number; go: (i: number) => void; chips?: boolean }) {
+function TopicList({ list, current, go }: { list: Topic[]; current: number; go: (i: number) => void }) {
   return (
-    <ol className="pod-topics" data-chips={chips} aria-label="Topics in this episode">
+    <ol className="pod-topics" aria-label="Topics in this episode">
       {list.map((t, i) => (
         <li key={t.word}>
           <button type="button" aria-current={i === current} onClick={() => go(i)}><span aria-hidden>{i + 1}</span>{t.title}</button>

@@ -7,12 +7,12 @@ import { toast } from "sonner";
 import { TaskProgress } from "@/components/study/TaskProgress";
 import { studySetSeconds } from "@/lib/progress-estimate";
 import { actionError } from "@/lib/gems-client";
-import { examQuery } from "@/lib/exam-data";
-import { mastery } from "@/lib/srs";
+import { examQuery, useLessonPlan } from "@/lib/exam-data";
 import { useSettings } from "@/lib/settings";
 import { processExam } from "@/lib/study.functions";
 import { LowBalanceNudge } from "@/lib/gems-client";
-import { todayCount, type PlanKind } from "@/lib/pacing";
+import { type PlanKind } from "@/lib/pacing";
+import { refreshPlanReminders } from "@/lib/smart-reminders";
 import { NotesPanel } from "@/components/study/NotesPanel";
 import { supabase } from "@/integrations/supabase/client";
 import { CalendarDays } from "lucide-react";
@@ -46,23 +46,15 @@ function ExamHome() {
   const router = useRouter();
   const retry = useServerFn(processExam);
   const [busy, setBusy] = useState(false);
-  const [editingScript, setEditingScript] = useState(false);
   const [panel, setPanel] = useState<null | "plan" | "notes" | "more">(null);
-  const now = new Date();
-  const due = data.cards.filter((c) => {
-    const st = data.states.get(c.id);
-    return st && new Date(st.due_at) <= now;
-  }).length;
-  const newCount = data.cards.filter((c) => !data.states.has(c.id)).length;
-  const known = data.cards.filter((c) => mastery(data.states.get(c.id)) === "known").length;
+  // One lesson plan decides every number here: due date, kind of work and the daily card count all feed it.
+  const lp = useLessonPlan(data, data.cards);
+  const { due, known, total, today: todo } = lp;
+  const newCount = lp.fresh;
   const own = !data.exam.is_sample;
 
-  if (isScript(data.materials)) return <main className="page">
-    <h1 className="page-title">{data.exam.title}</h1>
-    <div className="mt-4 flex flex-wrap gap-2"><Link to="/exam/$examId/memorize" params={{ examId }} className="gummy-btn">Memorize</Link><Link to="/exam/$examId/podcast" params={{ examId }} className="gummy-chip">Listen</Link><Button variant="outline" className="gummy-chip" onClick={() => setEditingScript(!editingScript)}><Pencil size={16} /> {editingScript ? "Cancel edit" : "Edit script"}</Button></div>
-    <div className="mt-5">{editingScript ? <ScriptEditor examId={examId} courseId={data.exam.course_id} initialTitle={data.exam.title} initialText={data.materials.find((m) => m.mime === SCRIPT_MIME)?.extracted_text ?? ""} onSaved={async () => { await qc.invalidateQueries({ queryKey: ["exam", examId] }); await qc.invalidateQueries({ queryKey: ["courses"] }); setEditingScript(false); toast.success("Script saved."); }} /> : <p className="whitespace-pre-wrap leading-relaxed">{data.materials.find((m) => m.mime === SCRIPT_MIME)?.extracted_text}</p>}</div>
-    <ClassManager courseId={data.exam.course_id} examId={examId} />
-  </main>;
+  // Memorization sets use the same home; only the study screen and the materials editor differ.
+  const script = isScript(data.materials);
 
   if (data.exam.status !== "ready")
     return (
@@ -104,9 +96,7 @@ function ExamHome() {
       </main>
     );
 
-  const total = data.cards.length;
-  const todo = todayCount(data.pace, due, newCount, s.dailyGoal);
-  const left = data.pace.mode === "open" ? null : data.pace.days;
+  const left = lp.daysLeft;
   const R = 52, C = 2 * Math.PI * R;
   const toggle = (p: "plan" | "notes" | "more") => setPanel(panel === p ? null : p);
 
@@ -124,7 +114,7 @@ function ExamHome() {
           <span className="today-n">{todo}</span>
           <span className="today-word">today</span>
         </div>
-        <Link to="/exam/$examId/cards" params={{ examId }} className="gummy-btn today-start" data-variant="primary">
+        <Link to={script ? "/exam/$examId/memorize" : "/exam/$examId/cards"} params={{ examId }} className="gummy-btn today-start" data-variant="primary">
           {todo > 0 ? "Start" : "Review"} <ChevronRight size={20} aria-hidden />
         </Link>
         <div className="today-stats">
@@ -139,21 +129,23 @@ function ExamHome() {
           <span className="today-tool-icon"><CalendarDays aria-hidden /></span><span className="today-tool-label">Due date</span>{left !== null && <small>{left <= 0 ? "today" : `${left}d`}</small>}<ChevronDown className="today-tool-chev" aria-hidden />
         </button>
         {panel === "plan" && <div className="today-panel animate-pop"><PlanCard examId={examId} /></div>}
-        <button type="button" className="today-tool" aria-label="Notes" title="Notes" aria-expanded={panel === "notes"} onClick={() => toggle("notes")}>
-          <span className="today-tool-icon"><NotebookText aria-hidden /></span><span className="today-tool-label">Notes</span><ChevronDown className="today-tool-chev" aria-hidden />
+        <button type="button" className="today-tool" aria-label="Materials" title="Materials" aria-expanded={panel === "notes"} onClick={() => toggle("notes")}>
+          <span className="today-tool-icon"><NotebookText aria-hidden /></span><span className="today-tool-label">Materials</span><ChevronDown className="today-tool-chev" aria-hidden />
         </button>
-        {panel === "notes" && <div className="today-panel animate-pop"><NotesPanel examId={examId} materials={data.materials} /></div>}
+        {panel === "notes" && <div className="today-panel animate-pop">{script
+          ? <div className="gummy-card mt-4 p-4"><ScriptEditor examId={examId} courseId={data.exam.course_id} initialTitle={data.exam.title} initialText={data.materials.find((m) => m.mime === SCRIPT_MIME)?.extracted_text ?? ""} onSaved={async () => { await qc.invalidateQueries({ queryKey: ["exam", examId] }); await qc.invalidateQueries({ queryKey: ["courses"] }); toast.success("Saved. Your words are kept exactly as written."); }} /></div>
+          : <NotesPanel examId={examId} {...(own ? { courseId: data.exam.course_id } : {})} materials={data.materials} />}</div>}
         <button type="button" className="today-tool" aria-label="More" title="More" aria-expanded={panel === "more"} onClick={() => toggle("more")}>
           <span className="today-tool-icon"><MoreHorizontal aria-hidden /></span><span className="today-tool-label">More</span><ChevronDown className="today-tool-chev" aria-hidden />
         </button>
       {panel === "more" && <div className="today-panel animate-pop">
-        <Link to="/exam/$examId/sample-exam" params={{ examId }} className="gummy-btn mt-4 w-full">
+        {!script && <Link to="/exam/$examId/sample-exam" params={{ examId }} className="gummy-btn mt-4 w-full">
           <ClipboardCheck size={18} /> Take a sample exam
-        </Link>
+        </Link>}
         <div className="gummy-card mt-4 flex items-center gap-3 p-4">
           <Target className="text-primary" />
           <p className="flex-1 text-sm font-extrabold">Daily goal</p>
-          <NumberTicker label="Daily goal" value={s.dailyGoal} options={[5, 10, 15, 20, 25, 30, 40, 50]} onChange={(n) => set({ dailyGoal: n })} />
+          <NumberTicker label="Daily goal" value={s.dailyGoal} options={[5, 10, 15, 20, 25, 30, 40, 50]} onChange={(n) => { set({ dailyGoal: n }); void refreshPlanReminders(); }} />
         </div>
         {own && data.sections.length > 0 && <ChaptersCard examId={examId} />}
         <ClassManager courseId={data.exam.course_id} examId={examId} />
@@ -218,7 +210,10 @@ function PlanCard({ examId }: { examId: string }) {
       .from("exam_plans")
       .upsert({ user_id: u.user.id, exam_id: examId, kind: next.kind, due_date: next.due_date, updated_at: new Date().toISOString() });
     if (error) return toast.error(error.message);
-    qc.invalidateQueries({ queryKey: ["exam", examId] });
+    await qc.invalidateQueries({ queryKey: ["exam", examId] });
+    qc.invalidateQueries({ queryKey: ["due-dates"] });
+    // Reminders follow the plan: reschedule them for the new date or kind.
+    void refreshPlanReminders();
   };
   return (
     <div className="gummy-card mt-4 p-4">

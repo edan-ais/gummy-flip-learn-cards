@@ -157,3 +157,97 @@ export function useFlashcardSpeech(text: string, enabled: boolean, rate: number,
   }, [text, enabled, autoKey, stop]);
   return { playing, loading, word, error, play: () => playing || loading ? stop() : void start(), stop, dialog };
 }
+
+/**
+ * Reads one word at a time, as the student types it, from the same narrator clip as read-aloud.
+ * The clip is fetched (and paid for) once per text; each call plays just that word's slice of it.
+ */
+export function useTypedSpeech(text: string, enabled: boolean, rate: number) {
+  const fn = useServerFn(speak);
+  const { confirmSpend, dialog } = useSpendGuard();
+  const { refresh } = useGems();
+  const [loading, setLoading] = useState(false);
+  const clip = useRef<{ urls: string[]; texts: string[] } | null>(null);
+  const audio = useRef<HTMLAudioElement | null>(null);
+  const timer = useRef<number | undefined>(undefined);
+  const live = useRef(0);
+
+  useEffect(() => {
+    const my = ++live.current;
+    clip.current = null;
+    window.clearTimeout(timer.current);
+    audio.current?.pause();
+    if (!enabled || !text.trim()) { setLoading(false); return; }
+    void (async () => {
+      let c = clips.get(text);
+      if (!c) {
+        setLoading(true);
+        try {
+          const quote = await fn({ data: { text, quoteOnly: true } });
+          if (my !== live.current) return;
+          if (quote.cost > 0 && !(await confirmSpend(quote.cost))) return;
+          c = await fn({ data: { text } });
+          clips.set(text, c);
+          refresh();
+        } catch (e) {
+          if (my === live.current) actionError(e, "Could not read this aloud.");
+        } finally {
+          if (my === live.current) setLoading(false);
+        }
+      }
+      if (my === live.current && c) clip.current = c;
+    })();
+    return () => { live.current++; window.clearTimeout(timer.current); audio.current?.pause(); };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [text, enabled]);
+
+  /** Say the word that starts at this character of the text. Quiet until the clip is ready. */
+  const say = useCallback((offset: number | undefined) => {
+    const c = clip.current;
+    if (!c || offset === undefined) return;
+    const spot = typedWordSpot(text, c.texts.length ? c.texts : [text], offset);
+    const url = c.urls[spot.part];
+    if (!url) return;
+    const a = (audio.current ??= new Audio());
+    const run = () => {
+      const d = a.duration;
+      if (!Number.isFinite(d) || d <= 0) return;
+      const [from, to] = wordSlice(spot.text, spot.index, d);
+      window.clearTimeout(timer.current);
+      try { a.currentTime = from; } catch { return; }
+      a.playbackRate = rate;
+      void a.play().catch(() => undefined);
+      timer.current = window.setTimeout(() => a.pause(), ((to - from) / rate) * 1000);
+    };
+    if (a.dataset["url"] !== url) {
+      window.clearTimeout(timer.current);
+      a.pause();
+      a.dataset["url"] = url;
+      a.src = url;
+      a.addEventListener("loadedmetadata", run, { once: true });
+      a.load();
+    } else if (a.readyState >= 1) run();
+    else a.addEventListener("loadedmetadata", run, { once: true });
+  }, [text, rate]);
+
+  return { say, loading, dialog };
+}
+
+/** Which recorded clip, and which word inside it, holds the word at a character offset of the whole text. */
+export function typedWordSpot(text: string, clipTexts: string[], offset: number) {
+  let index = Math.max(0, wordAtOffset(text, offset));
+  for (let part = 0; part < clipTexts.length; part++) {
+    const n = speechWords(clipTexts[part] ?? "").length;
+    if (index < n || part === clipTexts.length - 1) return { part, index: Math.min(index, Math.max(0, n - 1)), text: clipTexts[part] ?? "" };
+    index -= n;
+  }
+  return { part: 0, index: 0, text };
+}
+
+/** Start and end (seconds) of one word inside a clip, with a small margin so its first and last sounds are kept. */
+export function wordSlice(text: string, index: number, duration: number): [number, number] {
+  const n = speechWords(text).length;
+  const from = Math.max(0, wordFraction(text, index) * duration - 0.04);
+  const to = index + 1 < n ? wordFraction(text, index + 1) * duration + 0.04 : duration;
+  return [from, Math.max(to, from + 0.12)];
+}

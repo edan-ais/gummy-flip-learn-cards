@@ -37,7 +37,42 @@ async function plugin() {
   return LocalNotifications;
 }
 
-export async function scheduleReminders(minutes = 15, exams: { title: string; date: string }[] = []) {
+export type DueDate = { title: string; date: string; kind?: "test" | "exam" | "homework" };
+
+const COUNTDOWN: Record<NonNullable<DueDate["kind"]>, [number, (t: string) => string][]> = {
+  exam: [
+    [7, (t) => `${t} is in a week. A little each day gets you there.`],
+    [3, (t) => `${t} is in 3 days. Time to focus on what isn't known yet.`],
+    [1, (t) => `${t} is tomorrow. One last look, then a good night's sleep.`],
+    [0, (t) => `Today is ${t}. You put in the work. Take a deep breath, you've got this!`],
+  ],
+  test: [
+    [3, (t) => `${t} is in 3 days. A short review today keeps it easy.`],
+    [1, (t) => `${t} is tomorrow. One last look, then a good night's sleep.`],
+    [0, (t) => `Today is ${t}. You practiced for this. Take a deep breath, you've got this!`],
+  ],
+  homework: [
+    [1, (t) => `${t} is due tomorrow. One short session finishes it.`],
+    [0, (t) => `${t} is due today. You're almost there. Nice work sticking with it!`],
+  ],
+};
+
+/** Every countdown reminder for the student's due dates, soonest first. The last one for each lands on the due date itself. */
+export function dueDateNotes(exams: DueDate[], now = new Date()): { body: string; at: Date }[] {
+  const notes: { body: string; at: Date }[] = [];
+  for (const ex of exams) {
+    const morning = new Date(`${ex.date}T${ex.kind === "homework" ? "15:30" : "07:30"}:00`);
+    if (Number.isNaN(morning.getTime())) continue;
+    for (const [before, line] of COUNTDOWN[ex.kind ?? "exam"]) {
+      // Earlier nudges come mid-morning; the day itself starts early (homework after school).
+      const at = before === 0 ? morning : new Date(new Date(`${ex.date}T09:00:00`).getTime() - before * 86_400_000);
+      if (at.getTime() > now.getTime() + 60_000) notes.push({ body: line(ex.title), at });
+    }
+  }
+  return notes.sort((a, b) => a.at.getTime() - b.at.getTime());
+}
+
+export async function scheduleReminders(minutes = 15, exams: DueDate[] = []) {
   const LN = await plugin();
   const old = [...WEEKLY.map((n) => n.id), 7001, ...Array.from({ length: 40 }, (_, i) => 7100 + i)];
   await LN.cancel({ notifications: old.map((id) => ({ id })) }).catch(() => undefined);
@@ -45,15 +80,8 @@ export async function scheduleReminders(minutes = 15, exams: { title: string; da
     { id: 7001, title: T, body: `Time for today's ${minutes} minutes!`, schedule: { on: { hour: 18, minute: 0 }, allowWhileIdle: true } },
     ...WEEKLY.map((n) => ({ id: n.id, title: n.title, body: n.body, schedule: { on: n.on, allowWhileIdle: true } })),
   ];
-  // Exam countdown: a week before, 3 days, the day before and the morning of.
-  let k = 0;
-  for (const ex of exams.slice(0, 8)) {
-    const d = new Date(`${ex.date}T09:00:00`);
-    for (const [before, line] of [[7, "is in a week"], [3, "is in 3 days"], [1, "is tomorrow. You've got this"], [0, "is today. Good luck"]] as const) {
-      const at = new Date(d.getTime() - before * 86_400_000);
-      if (at.getTime() > Date.now() + 60_000 && k < 40) notifications.push({ id: 7100 + k++, title: T, body: `${ex.title} ${line}.`, schedule: { at, allowWhileIdle: true } });
-    }
-  }
+  // Due-date countdown, worded for the kind of work, ending with encouragement on the day itself.
+  dueDateNotes(exams).slice(0, 40).forEach((n, k) => notifications.push({ id: 7100 + k, title: T, body: n.body, schedule: { at: n.at, allowWhileIdle: true } }));
   await LN.schedule({ notifications });
 }
 
@@ -136,7 +164,7 @@ export async function stopReminders() {
 }
 
 /** On app start: if reminders are on, refresh the schedule (keeps exam countdowns current). */
-export async function refreshReminders(exams: { title: string; date: string }[]) {
+export async function refreshReminders(exams: DueDate[]) {
   if (!isNative() || !remindersOn()) return;
   try {
     const LN = await plugin();

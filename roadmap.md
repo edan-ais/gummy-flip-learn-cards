@@ -1,5 +1,8 @@
 # Roadmap
 
+- [x] Lesson plan driven by due date, kind and daily count (ring, due, known, order, reminders, due-day encouragement); Listen cleanup; tappable streak calendar with due dates; snacks in the Feed Lamby row; Memorize rebuilt on the flashcard look with in-app keyboard, typed-word audio and flip to next; Materials rename; Q&A / Memorization choice; new Add menu. Verified signed-in on phone and laptop sizes.
+- [ ] Listening check of typed-word audio on a real phone, and reminder delivery in the installed app (cannot be exercised in the browser).
+
 - [x] Simplify class headers, unify navigation size with Classes first, and show daily progress plus one BrainBucks balance in the shared header; signed-in phone and laptop verified.
 
 - [x] Build Continue-first classes with circular artwork, collapsible exams and tucked-away management; signed-in phone and laptop navigation, resume and new-class form verified.

@@ -1,8 +1,10 @@
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
-import { useQueryClient } from "@tanstack/react-query";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
 import { useEffect, useRef, useState } from "react";
-import { FileText, Image as ImageIcon, ClipboardType, X, Upload, Camera, ChevronLeft } from "lucide-react";
+import { FileText, Image as ImageIcon, ClipboardType, X, Upload, Camera, ChevronLeft, MessagesSquare, ScrollText } from "lucide-react";
+import { coursesQuery } from "@/lib/courses";
+import { ScriptEditor } from "@/components/study/ScriptEditor";
 import { TaskProgress } from "@/components/study/TaskProgress";
 import { studySetSeconds } from "@/lib/progress-estimate";
 import { toast } from "sonner";
@@ -13,7 +15,7 @@ import { processExam } from "@/lib/study.functions";
 import { restorePendingUpload, persistPendingUpload } from "@/lib/pending-upload";
 import { Page } from "@/components/study/Shell";
 
-type Search = { courseId?: string; examId?: string; pending?: boolean; course?: string };
+type Search = { courseId?: string; examId?: string; pending?: boolean; course?: string; kind?: "memorize" };
 
 export const Route = createFileRoute("/_authenticated/exams/new")({
   validateSearch: (s: Record<string, unknown>): Search => ({
@@ -21,12 +23,13 @@ export const Route = createFileRoute("/_authenticated/exams/new")({
     examId: typeof s.examId === "string" ? s.examId : undefined,
     pending: s.pending === "1" || s.pending === 1 || s.pending === true,
     course: typeof s.course === "string" ? s.course : undefined,
+    kind: s.kind === "memorize" ? "memorize" : undefined,
   }),
   head: () => ({
     meta: [
-      { title: "New exam · StudyLamb" },
+      { title: "Add materials · StudyLamb" },
       { name: "description", content: "Upload notes, chapters or photos and turn them into study materials." },
-      { property: "og:title", content: "New exam · StudyLamb" },
+      { property: "og:title", content: "Add materials · StudyLamb" },
       { property: "og:description", content: "Upload study materials and build your exam prep." },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary" },
@@ -53,7 +56,13 @@ const kindOf = (f: File): Item["kind"] | null => {
 };
 
 function NewExam() {
-  const { courseId, examId, pending, course } = Route.useSearch();
+  const { courseId, examId, pending, course, kind } = Route.useSearch();
+  const { data: classes = [] } = useQuery(coursesQuery);
+  const own = classes.filter((c) => !c.is_sample);
+  // Which class this goes into: the one we came from, one picked here, or a new one named here.
+  const [cidPick, setCidPick] = useState<string | undefined>(courseId);
+  const [mode, setMode] = useState<"qa" | "memorize">(kind === "memorize" ? "memorize" : "qa");
+  const [scriptIds] = useState(() => ({ examId: crypto.randomUUID(), courseId: crypto.randomUUID() }));
   const { user } = Route.useRouteContext();
   const nav = useNavigate();
   const qc = useQueryClient();
@@ -137,12 +146,12 @@ function NewExam() {
   }, []);
 
   const submit = async () => {
-    if (!examId && !title.trim()) return toast.error("Name your exam first.");
+    if (!examId && !title.trim()) return toast.error("Give it a name first.");
     if (!items.length) return toast.error("Add at least one study material.");
     if (submitting.current) return;
     submitting.current = true;
     try {
-      let cid = courseId ?? createdCourse.current ?? undefined;
+      let cid = cidPick ?? createdCourse.current ?? undefined;
       if (!cid && courseName.trim()) {
         const { data: c, error: cerr } = await supabase
           .from("courses")
@@ -155,7 +164,7 @@ function NewExam() {
       }
       if (!cid) {
         setBusy(null);
-        return toast.error("Add a class first, then upload your notes.");
+        return toast.error("Pick a class first, then add your materials.");
       }
       const uploadTotal = items.length;
       const uploadEst = Math.max(4, Math.round(items.reduce((n, it) => n + (it.file?.size ?? 0), 0) / (1024 * 1024) * 2 + uploadTotal));
@@ -237,8 +246,7 @@ function NewExam() {
 
   return (
     <Page
-      eyebrow={examId ? "Add materials" : "New exam"}
-      title={examId ? "Add more" : "What are you studying?"}
+      title={examId ? "Add more" : "Add materials"}
       action={
         <button className="gummy-icon" onClick={() => nav({ to: examId ? "/exam/$examId" : "/courses", params: examId ? { examId } : undefined })} aria-label="Back">
           <ChevronLeft />
@@ -246,8 +254,38 @@ function NewExam() {
       }
     >
       {dialog}
+      {!examId && !courseId && (
+        <div className="mb-4">
+          <p className="mb-2 font-bold">Which class?</p>
+          {own.length > 0 && <div className="pill-row" role="radiogroup" aria-label="Class">
+            {own.map((c) => (
+              <button key={c.id} type="button" role="radio" aria-checked={cidPick === c.id} className="pill" data-active={cidPick === c.id} onClick={() => { setCidPick(c.id); setCourseName(""); }}>{c.title}</button>
+            ))}
+            <button type="button" role="radio" aria-checked={!cidPick} className="pill" data-active={!cidPick} onClick={() => setCidPick(undefined)}>New class</button>
+          </div>}
+          {!cidPick && <input className="gummy-input mt-3" aria-label="New class name" placeholder="Class name, e.g. Science or Math" value={courseName} onChange={(e) => setCourseName(e.target.value)} />}
+        </div>
+      )}
       {!examId && (
-        <input className="gummy-input mb-4" placeholder="Exam name, e.g. Unit 3 test" value={title} onChange={(e) => setTitle(e.target.value)} />
+        <div className="mb-4">
+          <div className="seg" role="tablist" aria-label="What kind of material">
+            <button type="button" role="tab" aria-selected={mode === "qa"} data-active={mode === "qa"} onClick={() => setMode("qa")}><MessagesSquare size={15} /> Q&A</button>
+            <button type="button" role="tab" aria-selected={mode === "memorize"} data-active={mode === "memorize"} onClick={() => setMode("memorize")}><ScrollText size={15} /> Memorization</button>
+          </div>
+          <p className="caption mt-2">{mode === "qa" ? "Lamby turns it into flashcards, practice questions and episodes." : "Learn it word for word. Nothing is reworded, and it costs no BrainBucks."}</p>
+        </div>
+      )}
+      {!examId && mode === "memorize" ? (
+        <ScriptEditor
+          examId={scriptIds.examId}
+          courseId={cidPick ?? scriptIds.courseId}
+          courseTitle={courseName}
+          {...(!cidPick && !courseName.trim() ? { blocked: "Pick a class first, or name a new one." } : {})}
+          onSaved={async () => { await qc.invalidateQueries({ queryKey: ["courses"] }); await nav({ to: "/exam/$examId/memorize", params: { examId: scriptIds.examId } }); }}
+        />
+      ) : (<>
+      {!examId && (
+        <input className="gummy-input mb-4" aria-label="Name" placeholder="Name it, e.g. Unit 3 test" value={title} onChange={(e) => setTitle(e.target.value)} />
       )}
       <div className="grid grid-cols-3 gap-3">
         <button className="upload-tile" onClick={() => fileRef.current?.click()}>
@@ -299,6 +337,7 @@ function NewExam() {
       <button className="gummy-btn mt-6 w-full" data-variant="primary" onClick={submit} disabled={!items.length}>
         Build my study set
       </button>
+      </>)}
     </Page>
   );
 }

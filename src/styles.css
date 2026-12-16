@@ -3566,30 +3566,46 @@ html.is-native { --banner-h: 0px; }
 .card-undo svg { width: 20px; height: 20px; }
 .cards-focus .card-face { padding-top: 64px; }
 
-/* Memorize: one tall card on a peeking deck, with open drawing space and on-card controls */
-.memorize-focus { width: min(100%, 880px); margin-inline: auto; }
-.memory-deck { position: relative; margin: 12px 8px 4px; }
-.memory-deck[data-deck]::before,
-.memory-deck[data-deck]::after { content: ""; position: absolute; inset: 0; border-radius: 28px; background: var(--card); box-shadow: 0 10px 28px -14px color-mix(in oklab, var(--foreground) 35%, transparent); pointer-events: none; transition: transform .45s var(--spring), opacity .3s; }
-.memory-deck[data-deck]::before { transform: rotate(-3deg) translate(-3px, 9px); opacity: .68; }
-.memory-deck[data-deck]::after { transform: rotate(2.6deg) translate(4px, 11px); opacity: .88; }
-.memory-deck[data-deck="1"]::before,
-.memory-deck[data-deck="0"]::before,
-.memory-deck[data-deck="0"]::after { opacity: 0; transform: none; }
-.memory-card { z-index: 1; display: flex; flex-direction: column; min-height: clamp(500px, 62dvh, 700px); padding: 24px 22px 88px; border-radius: 28px; overflow: hidden; }
-.memory-card .card-q { margin: 12px 0; font-size: clamp(1.3rem, 1.1rem + 1vw, 1.75rem); color: var(--heading); }
-.memory-card .memory-text { flex: none; line-height: 1.85; }
-.memory-open-space { flex: 1; min-height: 150px; }
-.memory-controls { right: 20px; bottom: 20px; }
+/* Memorize: the same flip card as Flashcards; typing happens on the card, keys sit under it on touch screens */
 .card-ctl:disabled { opacity: .35; pointer-events: none; }
-@media (max-width: 1023.98px) {
-  .memory-controls { bottom: 42px; }
-}
-@media (min-width: 1024px) {
-  .memory-card { min-height: min(680px, calc(100dvh - 220px)); padding: 30px 32px 96px; }
-  .memory-open-space { min-height: 210px; }
-}
-@media (prefers-reduced-motion: reduce) {
-  .memory-deck[data-deck]::before,
-  .memory-deck[data-deck]::after { transition: none; }
-}
+.memo-focus .card-area { min-height: 240px; }
+.memo-focus .card-scroll { display: flex; flex-direction: column; }
+.memo-focus .card-scroll > :first-child { margin-top: auto; }
+.memo-focus .card-scroll > :last-child { margin-bottom: auto; }
+.memo-q { margin: 0 0 12px; font-family: var(--font-display); font-weight: 700; font-size: clamp(1.15rem, 1rem + .8vw, 1.5rem); line-height: 1.25; color: var(--heading); overflow-wrap: anywhere; }
+.memo-focus .memory-text { font-size: clamp(1.05rem, .95rem + .6vw, 1.3rem); line-height: 1.9; }
+.memo-answer { font-size: clamp(1.05rem, .95rem + .6vw, 1.3rem); line-height: 1.7; }
+.memo-status { min-height: 44px; margin: 0; display: flex; align-items: center; gap: 8px; }
+.memo-status.slip-row { margin-top: 0; padding: 6px 10px; }
+.memo-status .slip-key { min-width: 32px; height: 32px; }
+.memo-note { font-size: .9375rem; color: var(--foreground); }
+.memo-note svg { flex: none; color: var(--success, #36704f); }
+.memo-next { display: grid; grid-template-columns: 1fr 1.6fr; gap: 8px; }
+.memo-keys { display: grid; gap: 6px; padding: 8px 6px; border-radius: 22px; background: var(--card); box-shadow: var(--shadow-gummy); touch-action: manipulation; user-select: none; }
+.memo-key-row { display: flex; justify-content: center; gap: 4px; }
+.memo-key { flex: 1 1 0; max-width: 44px; height: 44px; display: grid; place-items: center; border-radius: 12px; background: var(--secondary); color: var(--heading); font-size: 1.125rem; font-weight: 700; text-transform: uppercase; box-shadow: 0 -3px 0 color-mix(in oklab, var(--primary) 16%, transparent) inset; transition: transform .08s, background .08s; }
+.memo-key:active { transform: translateY(2px) scale(.96); background: var(--primary); color: var(--primary-foreground); }
+.memo-key[data-wide="true"] { flex: 1.6 1 0; max-width: 64px; }
+@media (max-height: 720px) { .memo-key { height: 38px; } }
+
+/* Streak calendar: tap a day to see what happened; due dates carry a flag dot */
+.streak-day { border: 0; padding: 0; cursor: pointer; font-family: inherit; }
+.streak-day:not([data-on="true"]):not([data-snack="true"]) { background: transparent; color: inherit; }
+.streak-day[data-due="true"] { opacity: 1; }
+.streak-day[data-due="true"]::after { content: ""; position: absolute; top: -2px; left: -2px; width: 12px; height: 12px; border-radius: 999px; background: var(--quiz, #bc3f38); box-shadow: 0 0 0 2px var(--card); }
+.streak-day[data-picked="true"] { opacity: 1; box-shadow: 0 0 0 3px var(--card), 0 0 0 5px var(--primary); }
+.streak-day:focus-visible { outline: 3px solid color-mix(in srgb, var(--primary) 45%, transparent); outline-offset: 3px; }
+.streak-detail { margin-top: 16px; padding-top: 14px; border-top: 1px solid var(--border); }
+.streak-detail h2 { font-family: var(--font-display); font-size: 1.05rem; font-weight: 700; margin: 0 0 8px; }
+.streak-detail ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+.streak-detail li { display: flex; align-items: center; gap: 12px; padding: 10px 12px; border-radius: 16px; background: color-mix(in srgb, var(--primary) 7%, white); }
+.streak-detail li[data-tone="due"] { background: color-mix(in srgb, var(--quiz, #bc3f38) 10%, white); }
+.streak-detail li[data-tone="empty"] { background: transparent; padding-inline: 0; color: var(--muted-foreground); }
+.streak-detail li > svg, .streak-detail li > img { flex: none; width: 28px; height: 28px; object-fit: contain; color: var(--primary); }
+.streak-detail li[data-tone="due"] > svg { color: var(--quiz, #bc3f38); }
+.streak-detail li span { min-width: 0; overflow-wrap: anywhere; }
+.streak-detail li small { display: block; color: var(--muted-foreground); font-size: .8125rem; }
+
+/* Feed Lamby week row: the snack she got that day sits in the circle */
+.checkin-days li[data-snack="true"] { background: color-mix(in srgb, var(--primary) 12%, white); }
+.checkin-days li img { width: 82%; height: 82%; object-fit: contain; }

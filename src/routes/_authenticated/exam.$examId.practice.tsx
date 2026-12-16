@@ -6,7 +6,7 @@ import { Page, SectionPills } from "@/components/study/Shell";
 import { examQuery, useGrade } from "@/lib/exam-data";
 import { mastery } from "@/lib/srs";
 import { useSettings } from "@/lib/settings";
-import { pacedOrder } from "@/lib/pacing";
+import { lessonPlan, pacedOrder } from "@/lib/pacing";
 import { ReadAloud } from "@/lib/read-aloud";
 import { chunks } from "@/lib/literacy";
 import { practiceAction } from "@/lib/study-feedback";
@@ -34,9 +34,12 @@ function Practice() {
   const [open, setOpen] = useState<string | null>(null);
   const [marked, setMarked] = useState<Record<string, "ok" | "miss">>({});
   const qs = useMemo(
-    () => pacedOrder(data.questions.filter((q) => !section || q.section_id === section), data.states, s.spaced, data.pace),
+    () => {
+      const items = data.questions.filter((q) => !section || q.section_id === section);
+      return pacedOrder(items, data.states, s.spaced, lessonPlan(items, data.states, data.plan, s.dailyGoal, data.today).pace);
+    },
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [section, s.spaced],
+    [section, s.spaced, data.plan.kind, data.plan.due_date, s.dailyGoal],
   );
   const shown = s.adhd ? qs.slice(0, s.chunkSize * 2) : qs;
 

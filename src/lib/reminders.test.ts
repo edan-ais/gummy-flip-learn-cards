@@ -70,3 +70,24 @@ describe("reminders", () => {
     w.Notification = saved;
   });
 });
+
+import { dueDateNotes } from "./reminders";
+describe("due date reminders", () => {
+  const now = new Date("2026-12-10T10:00:00");
+  it("an exam counts down and ends with encouragement on the due date", () => {
+    const notes = dueDateNotes([{ title: "Biology final", date: "2026-12-18", kind: "exam" }], now);
+    expect(notes).toHaveLength(4);
+    const last = notes.at(-1)!;
+    expect(last.at.getDate()).toBe(18);
+    expect(last.body).toBe("Today is Biology final. You put in the work. Take a deep breath, you've got this!");
+  });
+  it("homework gets a shorter countdown than an exam", () => {
+    const notes = dueDateNotes([{ title: "Math worksheet", date: "2026-12-18", kind: "homework" }], now);
+    expect(notes.map((n) => n.at.getDate())).toEqual([17, 18]);
+    expect(notes.at(-1)!.body).toContain("is due today");
+  });
+  it("moving the due date moves every reminder with it", () => {
+    const notes = dueDateNotes([{ title: "Quiz", date: "2026-12-12", kind: "test" }], now);
+    expect(notes.map((n) => n.at.getDate())).toEqual([11, 12]);
+  });
+});
