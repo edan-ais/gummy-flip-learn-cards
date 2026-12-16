@@ -18,9 +18,9 @@ export const Route = createFileRoute("/")({
   head: () => ({
     meta: [
       { title: "StudyLamb · Flashcards, podcasts and practice exams from your notes" },
-      { name: "description", content: "StudyLamb turns your class notes into flashcards, memory drills, podcasts and practice exams that adapt to you. Study smarter with Professor Lamby." },
+      { name: "description", content: "StudyLamb turns your class notes into flashcards, memory drills, podcasts and practice exams that adapt to you. Built by childhood educators and therapists, and especially helpful for students with ADHD and dyslexia." },
       { property: "og:title", content: "StudyLamb · Study smarter with Professor Lamby" },
-      { property: "og:description", content: "Turn class notes into flashcards, podcasts and practice exams that adapt to you." },
+      { property: "og:description", content: "Built by childhood educators and therapists. Especially helpful for students with ADHD and dyslexia." },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary_large_image" },
     ],
@@ -44,6 +44,7 @@ function WebLanding() {
             <LambyClip name="wave" label="Professor Lamby waving hello" controls eager />
             <div className="wl-hero-copy">
               <h1>The calm, fun way to study for any class!</h1>
+              <p className="wl-hero-sub">Built by childhood educators and therapists. Especially helpful for students with ADHD and dyslexia.</p>
               <div className="wl-cta">
                 <Link to="/onboarding" className="wl-btn primary">Get started</Link>
                 <Link to="/auth" className="wl-btn ghost">I already have an account</Link>
@@ -74,7 +75,7 @@ function WebLanding() {
             <LambyClip name="cheer" label="Professor Lamby cheering" />
           </section>
           <section className="wl-row">
-            <div><h2>Made for how you learn</h2><p>Read it, hear it or draw on it. Easy-read spacing, read-aloud and focus tools are built in for every student.</p></div>
+            <div><h2>Built by educators and therapists</h2><p>StudyLamb is built by childhood educators and therapists. It is especially helpful for students with ADHD and dyslexia: read it, hear it or draw on it, with easy-read spacing, read-aloud and focus tools built in.</p></div>
             <LambyClip name="thumbsup" label="Professor Lamby giving a thumbs up" />
           </section>
           <section className="wl-any">

@@ -19,7 +19,8 @@ html:not(.is-native) body{overflow-x:hidden}
 .wl-link:hover{color:var(--mk)}
 .wl-hero{display:grid;grid-template-columns:1fr 1fr;gap:56px;align-items:center;min-height:calc(100vh - 70px - 84px - var(--banner-h,0px));padding:40px 0}
 .wl-hero-copy{display:flex;flex-direction:column;align-items:center;text-align:center}
-.wl-hero h1{font-size:clamp(26px,3.2vw,34px);line-height:1.3;margin:0 0 28px;font-weight:700;color:var(--mk-ink);max-width:16ch}
+.wl-hero-sub{font-size:17px;line-height:1.5;margin:0 0 28px;max-width:34ch;color:var(--mk-ink);opacity:.78}
+.wl-hero h1{font-size:clamp(26px,3.2vw,34px);line-height:1.3;margin:0 0 16px;font-weight:700;color:var(--mk-ink);max-width:16ch}
 .wl-cta{display:flex;flex-direction:column;gap:12px;width:100%;max-width:330px}
 .wl-btn{display:inline-flex;align-items:center;justify-content:center;min-height:50px;padding:0 24px;border-radius:16px;font-weight:700;font-size:15px;letter-spacing:.8px;text-transform:uppercase;text-decoration:none;transition:transform .08s,box-shadow .08s,filter .15s;cursor:pointer}
 .wl-btn.primary{background:var(--mk);color:#fff;box-shadow:0 4px 0 var(--mk-deep)}

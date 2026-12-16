@@ -26,6 +26,7 @@ function Download() {
             <LambyClip name="wave" label="Professor Lamby waving hello" controls eager />
             <h1 style={{ marginTop: 28 }}>Study anytime, anywhere</h1>
             <p>StudyLamb is on Google Play now. The iPhone app is coming soon.</p>
+            <p>Built by childhood educators and therapists. Especially helpful for students with ADHD and dyslexia.</p>
             <StoreBadges />
             <p style={{ margin: "32px auto 16px" }}>On an iPhone or a laptop? Use StudyLamb in your browser today.</p>
             <div className="wl-cta" style={{ margin: "0 auto" }}>
