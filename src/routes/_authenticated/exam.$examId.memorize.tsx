@@ -1,7 +1,7 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { useSuspenseQuery } from "@tanstack/react-query";
 import { useEffect, useMemo, useRef, useState } from "react";
-import { ChevronRight, RotateCcw, Pencil, Eraser, Undo2, MoreHorizontal, Volume2, Loader2, Pointer, Delete, Sparkles } from "lucide-react";
+import { ChevronRight, RotateCcw, Pencil, Eraser, Undo2, MoreHorizontal, Volume2, Loader2, Keyboard, Delete, Sparkles } from "lucide-react";
 import { DropdownMenu, DropdownMenuTrigger, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuRadioGroup, DropdownMenuRadioItem, DropdownMenuSeparator } from "@/components/ui/dropdown-menu";
 import { DrawLayer, type Stroke } from "@/components/study/DrawLayer";
 import { examQuery, useGrade } from "@/lib/exam-data";
@@ -69,7 +69,6 @@ function Memorize() {
   const [part, setPart] = useState(0);
   const [stage, setStage] = useState(0);
   const [complete, setComplete] = useState(false);
-  const [flipped, setFlipped] = useState(false);
   const [value, setValue] = useState("");
   const [feedback, setFeedback] = useState("");
   const [draw, setDraw] = useState(false);
@@ -99,6 +98,12 @@ function Memorize() {
     if (c) setStrokes(load(c.id, []));
   }, [c?.id]); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => reset(0), [order]); // eslint-disable-line react-hooks/exhaustive-deps
+  // A finished card moves on by itself after a moment to enjoy the win.
+  useEffect(() => {
+    if (!complete || pos >= order.length - 1) return;
+    const t = window.setTimeout(() => reset(pos + 1), 1800);
+    return () => window.clearTimeout(t);
+  }, [complete, pos, order.length]); // eslint-disable-line react-hooks/exhaustive-deps
 
   function reset(n: number) {
     setDir(n >= pos ? 1 : -1);
@@ -106,7 +111,6 @@ function Memorize() {
     setPart(0);
     setStage(0);
     setComplete(false);
-    setFlipped(false);
     setValue("");
     setFeedback("");
     setSlip(null);
@@ -116,7 +120,6 @@ function Memorize() {
     setStage(0);
     setPart(0);
     setComplete(false);
-    setFlipped(false);
     setValue("");
     setSlip(null);
     setFeedback(note);
@@ -136,9 +139,9 @@ function Memorize() {
         setPart(part + 1);
         setStage(0);
       } else {
+        // The last word of the last round finishes the card; the next one follows on its own.
         setComplete(true);
-        setFlipped(true);
-        fb = "You recalled it with no words showing.";
+        fb = pos < order.length - 1 ? "You recalled it with no words showing. Next card coming up." : "You recalled it with no words showing. That was the last card.";
         grade(c.id, "memorize", "good");
       }
     } else {
@@ -153,7 +156,7 @@ function Memorize() {
 
   /** One key press, from the in-app keyboard or a computer keyboard. */
   const press = (v: string) => {
-    if (!c || complete || flipped || draw) return;
+    if (!c || complete || draw) return;
     const exact = strict ? scriptRecallInput(text, v) : null;
     const next = exact?.entered ?? (v.toLowerCase().match(/[a-z0-9]/g) || []);
     const grew = next.length > entered.length;
@@ -187,20 +190,13 @@ function Memorize() {
 
   if (!c) return <main className="page"><p className="text-muted-foreground">No cards in this section.</p></main>;
   const currentWord = words[currentIndex]?.replace(/[^A-Za-z']/g, "");
-  const showCurrent = s.dyslexia && !flipped && currentWord && !(stage === 2 || (stage === 1 && currentIndex % 2 === 1));
-  const flip = () => {
-    if (draw) return;
-    // Peeking at the answer in a hidden-words round sends that round back to the start.
-    if (!flipped && !complete && stage > 0) { setStage(0); setValue(""); setSlip(null); setFeedback("You took a look. Start again with all words showing."); }
-    setFlipped((f) => !f);
-  };
+  const showCurrent = s.dyslexia && !complete && currentWord && !(stage === 2 || (stage === 1 && currentIndex % 2 === 1));
   const tapAudio = () => {
     if (audioOn) return set({ flashcardAudio: false });
     if (!audioAvailable) return void window.dispatchEvent(new Event(FUNDS_EVENT));
     set({ flashcardAudio: true });
   };
   const last = pos === order.length - 1;
-  const foot = <span className="card-foot">{draw ? <>Draw anywhere</> : <><Pointer size={18} aria-hidden /> Tap to flip</>}</span>;
 
   return (
     <main className="fit-page cards-focus memo-focus">
@@ -227,29 +223,17 @@ function Memorize() {
 
       <div className="card-area" data-deck={Math.min(2, order.length - pos - 1)}>
         <div key={c.id + part} className="flip-scene h-full" data-dir={dir}>
-          <div
-            className="flip-card h-full"
-            data-flipped={flipped}
-            data-drawing={draw}
-            role="button"
-            tabIndex={0}
-            aria-pressed={flipped}
-            aria-label={flipped ? "Back to typing" : "Flip to see every word. Type the first letter of each word to recall it."}
-            onClick={flip}
-            onKeyDown={(e) => {
-              if ((e.key === "Enter" || e.key === " ") && !draw) { e.preventDefault(); flip(); }
-            }}
-          >
-            <div className="card-face gummy-card" aria-hidden={flipped}>
+          <div className="flip-card h-full" data-drawing={draw} aria-label="Type the first letter of each word to recall it">
+            <div className="card-face gummy-card">
               <div className="card-scroll">
                 {!strict && <h2 className="memo-q">{c.q}</h2>}
                 <p className={strict ? "memory-text whitespace-pre-wrap" : "memory-text"}>
                   {(pieces ?? words).map((w, key) => {
                     if (pieces && key % 2 === 0) return w;
                     const i = pieces ? Math.floor(key / 2) : key;
-                    const masked = stage === 2 || (stage === 1 && i % 2 === 1);
-                    const done = recall ? Boolean(recall.matches[i] || recall.misses[i]) : i < entered.length;
-                    const miss = done && missAt(i);
+                    const masked = !complete && (stage === 2 || (stage === 1 && i % 2 === 1));
+                    const done = complete || (recall ? Boolean(recall.matches[i] || recall.misses[i]) : i < entered.length);
+                    const miss = !complete && done && missAt(i);
                     return (
                       <span key={i} className="memory-word" data-masked={masked} data-done={done} data-miss={miss} data-current={!complete && i === currentIndex}>
                         <span className="memory-ghost">{w}</span>
@@ -259,16 +243,8 @@ function Memorize() {
                   })}
                 </p>
               </div>
-              {foot}
-              {!flipped && <DrawLayer strokes={strokes} active={draw} onCommit={(x) => (setStrokes(x), save(c.id, x))} />}
-            </div>
-            <div className="card-face card-back gummy-card" aria-hidden={!flipped}>
-              <div className="card-scroll">
-                {!strict && <h2 className="memo-q">{c.q}</h2>}
-                <p className={strict ? "memo-answer whitespace-pre-wrap" : "memo-answer"}>{text}</p>
-              </div>
-              {foot}
-              {flipped && <DrawLayer strokes={strokes} active={draw} onCommit={(x) => (setStrokes(x), save(c.id, x))} />}
+              <span className="card-foot">{draw ? "Draw anywhere" : complete ? <><Sparkles size={18} aria-hidden /> Card done</> : <><Keyboard size={18} aria-hidden /> First letters</>}</span>
+              <DrawLayer strokes={strokes} active={draw} onCommit={(x) => (setStrokes(x), save(c.id, x))} />
             </div>
           </div>
         </div>
@@ -315,16 +291,7 @@ function Memorize() {
           ))}
         </div>
       )}
-      {flipped ? (
-        <div className="memo-next animate-pop">
-          <button className="gummy-btn" data-variant="soft" onClick={() => restart()}>
-            <RotateCcw size={16} /> Again
-          </button>
-          <button className="gummy-btn" data-variant="primary" onClick={() => reset(last ? 0 : pos + 1)}>
-            {last ? "Back to the first card" : "Next card"} <ChevronRight size={18} />
-          </button>
-        </div>
-      ) : touchKeys && !draw ? (
+      {touchKeys && !draw && !complete ? (
         <div className="memo-keys" role="group" aria-label="Keyboard">
           {(needsDigits ? ["1234567890", ...KEY_ROWS] : KEY_ROWS).map((row, r, all) => (
             <div key={row} className="memo-key-row">
