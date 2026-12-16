@@ -9,8 +9,8 @@
 > the editor, so keep the branch in a working state.
 <!-- LOVABLE:END -->
 - Gems: every AI server function charges via the `spend_gems` RPC before doing work and refunds via `credit_gems` (service role) on failure; prices live in `src/lib/gems.ts` with a margin test; there are no hard size caps — cost scales with `UNITS` steps (characters, file bytes, clips, recording length) and servers top up mid-task when work runs longer than quoted, and prices must cover 2x worst-case AI after payment fees and overhead share. Why: users must never get paid AI work for free, and failed work is never billed.
-- `lessonPlan` (`src/lib/pacing.ts`: due date, kind, daily count) feeds every study page, home numbers, reminders and the streak calendar (`planDueDates`). Why: one plan everywhere.
-- Scripts use a dedicated material MIME marker and literal passage cards; script and class Memorize share one screen, controls, on-card input and saved DrawLayer strokes, with strict progressive scoring selected by material type. Script Listen preserves passage order. Why: identical interactions must not drift into separate exercises or paraphrase scripts. Memorization sets come from Add materials inside a class; Memorize reuses the Flashcards flip-card with window keys or the touch-only in-app keyboard (no text field) and `useTypedSpeech`; no passage labels.
+- `lessonPlan` (`src/lib/pacing.ts`) feeds study pages, home numbers, reminders and the streak calendar. Why: one plan everywhere.
+- Scripts use a dedicated material MIME marker and literal passage cards; script and class Memorize share one screen, controls, on-card input and saved DrawLayer strokes, with strict progressive scoring selected by material type. Script Listen preserves passage order. Why: identical interactions must not drift into separate exercises or paraphrase scripts. Memorize reuses the Flashcards flip-card with window keys or the touch-only in-app keyboard (no text field); no passage labels.
 - Section colors come from `html[data-section]` set in `__root.tsx` (learn vs quiz). Why: same color means the same thing on every screen.
 - Brand artwork is rendered through the shared BrandLogo component and asset pointer; StudySplash handles route loading. Why: welcome, courses and loading screens stay consistent without duplicating artwork references.
 - Exam layouts reserve shared header space and expose distinct overview and study tabs. Why: mobile headings stay visible and home never doubles as flashcards.
@@ -30,5 +30,5 @@
 - `/courses` tiles link straight into a class; class/exam add, rename and delete live in `ClassManager` inside the class. Why: one tap opens a class.
 - Date inputs use `DateField` (native on touch, calendar popover with a mouse); the app banner renders only on `/` and `/download`. Why: web polish without touching the tool.
 - `/auth/confirm` spends the emailed token only on button press; Lamby's snack per day is stored via `withSnack` and shown on the streak calendar. Why: mail scanners must not use up links; the calendar never guesses.
-- Class home (`exam.$examId.index.tsx`) is the Today card for Q&A and Memorization sets; tools open from the round buttons. Why: uncluttered home.
+- Class home is the Today card for Q&A and Memorization sets. Why: uncluttered home.
 - Read-along, topic and word jumps use `clipTexts`/`topics`/`locateWord` (chunk-text.ts) + player `part`/`seekPart`; numbers use `NumberTicker`; `--accent-foreground` stays light. Why: words match the clip; no dropdowns; readable hover.
