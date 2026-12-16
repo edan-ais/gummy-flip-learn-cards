@@ -14,6 +14,7 @@ import { Route as AuthenticatedRouteRouteImport } from './routes/_authenticated/
 import { Route as AccessibilityRouteImport } from './routes/accessibility'
 import { Route as AuthRouteImport } from './routes/auth'
 import { Route as DeleteAccountRouteImport } from './routes/delete-account'
+import { Route as DownloadRouteImport } from './routes/download'
 import { Route as OnboardingRouteImport } from './routes/onboarding'
 import { Route as PrivacyRouteImport } from './routes/privacy'
 import { Route as SupportRouteImport } from './routes/support'
@@ -29,6 +30,7 @@ import { Route as AuthenticatedSettingsRouteImport } from './routes/_authenticat
 import { Route as AuthenticatedStartRouteImport } from './routes/_authenticated/start'
 import { Route as AuthenticatedStreakRouteImport } from './routes/_authenticated/streak'
 import { Route as AuthenticatedSubscriptionRouteImport } from './routes/_authenticated/subscription'
+import { Route as ApiFamilyTopupRouteImport } from './routes/api/family-topup'
 import { Route as ApiLeaderboardPushRouteImport } from './routes/api/leaderboard-push'
 import { Route as AuthConfirmRouteImport } from './routes/auth_.confirm'
 import { Route as AuthenticatedExamExamIdRouteImport } from './routes/_authenticated/exam.$examId'
@@ -63,6 +65,11 @@ const AuthRoute = AuthRouteImport.update({
 const DeleteAccountRoute = DeleteAccountRouteImport.update({
   id: '/delete-account',
   path: '/delete-account',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const DownloadRoute = DownloadRouteImport.update({
+  id: '/download',
+  path: '/download',
   getParentRoute: () => rootRouteImport,
 } as any)
 const OnboardingRoute = OnboardingRouteImport.update({
@@ -142,6 +149,11 @@ const AuthenticatedSubscriptionRoute =
     path: '/subscription',
     getParentRoute: () => AuthenticatedRouteRoute,
   } as any)
+const ApiFamilyTopupRoute = ApiFamilyTopupRouteImport.update({
+  id: '/api/family-topup',
+  path: '/api/family-topup',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const ApiLeaderboardPushRoute = ApiLeaderboardPushRouteImport.update({
   id: '/api/leaderboard-push',
   path: '/api/leaderboard-push',
@@ -209,6 +221,7 @@ export interface FileRoutesByFullPath {
   '/accessibility': typeof AccessibilityRoute
   '/auth': typeof AuthRoute
   '/delete-account': typeof DeleteAccountRoute
+  '/download': typeof DownloadRoute
   '/onboarding': typeof OnboardingRoute
   '/privacy': typeof PrivacyRoute
   '/support': typeof SupportRoute
@@ -224,6 +237,7 @@ export interface FileRoutesByFullPath {
   '/start': typeof AuthenticatedStartRoute
   '/streak': typeof AuthenticatedStreakRoute
   '/subscription': typeof AuthenticatedSubscriptionRoute
+  '/api/family-topup': typeof ApiFamilyTopupRoute
   '/api/leaderboard-push': typeof ApiLeaderboardPushRoute
   '/auth/confirm': typeof AuthConfirmRoute
   '/exam/$examId': typeof AuthenticatedExamExamIdRouteWithChildren
@@ -241,6 +255,7 @@ export interface FileRoutesByTo {
   '/accessibility': typeof AccessibilityRoute
   '/auth': typeof AuthRoute
   '/delete-account': typeof DeleteAccountRoute
+  '/download': typeof DownloadRoute
   '/onboarding': typeof OnboardingRoute
   '/privacy': typeof PrivacyRoute
   '/support': typeof SupportRoute
@@ -256,6 +271,7 @@ export interface FileRoutesByTo {
   '/start': typeof AuthenticatedStartRoute
   '/streak': typeof AuthenticatedStreakRoute
   '/subscription': typeof AuthenticatedSubscriptionRoute
+  '/api/family-topup': typeof ApiFamilyTopupRoute
   '/api/leaderboard-push': typeof ApiLeaderboardPushRoute
   '/auth/confirm': typeof AuthConfirmRoute
   '/exams/new': typeof AuthenticatedExamsNewRoute
@@ -274,6 +290,7 @@ export interface FileRoutesById {
   '/accessibility': typeof AccessibilityRoute
   '/auth': typeof AuthRoute
   '/delete-account': typeof DeleteAccountRoute
+  '/download': typeof DownloadRoute
   '/onboarding': typeof OnboardingRoute
   '/privacy': typeof PrivacyRoute
   '/support': typeof SupportRoute
@@ -289,6 +306,7 @@ export interface FileRoutesById {
   '/_authenticated/start': typeof AuthenticatedStartRoute
   '/_authenticated/streak': typeof AuthenticatedStreakRoute
   '/_authenticated/subscription': typeof AuthenticatedSubscriptionRoute
+  '/api/family-topup': typeof ApiFamilyTopupRoute
   '/api/leaderboard-push': typeof ApiLeaderboardPushRoute
   '/auth_/confirm': typeof AuthConfirmRoute
   '/_authenticated/exam/$examId': typeof AuthenticatedExamExamIdRouteWithChildren
@@ -308,6 +326,7 @@ export interface FileRouteTypes {
     | '/accessibility'
     | '/auth'
     | '/delete-account'
+    | '/download'
     | '/onboarding'
     | '/privacy'
     | '/support'
@@ -323,6 +342,7 @@ export interface FileRouteTypes {
     | '/start'
     | '/streak'
     | '/subscription'
+    | '/api/family-topup'
     | '/api/leaderboard-push'
     | '/auth/confirm'
     | '/exam/$examId'
@@ -340,6 +360,7 @@ export interface FileRouteTypes {
     | '/accessibility'
     | '/auth'
     | '/delete-account'
+    | '/download'
     | '/onboarding'
     | '/privacy'
     | '/support'
@@ -355,6 +376,7 @@ export interface FileRouteTypes {
     | '/start'
     | '/streak'
     | '/subscription'
+    | '/api/family-topup'
     | '/api/leaderboard-push'
     | '/auth/confirm'
     | '/exams/new'
@@ -372,6 +394,7 @@ export interface FileRouteTypes {
     | '/accessibility'
     | '/auth'
     | '/delete-account'
+    | '/download'
     | '/onboarding'
     | '/privacy'
     | '/support'
@@ -387,6 +410,7 @@ export interface FileRouteTypes {
     | '/_authenticated/start'
     | '/_authenticated/streak'
     | '/_authenticated/subscription'
+    | '/api/family-topup'
     | '/api/leaderboard-push'
     | '/auth_/confirm'
     | '/_authenticated/exam/$examId'
@@ -406,10 +430,12 @@ export interface RootRouteChildren {
   AccessibilityRoute: typeof AccessibilityRoute
   AuthRoute: typeof AuthRoute
   DeleteAccountRoute: typeof DeleteAccountRoute
+  DownloadRoute: typeof DownloadRoute
   OnboardingRoute: typeof OnboardingRoute
   PrivacyRoute: typeof PrivacyRoute
   SupportRoute: typeof SupportRoute
   TermsRoute: typeof TermsRoute
+  ApiFamilyTopupRoute: typeof ApiFamilyTopupRoute
   ApiLeaderboardPushRoute: typeof ApiLeaderboardPushRoute
   AuthConfirmRoute: typeof AuthConfirmRoute
 }
@@ -449,6 +475,13 @@ declare module '@tanstack/react-router' {
       path: '/delete-account'
       fullPath: '/delete-account'
       preLoaderRoute: typeof DeleteAccountRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/download': {
+      id: '/download'
+      path: '/download'
+      fullPath: '/download'
+      preLoaderRoute: typeof DownloadRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/onboarding': {
@@ -555,6 +588,13 @@ declare module '@tanstack/react-router' {
       fullPath: '/subscription'
       preLoaderRoute: typeof AuthenticatedSubscriptionRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
+    }
+    '/api/family-topup': {
+      id: '/api/family-topup'
+      path: '/api/family-topup'
+      fullPath: '/api/family-topup'
+      preLoaderRoute: typeof ApiFamilyTopupRouteImport
+      parentRoute: typeof rootRouteImport
     }
     '/api/leaderboard-push': {
       id: '/api/leaderboard-push'
@@ -704,10 +744,12 @@ const rootRouteChildren: RootRouteChildren = {
   AccessibilityRoute: AccessibilityRoute,
   AuthRoute: AuthRoute,
   DeleteAccountRoute: DeleteAccountRoute,
+  DownloadRoute: DownloadRoute,
   OnboardingRoute: OnboardingRoute,
   PrivacyRoute: PrivacyRoute,
   SupportRoute: SupportRoute,
   TermsRoute: TermsRoute,
+  ApiFamilyTopupRoute: ApiFamilyTopupRoute,
   ApiLeaderboardPushRoute: ApiLeaderboardPushRoute,
   AuthConfirmRoute: AuthConfirmRoute,
 }

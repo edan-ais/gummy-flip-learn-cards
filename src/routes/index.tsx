@@ -1,41 +1,17 @@
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
-import { useEffect, useRef, useState } from "react";
+import { useEffect } from "react";
 import { BrandLogo, StudySplash } from "@/components/study/BrandLogo";
+import { LambyClip, MARKETING_CSS, MktFooter, MktNav, StoreBadges } from "@/components/web/Marketing";
 import { supabase } from "@/integrations/supabase/client";
 import { warmAllLambyClips } from "@/lib/lamby-clips";
 
 // The installed iPhone and Android apps keep the short welcome screen. A browser gets a small front-facing page first.
 // The native check runs in the head so the right one shows from the first paint (no flash, no hydration mismatch).
-const LANDING_CSS = `
+const LANDING_CSS = MARKETING_CSS + `
 html:not(.is-native) .native-welcome{display:none!important}
-html:not(.is-native) body{overflow-x:hidden}
 html.is-native .web-landing{display:none}
 html.is-native.sl-auth-check .native-welcome{display:none!important}
 html:not(.sl-auth-check) .native-boot{display:none!important}
-.web-landing{width:100vw;margin-left:calc(50% - 50vw);background:#f6f1ff;color:#2b2350;font-family:Lexend,system-ui,sans-serif}
-.wl-wrap{max-width:1040px;margin:0 auto;padding:0 20px}
-.wl-nav{display:flex;align-items:center;justify-content:space-between;padding:18px 0}
-.wl-brand{display:flex;align-items:center;gap:10px;font-weight:800;font-size:20px;color:#2b2350;text-decoration:none}
-.wl-brand img{width:40px;height:40px;border-radius:12px}
-.wl-link{font-weight:700;color:#5b3fd0;text-decoration:none}
-.wl-hero{display:grid;grid-template-columns:1.1fr .9fr;gap:32px;align-items:center;padding:28px 0 56px}
-.wl-hero h1{font-size:clamp(34px,5.4vw,56px);line-height:1.05;margin:0 0 16px;font-weight:800}
-.wl-hero p{font-size:19px;line-height:1.5;margin:0 0 24px;color:#4a4270;max-width:34ch}
-.wl-cta{display:flex;flex-wrap:wrap;gap:12px}
-.wl-btn{display:inline-flex;align-items:center;justify-content:center;min-height:52px;padding:0 26px;border-radius:16px;font-weight:800;font-size:17px;text-decoration:none}
-.wl-btn.primary{background:#5b3fd0;color:#fff}
-.wl-btn.ghost{background:#fff;color:#5b3fd0;border:2px solid #d9ccff}
-.wl-vwrap{display:flex;flex-direction:column;align-items:center;gap:10px}.wl-pause{min-height:44px;padding:0 18px;border-radius:999px;border:2px solid #5b3fd0;background:#fff;color:#3d2a8f;font-weight:700;font-family:inherit;cursor:pointer}.wl-video{width:100%;aspect-ratio:1/1;border-radius:36px;object-fit:cover;background:#c3a8f5;display:block}
-.wl-features{display:grid;grid-template-columns:repeat(3,1fr);gap:16px;padding-bottom:48px}
-.wl-card{background:#fff;border-radius:24px;padding:24px;border:1px solid #e7defd}
-.wl-card h2{font-size:20px;margin:0 0 8px;font-weight:800}
-.wl-card p{margin:0;color:#4a4270;line-height:1.5}
-.wl-band{background:#c3a8f5;border-radius:32px;padding:36px 28px;margin-bottom:48px;text-align:center}
-.wl-band h2{margin:0 0 8px;font-size:28px;font-weight:800}
-.wl-band p{margin:0 auto 20px;max-width:46ch;line-height:1.5}
-.wl-foot{display:flex;flex-wrap:wrap;gap:16px;justify-content:center;padding:8px 0 40px;font-size:14px}
-.wl-foot a{color:#5b3fd0;text-decoration:none;font-weight:600;display:inline-flex;align-items:center;min-height:32px;min-width:32px}
-@media (max-width:760px){.wl-hero{grid-template-columns:1fr;text-align:center}.wl-hero p{margin-left:auto;margin-right:auto}.wl-cta{justify-content:center}.wl-features{grid-template-columns:1fr}.wl-video{max-width:320px;margin:0 auto}}
 `;
 
 export const Route = createFileRoute("/")({
@@ -56,43 +32,63 @@ export const Route = createFileRoute("/")({
   component: Landing,
 });
 
+const SUBJECTS = [["science", "Science"], ["math", "Math"], ["reading", "Reading"], ["history", "History"], ["languages", "Languages"], ["art", "Art"], ["music", "Music"]] as const;
+
 function WebLanding() {
   return (
     <div className="web-landing">
-      <div className="wl-wrap">
-        <nav className="wl-nav" aria-label="Main">
-          <Link to="/" className="wl-brand"><BrandLogo compact /> StudyLamb</Link>
-          <Link to="/auth" className="wl-link">Sign in</Link>
-        </nav>
-        <main id="main-content" className="wl-main"><header className="wl-hero">
-          <div>
-            <h1>Study smarter. Stress less. Ace your finals.</h1>
-            <p>Add your class notes. Professor Lamby turns them into flashcards, memory drills, podcasts and practice exams that fit how you learn.</p>
-            <div className="wl-cta">
-              <Link to="/onboarding" className="wl-btn primary">Get started</Link>
-              <Link to="/auth" className="wl-btn ghost">I already have an account</Link>
+      <MktNav />
+      <main id="main-content" className="wl-main">
+        <div className="wl-wrap">
+          <header className="wl-hero">
+            <LambyClip name="wave" label="Professor Lamby waving hello" controls eager />
+            <div className="wl-hero-copy">
+              <h1>The calm, fun way to study for any class!</h1>
+              <div className="wl-cta">
+                <Link to="/onboarding" className="wl-btn primary">Get started</Link>
+                <Link to="/auth" className="wl-btn ghost">I already have an account</Link>
+              </div>
             </div>
+          </header>
+        </div>
+        <div className="wl-strip">
+          <div className="wl-wrap">
+            <ul aria-label="Classes you can study">
+              {SUBJECTS.map(([file, name]) => (
+                <li key={file}><img src={`/lamby/classes/${file}.webp`} alt="" width={38} height={38} loading="lazy" />{name}</li>
+              ))}
+            </ul>
           </div>
-          <WaveVideo />
-        </header>
-        <section className="wl-features" aria-label="What you get">
-          <div className="wl-card"><h2>Flashcards from your notes</h2><p>Paste or upload your notes and get cards you can flip, draw on and drill until they stick.</p></div>
-          <div className="wl-card"><h2>Podcasts you can hear</h2><p>Listen to your material in short episodes, on the bus or while you walk.</p></div>
-          <div className="wl-card"><h2>Practice exams that adapt</h2><p>Quiz yourself by chapter and focus on what you missed.</p></div>
+        </div>
+        <div className="wl-wrap">
+          <section className="wl-row">
+            <div><h2>From your notes</h2><p>Upload a chapter, snap a photo or paste your notes. Professor Lamby turns them into flashcards, memory drills, podcasts and practice exams.</p></div>
+            <LambyClip name="read" label="Professor Lamby reading a book" />
+          </section>
+          <section className="wl-row">
+            <div><h2>Backed by science</h2><p>Things you know come back less often. Things that are still tricky come back sooner, so your study time goes where it helps most.</p></div>
+            <LambyClip name="think" label="Professor Lamby thinking" />
+          </section>
+          <section className="wl-row">
+            <div><h2>Calm by design</h2><p>One clear step at a time, with no countdown timers. Small wins add up, and Professor Lamby cheers for your effort.</p></div>
+            <LambyClip name="cheer" label="Professor Lamby cheering" />
+          </section>
+          <section className="wl-row">
+            <div><h2>Made for how you learn</h2><p>Read it, hear it or draw on it. Easy-read spacing, read-aloud and focus tools are built in for every student.</p></div>
+            <LambyClip name="thumbsup" label="Professor Lamby giving a thumbs up" />
+          </section>
+          <section className="wl-any">
+            <h2>Study anytime, anywhere</h2>
+            <p>StudyLamb is on Google Play now. The iPhone app is coming soon.</p>
+            <StoreBadges />
+          </section>
+        </div>
+        <section className="wl-final">
+          <h2>Study smarter with StudyLamb</h2>
+          <Link to="/onboarding" className="wl-btn light">Get started</Link>
         </section>
-        <section className="wl-band">
-          <h2>Built to be calm and easy to follow</h2>
-          <p>A quiet design, one clear step at a time, made for students who find studying hard to start.</p>
-          <Link to="/onboarding" className="wl-btn primary">Try StudyLamb</Link>
-        </section>
-        </main>
-        <footer className="wl-foot">
-          <Link to="/privacy">Privacy</Link>
-          <Link to="/terms">Terms</Link>
-          <Link to="/support">Support</Link>
-          <Link to="/accessibility">Accessibility</Link>
-        </footer>
-      </div>
+      </main>
+      <MktFooter />
     </div>
   );
 }
@@ -101,24 +97,6 @@ function WebLanding() {
  *  In the installed apps the head script tags the page sl-auth-check before first paint, so the welcome stays hidden behind
  *  the thinking-Lamby splash until the saved session check finishes. A signed-in user goes straight into the app with no
  *  flash of the sign-in screen; only a signed-out visitor ever sees the welcome. */
-function WaveVideo() {
-  const ref = useRef<HTMLVideoElement>(null);
-  const [playing, setPlaying] = useState(true);
-  useEffect(() => {
-    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) { ref.current?.pause(); setPlaying(false); }
-  }, []);
-  const toggle = () => {
-    const v = ref.current; if (!v) return;
-    if (v.paused) { void v.play(); setPlaying(true); } else { v.pause(); setPlaying(false); }
-  };
-  return (
-    <div className="wl-vwrap">
-      <video ref={ref} className="wl-video" src="/lamby/wave.mp4" poster="/lamby/wave.jpg" autoPlay muted loop playsInline aria-label="Professor Lamby waving hello" />
-      <button type="button" className="wl-pause" onClick={toggle} aria-pressed={!playing}>{playing ? "Pause animation" : "Play animation"}</button>
-    </div>
-  );
-}
-
 function Landing() {
   const nav = useNavigate();
   useEffect(() => {

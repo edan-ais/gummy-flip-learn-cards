@@ -62,10 +62,6 @@ function ErrorComponent({ error, reset }: ErrorComponentProps) {
   );
 }
 
-// Set to true the day the App Store listing is live, so the banner links to the store instead of the web app.
-const APP_STORE_LIVE = false;
-const APP_STORE_URL = "https://apps.apple.com/app/id6841794726";
-
 const BANNER_CSS = `
 .get-app-banner{position:sticky;top:0;z-index:70;display:flex;align-items:center;justify-content:center;gap:12px;flex-wrap:wrap;padding:8px 14px;background:#5b3fd0;color:#fff;font-family:Lexend,system-ui,sans-serif;font-size:14px;font-weight:600;text-align:center}
 .get-app-banner img{width:28px;height:28px;border-radius:8px}
@@ -80,17 +76,8 @@ function GetAppBanner() {
   return (
     <div className="get-app-banner" role="region" aria-label="Get the StudyLamb app">
       <img src="/apple-touch-icon.png" alt="" width={28} height={28} />
-      {APP_STORE_LIVE ? (
-        <>
-          <span>Get the free StudyLamb app</span>
-          <a href={APP_STORE_URL}>Download on the App Store</a>
-        </>
-      ) : (
-        <>
-          <span>The StudyLamb app is coming to the App Store</span>
-          <a href="/onboarding">Start on the web</a>
-        </>
-      )}
+      <span>StudyLamb is now on Google Play</span>
+      <a href="/download">Get the app</a>
     </div>
   );
 }

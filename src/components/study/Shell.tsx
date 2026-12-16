@@ -57,7 +57,7 @@ export function ExamTabBar({ examId, title, script = false }: { examId: string; 
 /** Laptop-only top bar for class-level pages; hidden on phones. */
 export function WebTopBar() {
   const { pathname } = useLocation();
-  if (pathname.startsWith("/exam/") || pathname.startsWith("/onboarding") || pathname.startsWith("/auth") || pathname === "/") return null;
+  if (pathname.startsWith("/exam/") || pathname.startsWith("/onboarding") || pathname.startsWith("/auth") || pathname === "/download" || pathname === "/") return null;
   return (
     <header className="web-only web-topbar">
       <Link to="/courses" className="side-brand"><BrandLogo compact /><span>StudyLamb</span></Link>
