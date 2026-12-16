@@ -55,3 +55,9 @@ export function paceLabel(p: Pace) {
   if (p.mode === "spread") return `${p.days} days left · ${p.newPerDay} new a day, plus review`;
   return "Add a due date to get a study plan";
 }
+
+/** Cards on today's plate for a class: everything due, plus today's share of new cards for the deadline (or up to the daily goal with no deadline). */
+export function todayCount(p: Pace, due: number, newCount: number, dailyGoal: number) {
+  const fresh = p.mode === "cram" ? newCount : p.mode === "spread" ? Math.min(newCount, p.newPerDay) : Math.min(newCount, Math.max(0, dailyGoal - due));
+  return due + fresh;
+}

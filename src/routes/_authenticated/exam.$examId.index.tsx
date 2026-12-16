@@ -1,8 +1,8 @@
 import { createFileRoute, Link, useRouter } from "@tanstack/react-router";
 import { useSuspenseQuery, useQueryClient } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
-import { useState } from "react";
-import { ClipboardCheck, RefreshCw, Target, AlertCircle, Pencil } from "lucide-react";
+import { useState, type ReactNode } from "react";
+import { ClipboardCheck, RefreshCw, Target, AlertCircle, Pencil, Check, ChevronRight, Clock, MoreHorizontal, NotebookText, Sparkles } from "lucide-react";
 import { toast } from "sonner";
 import { TaskProgress } from "@/components/study/TaskProgress";
 import { studySetSeconds } from "@/lib/progress-estimate";
@@ -12,7 +12,7 @@ import { mastery } from "@/lib/srs";
 import { useSettings } from "@/lib/settings";
 import { processExam } from "@/lib/study.functions";
 import { LowBalanceNudge } from "@/lib/gems-client";
-import { paceLabel, type PlanKind } from "@/lib/pacing";
+import { paceLabel, todayCount, type PlanKind } from "@/lib/pacing";
 import { NotesPanel } from "@/components/study/NotesPanel";
 import { supabase } from "@/integrations/supabase/client";
 import { CalendarDays } from "lucide-react";
@@ -45,6 +45,7 @@ function ExamHome() {
   const retry = useServerFn(processExam);
   const [busy, setBusy] = useState(false);
   const [editingScript, setEditingScript] = useState(false);
+  const [panel, setPanel] = useState<null | "plan" | "notes" | "more">(null);
   const now = new Date();
   const due = data.cards.filter((c) => {
     const st = data.states.get(c.id);
@@ -101,48 +102,63 @@ function ExamHome() {
       </main>
     );
 
+  const total = data.cards.length;
+  const todo = todayCount(data.pace, due, newCount, s.dailyGoal);
+  const left = data.pace.mode === "open" ? null : data.pace.days;
+  const R = 52, C = 2 * Math.PI * R;
+  const toggle = (p: "plan" | "notes" | "more") => setPanel(panel === p ? null : p);
+
   return (
-    <main className="page">
+    <main className="page today-home">
       <LowBalanceNudge />
-      <div className="exam-home-grid">
-      <div className="exam-overview">
       <p className="eyebrow">{data.exam.course?.title}</p>
       <h1 className="page-title">{data.exam.title}</h1>
-      <PlanCard examId={examId} />
 
-      <div className="mt-4 grid grid-cols-3 gap-3 text-center">
-        <Stat n={due} label="Due" tone="primary" />
-        <Stat n={newCount} label="New" tone="muted" />
-        <Stat n={known} label="Known" tone="success" />
-      </div>
-
-      <div className="gummy-card mt-4 flex items-center gap-3 p-4">
-        <Target className="text-primary" />
-        <div className="flex-1">
-          <p className="text-sm font-extrabold">Daily goal</p>
-          <p className="text-xs text-muted-foreground">Reviews per day. Pick what feels doable.</p>
+      <section className="today-card" aria-label="Today">
+        <img src="/lamby/present.webp" alt="" width={520} height={424} className="today-lamby" />
+        <div className="today-ring" role="img" aria-label={`${todo} cards today. ${known} of ${total} known.`}>
+          <svg viewBox="0 0 120 120" aria-hidden>
+            <circle cx="60" cy="60" r={R} className="today-ring-track" />
+            <circle cx="60" cy="60" r={R} className="today-ring-fill" strokeDasharray={C} strokeDashoffset={C * (1 - (total ? known / total : 0))} />
+          </svg>
+          <span className="today-n">{todo}</span>
+          <span className="today-word">today</span>
         </div>
-        <select className="gummy-select" value={s.dailyGoal} onChange={(e) => set({ dailyGoal: Number(e.target.value) })} aria-label="Daily goal">
-          {[5, 10, 20, 30, 50].map((n) => (
-            <option key={n} value={n}>
-              {n}
-            </option>
-          ))}
-        </select>
+        <Link to="/exam/$examId/cards" params={{ examId }} className="gummy-btn today-start" data-variant="primary">
+          {todo > 0 ? "Start" : "Review"} <ChevronRight size={20} aria-hidden />
+        </Link>
+      </section>
+
+      <div className="today-stats">
+        <Stat n={due} label="due" tone="due"><Clock aria-hidden /></Stat>
+        <Stat n={newCount} label="new" tone="new"><Sparkles aria-hidden /></Stat>
+        <Stat n={known} label="known" tone="known"><Check aria-hidden /></Stat>
       </div>
 
-      <Link to="/exam/$examId/sample-exam" params={{ examId }} className="gummy-btn mt-4 w-full">
-        <ClipboardCheck size={18} /> Take a sample exam
-      </Link>
+      <div className="today-tools" role="group" aria-label="More for this class">
+        <button type="button" className="today-tool" aria-label="Due date" title="Due date" aria-expanded={panel === "plan"} onClick={() => toggle("plan")}>
+          <CalendarDays aria-hidden />{left !== null && <small>{left <= 0 ? "today" : `${left}d`}</small>}
+        </button>
+        <button type="button" className="today-tool" aria-label="Notes" title="Notes" aria-expanded={panel === "notes"} onClick={() => toggle("notes")}><NotebookText aria-hidden /></button>
+        <button type="button" className="today-tool" aria-label="More" title="More" aria-expanded={panel === "more"} onClick={() => toggle("more")}><MoreHorizontal aria-hidden /></button>
+      </div>
 
-      {own && data.sections.length > 0 && <ChaptersCard examId={examId} />}
-      <ClassManager courseId={data.exam.course_id} examId={examId} />
-
-      </div>
-      <div className="exam-notes">
-        <NotesPanel examId={examId} materials={data.materials} />
-      </div>
-      </div>
+      {panel === "plan" && <div className="today-panel animate-pop"><PlanCard examId={examId} /></div>}
+      {panel === "notes" && <div className="today-panel animate-pop"><NotesPanel examId={examId} materials={data.materials} /></div>}
+      {panel === "more" && <div className="today-panel animate-pop">
+        <Link to="/exam/$examId/sample-exam" params={{ examId }} className="gummy-btn mt-4 w-full">
+          <ClipboardCheck size={18} /> Take a sample exam
+        </Link>
+        <div className="gummy-card mt-4 flex items-center gap-3 p-4">
+          <Target className="text-primary" />
+          <p className="flex-1 text-sm font-extrabold">Daily goal</p>
+          <select className="gummy-select" value={s.dailyGoal} onChange={(e) => set({ dailyGoal: Number(e.target.value) })} aria-label="Daily goal">
+            {[5, 10, 20, 30, 50].map((n) => <option key={n} value={n}>{n}</option>)}
+          </select>
+        </div>
+        {own && data.sections.length > 0 && <ChaptersCard examId={examId} />}
+        <ClassManager courseId={data.exam.course_id} examId={examId} />
+      </div>}
     </main>
   );
 }
@@ -175,11 +191,12 @@ function ChaptersCard({ examId }: { examId: string }) {
   );
 }
 
-function Stat({ n, label, tone }: { n: number; label: string; tone: string }) {
+function Stat({ n, label, tone, children }: { n: number; label: string; tone: string; children: ReactNode }) {
   return (
-    <div className="gummy-card p-3" data-tone={tone}>
+    <div className="today-stat" data-tone={tone}>
+      <span className="today-stat-icon">{children}</span>
       <p className="stat-n">{n}</p>
-      <p className="text-xs font-bold text-muted-foreground">{label}</p>
+      <p className="today-stat-label">{label}</p>
     </div>
   );
 }

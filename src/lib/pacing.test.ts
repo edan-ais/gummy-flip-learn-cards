@@ -18,3 +18,13 @@ describe("deadline pacing", () => {
     expect(pacedOrder(items, new Map(), true, pace("2026-10-20", 30, now), now)).toHaveLength(30);
   });
 });
+
+import { todayCount } from "./pacing";
+describe("today's cards", () => {
+  it("cram takes every new card, spread takes the daily set, no deadline fills the daily goal", () => {
+    expect(todayCount({ mode: "cram", days: 2 }, 2, 44, 20)).toBe(46);
+    expect(todayCount({ mode: "spread", days: 10, newPerDay: 6 }, 2, 44, 20)).toBe(8);
+    expect(todayCount({ mode: "open" }, 2, 44, 20)).toBe(20);
+    expect(todayCount({ mode: "open" }, 25, 44, 20)).toBe(25);
+  });
+});
