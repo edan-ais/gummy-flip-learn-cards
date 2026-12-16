@@ -150,6 +150,13 @@ export function PlayerProvider({ children }: { children: ReactNode }) {
     if (ref.current) ref.current.playbackRate = s.speechRate;
   }, [s.speechRate]);
 
+  // The browser reports time only a few times a second; read it more often so read-along follows every word.
+  useEffect(() => {
+    if (!playing) return;
+    const id = window.setInterval(() => { if (ref.current) setTime(ref.current.currentTime); }, 80);
+    return () => window.clearInterval(id);
+  }, [playing]);
+
   const current = queue[index];
   useEffect(() => {
     if (!("mediaSession" in navigator) || !current) return;

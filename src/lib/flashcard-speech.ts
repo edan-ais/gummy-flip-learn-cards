@@ -18,21 +18,38 @@ export function wordAtOffset(text: string, offset: number) {
 
 const clips = new Map<string, { urls: string[]; texts: string[] }>();
 
+/** Rough speaking time of one word: syllables carry most of it, and punctuation adds the narrator's pause. */
+function spokenWeight(word: string) {
+  const core = word.replace(/[^\p{L}\p{N}]/gu, "");
+  if (!core) return 4; // "..." and dashes are a breath, not a word
+  const digits = core.match(/\d/g)?.length ?? 0;
+  const letters = core.replace(/\d/g, "");
+  const acronym = letters.length > 1 && letters.length <= 5 && letters === letters.toUpperCase() && /[A-Z]/.test(letters);
+  const syllables = digits * 2 + (acronym ? letters.length : letters.match(/[aeiouy]+/gi)?.length ?? (letters ? 1 : 0));
+  const pause = /[.!?]["”’')\]]*$/.test(word) ? 5 : /[,;:]["”’')\]]*$/.test(word) ? 2.5 : 0;
+  return 1.2 + Math.max(1, syllables) * 2 + letters.length * 0.3 + pause;
+}
+// Clips open and close with a short silence.
+const LEAD = 0.03;
+const TAIL = 0.04;
+
 export function playbackWord(text: string, time: number, duration: number) {
   const words = speechWords(text);
   if (!words.length || !Number.isFinite(duration) || duration <= 0) return -1;
-  const weights = words.map((w) => Math.max(2, w.text.length) + (/[.!?,;:]$/.test(w.text) ? 3 : 0));
-  const target = Math.min(0.999999, Math.max(0, time / duration)) * weights.reduce((sum, n) => sum + n, 0);
+  const weights = words.map((w) => spokenWeight(w.text));
+  const through = (time / duration - LEAD) / (1 - LEAD - TAIL);
+  const target = Math.min(0.999999, Math.max(0, through)) * weights.reduce((sum, n) => sum + n, 0);
   let total = 0;
   return weights.findIndex((weight) => { total += weight; return total > target; });
 }
 
 /** How far through a clip (0 to 1) a word starts; the reverse of `playbackWord`. */
 export function wordFraction(text: string, index: number) {
-  const weights = speechWords(text).map((w) => Math.max(2, w.text.length) + (/[.!?,;:]$/.test(w.text) ? 3 : 0));
+  const weights = speechWords(text).map((w) => spokenWeight(w.text));
   const total = weights.reduce((sum, n) => sum + n, 0);
   if (!total) return 0;
-  return (weights.slice(0, Math.max(0, index)).reduce((sum, n) => sum + n, 0) + 0.01) / total;
+  const before = weights.slice(0, Math.max(0, index)).reduce((sum, n) => sum + n, 0);
+  return LEAD + ((before + 0.05) / total) * (1 - LEAD - TAIL);
 }
 
 /** Shared podcast-narrator audio; highlighting estimates word position from playback time. */
@@ -46,8 +63,10 @@ export function useFlashcardSpeech(text: string, enabled: boolean, rate: number,
   const [error, setError] = useState("");
   const audio = useRef<HTMLAudioElement | null>(null);
   const token = useRef(0);
+  const tick = useRef<number | undefined>(undefined);
   const stop = useCallback(() => {
     token.current++;
+    window.clearInterval(tick.current);
     audio.current?.pause();
     audio.current = null;
     setPlaying(false);
@@ -93,9 +112,12 @@ export function useFlashcardSpeech(text: string, enabled: boolean, rate: number,
       let part = 0;
       let offset = 0;
       a.onplaying = () => { if (my === token.current) { setLoading(false); setPlaying(true); setWord(offset); } };
-      a.ontimeupdate = () => {
-        if (my === token.current) setWord(offset + playbackWord(clip.texts[part] ?? text, a.currentTime, a.duration));
+      const track = () => {
+        if (my === token.current && !a.paused) setWord(offset + playbackWord(clip.texts[part] ?? text, a.currentTime, a.duration));
       };
+      a.ontimeupdate = track;
+      // The browser reports time only a few times a second; check more often so no word is skipped.
+      tick.current = window.setInterval(track, 60);
       a.onended = () => {
         if (my !== token.current) return;
         offset += speechWords(clip.texts[part] ?? "").length;

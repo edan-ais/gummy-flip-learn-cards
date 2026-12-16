@@ -713,15 +713,16 @@
   }
   .reading-ball {
     position: absolute;
-    left: 50%;
-    top: -8px;
-    width: 7px;
-    height: 7px;
+    left: 0;
+    top: 0;
+    width: 8px;
+    height: 8px;
     border-radius: 50%;
     background: var(--primary);
     pointer-events: none;
-    animation: word-bounce 0.32s var(--ease-out);
+    z-index: 1;
   }
+  .reading-ball[hidden] { display: none; }
   .card-q.card-scroll {
     padding-top: 24px;
     overflow-wrap: anywhere;
@@ -3559,3 +3560,8 @@ html.is-native { --banner-h: 0px; }
 @media (prefers-reduced-motion: reduce) { .cards-focus .card-area[data-deck]::before, .cards-focus .card-area[data-deck]::after, .card-ctl { transition: none; } }
 .pod-topics[data-chips="true"] button[aria-current="true"] { background: var(--primary); color: var(--primary-foreground); }
 .continue-classes .class-art:hover { color: inherit; }
+
+/* Flashcards: undo (previous card) sits on the card's top-left corner */
+.card-undo { position: absolute; z-index: 3; left: 14px; top: 14px; width: 44px; height: 44px; }
+.card-undo svg { width: 20px; height: 20px; }
+.cards-focus .card-face { padding-top: 64px; }

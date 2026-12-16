@@ -1,8 +1,8 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { useSuspenseQuery } from "@tanstack/react-query";
 import { useEffect, useMemo, useRef, useState } from "react";
-import { ChevronLeft, ChevronRight, Pencil, Eraser, BookA, Check, MoreHorizontal, Volume2, PartyPopper, Loader2, Square, Pointer } from "lucide-react";
-import { DropdownMenu, DropdownMenuTrigger, DropdownMenuContent, DropdownMenuItem, DropdownMenuCheckboxItem, DropdownMenuLabel, DropdownMenuRadioGroup, DropdownMenuRadioItem, DropdownMenuSeparator } from "@/components/ui/dropdown-menu";
+import { ChevronRight, Undo2, Pencil, Eraser, BookA, Check, MoreHorizontal, Volume2, PartyPopper, Loader2, Pointer } from "lucide-react";
+import { DropdownMenu, DropdownMenuTrigger, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuRadioGroup, DropdownMenuRadioItem, DropdownMenuSeparator } from "@/components/ui/dropdown-menu";
 import { DrawLayer, type Stroke } from "@/components/study/DrawLayer";
 import { WordLab } from "@/components/study/WordLab";
 import { BreakCard } from "@/components/study/BreakCard";
@@ -110,7 +110,7 @@ function Cards() {
   const showing = !onBreak && !doneAll && !!c;
   const audioOn = s.flashcardAudio && audioAvailable;
   const tapAudio = () => {
-    if (audioOn) return speech.play();
+    if (audioOn) return set({ flashcardAudio: false });
     if (!audioAvailable) return void window.dispatchEvent(new Event(FUNDS_EVENT));
     set({ flashcardAudio: true });
   };
@@ -212,10 +212,13 @@ function Cards() {
             </div>
           </div>
         )}
+        {showing && pos > 0 && (
+          <button type="button" className="card-ctl card-undo" aria-label="Previous card" title="Previous card" onClick={() => go(pos - 1)}><Undo2 /></button>
+        )}
         {showing && c && (
           <div className="card-controls">
-            <button type="button" className="card-ctl" data-on={audioOn && (speech.playing || speech.loading)} aria-label={!audioOn ? "Turn on flashcard audio" : speech.playing || speech.loading ? "Stop flashcard audio" : "Read flashcard aloud"} onClick={tapAudio}>
-              {speech.loading ? <Loader2 className="animate-spin" /> : speech.playing ? <Square /> : <Volume2 />}
+            <button type="button" className="card-ctl" data-on={audioOn} aria-pressed={audioOn} aria-label={audioOn ? "Turn off flashcard audio" : "Turn on flashcard audio"} onClick={tapAudio}>
+              {audioOn && speech.loading ? <Loader2 className="animate-spin" /> : <Volume2 />}
             </button>
             <button type="button" className="card-ctl" data-on={draw} aria-pressed={draw} aria-label={draw ? "Stop drawing" : "Draw on card"} onClick={() => setDraw(!draw)}>
               <Pencil />
@@ -225,12 +228,7 @@ function Cards() {
                 <button type="button" className="card-ctl" aria-label="Card options"><MoreHorizontal /></button>
               </DropdownMenuTrigger>
               <DropdownMenuContent align="end" side="top" className="max-h-[70dvh] overflow-y-auto">
-                <DropdownMenuItem disabled={pos === 0} onSelect={() => go(pos - 1)}><ChevronLeft size={14} className="mr-2" /> Previous card</DropdownMenuItem>
                 {!s.spaced && <DropdownMenuItem disabled={pos === queue.length - 1} onSelect={() => go(pos + 1)}><ChevronRight size={14} className="mr-2" /> Next card</DropdownMenuItem>}
-                <DropdownMenuCheckboxItem checked={audioOn} onCheckedChange={(value) => {
-                  if (value && !audioAvailable) { window.dispatchEvent(new Event(FUNDS_EVENT)); return; }
-                  set({ flashcardAudio: !!value });
-                }}><Volume2 size={14} className="mr-2" /> Flashcard audio</DropdownMenuCheckboxItem>
                 <DropdownMenuItem onSelect={() => (setStrokes([]), save(c.id, []))}><Eraser size={14} className="mr-2" /> Clear drawing</DropdownMenuItem>
                 {s.dyslexia && flipped && <DropdownMenuItem onSelect={() => setLab(!lab)}><BookA size={14} className="mr-2" /> Word lab</DropdownMenuItem>}
                 {data.sections.length > 1 && <>
