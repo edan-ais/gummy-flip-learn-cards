@@ -110,7 +110,8 @@ export function PlayerProvider({ children }: { children: ReactNode }) {
     if (!a || !url) return;
     const f = Math.max(0, Math.min(0.999, frac));
     if (i === p.i) {
-      if (Number.isFinite(a.duration)) a.currentTime = f * a.duration;
+      if (a.duration > 0 && Number.isFinite(a.duration)) a.currentTime = f * a.duration;
+      else pending.current = f; // not loaded yet: jump once it is
     } else {
       p.i = i;
       setPart({ i, n: p.urls.length });
