@@ -1,7 +1,7 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { useSuspenseQuery } from "@tanstack/react-query";
 import { useEffect, useMemo, useRef, useState } from "react";
-import { ChevronLeft, ChevronRight, RotateCcw, Pencil, Keyboard, Sparkles } from "lucide-react";
+import { ChevronRight, RotateCcw, Pencil, Keyboard, Sparkles } from "lucide-react";
 import { SectionPills } from "@/components/study/Shell";
 import { DrawLayer, type Stroke } from "@/components/study/DrawLayer";
 import { examQuery, useGrade } from "@/lib/exam-data";
@@ -11,7 +11,6 @@ import { ReadAloud } from "@/lib/read-aloud";
 import { chunks, syllables } from "@/lib/literacy";
 import { MEMORY_ROUNDS, load, save, memoryScore, memoryWords, nearbyKey, passes } from "@/lib/study";
 import { isScript, scriptRecallInput } from "@/lib/scripts";
-import { Button } from "@/components/ui/button";
 
 export const Route = createFileRoute("/_authenticated/exam/$examId/memorize")({
   head: () => ({
@@ -112,29 +111,22 @@ function Memorize() {
   const showCurrent = s.dyslexia && currentWord && !(stage === 2 || (stage === 1 && currentIndex % 2 === 1));
 
   return (
-    <main className="page compact">
+    <main className="page compact memorize-focus">
       <h1 className="sr-only">Memorize</h1>
       <SectionPills sections={data.sections} value={section} onChange={setSection} />
-      <div className="mt-3 flex items-center gap-2">
-        <Button variant="ghost" size="icon" className="gummy-icon sm" disabled={pos === 0} onClick={() => reset(pos - 1)} aria-label="Previous">
-          <ChevronLeft size={18} />
-        </Button>
-        <div className="flex flex-1 gap-1.5" aria-label={`Round ${stage + 1} of 3`}>
-          {MEMORY_ROUNDS.map((r, i) => (
-            <div key={r} className="round-dot" data-on={i <= stage || complete} />
-          ))}
-        </div>
-        <Button variant="ghost" size="icon" className="gummy-icon sm" disabled={pos === order.length - 1} onClick={() => reset(pos + 1)} aria-label="Next">
-          <ChevronRight size={18} />
-        </Button>
+      <div className="mt-3 flex flex-1 gap-1.5" aria-label={`Round ${stage + 1} of 3`}>
+        {MEMORY_ROUNDS.map((r, i) => (
+          <div key={r} className="round-dot" data-on={i <= stage || complete} />
+        ))}
       </div>
       <p className="mt-2 text-sm font-bold text-primary">
         Round {stage + 1} / 3 · {MEMORY_ROUNDS[stage]}
         {parts.length > 1 && ` · Chunk ${part + 1}/${parts.length}`}
       </p>
 
+      <div className="memory-deck" data-deck={Math.min(2, order.length - pos - 1)}>
       <div
-        className="gummy-card relative mt-3 animate-pop"
+        className="gummy-card memory-card animate-pop"
         key={c.id + part}
         data-drawing={draw}
         onClick={() => !draw && input.current?.focus({ preventScroll: true })}
@@ -161,6 +153,7 @@ function Memorize() {
             );
           })}
         </p>
+        <div className="memory-open-space" aria-hidden="true" />
         <textarea
           ref={input}
           className="memory-input"
@@ -188,6 +181,38 @@ function Memorize() {
           }}
         />
         <DrawLayer strokes={strokes} active={draw} onCommit={(x) => (setStrokes(x), save(c.id, x))} />
+        <div className="card-controls memory-controls" onClick={(e) => e.stopPropagation()}>
+          <button
+            type="button"
+            className="card-ctl"
+            aria-label="Restart recall"
+            title="Restart recall"
+            onClick={() => {
+              setStage(0);
+              setPart(0);
+              setComplete(false);
+              setValue("");
+              setFeedback("Restarted with all words visible.");
+            }}
+          >
+            <RotateCcw />
+          </button>
+          <button
+            type="button"
+            className="card-ctl"
+            data-on={draw}
+            aria-label={draw ? "Switch to typing" : "Draw on card"}
+            title={draw ? "Switch to typing" : "Draw on card"}
+            aria-pressed={draw}
+            onClick={() => setDraw(!draw)}
+          >
+            {draw ? <Keyboard /> : <Pencil />}
+          </button>
+          <button type="button" className="card-ctl" data-on="true" aria-label="Next card" title="Next card" disabled={pos === order.length - 1} onClick={() => reset(pos + 1)}>
+            <ChevronRight />
+          </button>
+        </div>
+      </div>
       </div>
 
       {slip && (
@@ -219,30 +244,6 @@ function Memorize() {
           <Sparkles size={18} /> All three rounds done. Tap Next for another card.
         </div>
       )}
-      <div className="mt-3 grid grid-cols-3 gap-2">
-        <Button
-          className="gummy-btn"
-          variant="ghost"
-          data-variant="ghost"
-          aria-label="Restart recall"
-          title="Restart recall"
-          onClick={() => {
-            setStage(0);
-            setPart(0);
-            setComplete(false);
-            setValue("");
-            setFeedback("Restarted with all words visible.");
-          }}
-        >
-          <RotateCcw size={16} />
-        </Button>
-        <Button variant="ghost" aria-label={draw ? "Switch to typing" : "Draw on card"} title={draw ? "Switch to typing" : "Draw on card"} aria-pressed={draw} className="gummy-btn" data-variant={draw ? "primary" : "ghost"} onClick={() => setDraw(!draw)}>
-          {draw ? <Keyboard size={16} /> : <Pencil size={16} />}
-        </Button>
-        <Button className="gummy-btn" data-variant="primary" disabled={pos === order.length - 1} onClick={() => reset(pos + 1)}>
-          Next
-        </Button>
-      </div>
     </main>
   );
 }

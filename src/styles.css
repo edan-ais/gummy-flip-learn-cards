@@ -3565,3 +3565,31 @@ html.is-native { --banner-h: 0px; }
 .card-undo { position: absolute; z-index: 3; left: 14px; top: 14px; width: 44px; height: 44px; }
 .card-undo svg { width: 20px; height: 20px; }
 .cards-focus .card-face { padding-top: 64px; }
+
+/* Memorize: one tall card on a peeking deck, with open drawing space and on-card controls */
+.memorize-focus { width: min(100%, 880px); margin-inline: auto; }
+.memory-deck { position: relative; margin: 12px 8px 4px; }
+.memory-deck[data-deck]::before,
+.memory-deck[data-deck]::after { content: ""; position: absolute; inset: 0; border-radius: 28px; background: var(--card); box-shadow: 0 10px 28px -14px color-mix(in oklab, var(--foreground) 35%, transparent); pointer-events: none; transition: transform .45s var(--spring), opacity .3s; }
+.memory-deck[data-deck]::before { transform: rotate(-3deg) translate(-3px, 9px); opacity: .68; }
+.memory-deck[data-deck]::after { transform: rotate(2.6deg) translate(4px, 11px); opacity: .88; }
+.memory-deck[data-deck="1"]::before,
+.memory-deck[data-deck="0"]::before,
+.memory-deck[data-deck="0"]::after { opacity: 0; transform: none; }
+.memory-card { z-index: 1; display: flex; flex-direction: column; min-height: clamp(500px, 62dvh, 700px); padding: 24px 22px 88px; border-radius: 28px; overflow: hidden; }
+.memory-card .card-q { margin: 12px 0; font-size: clamp(1.3rem, 1.1rem + 1vw, 1.75rem); color: var(--heading); }
+.memory-card .memory-text { flex: none; line-height: 1.85; }
+.memory-open-space { flex: 1; min-height: 150px; }
+.memory-controls { right: 20px; bottom: 20px; }
+.card-ctl:disabled { opacity: .35; pointer-events: none; }
+@media (max-width: 1023.98px) {
+  .memory-controls { bottom: 42px; }
+}
+@media (min-width: 1024px) {
+  .memory-card { min-height: min(680px, calc(100dvh - 220px)); padding: 30px 32px 96px; }
+  .memory-open-space { min-height: 210px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .memory-deck[data-deck]::before,
+  .memory-deck[data-deck]::after { transition: none; }
+}
