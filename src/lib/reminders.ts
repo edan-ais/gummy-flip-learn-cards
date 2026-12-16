@@ -27,6 +27,11 @@ const WEEKLY: Note[] = [
   { id: 7018, title: T, body: "Invite a friend and earn 10 BrainBucks.", on: { hour: 18, minute: 0, weekday: 1 } },
 ];
 
+/** A phone call that never answers must not leave the Yes button stuck: give up after a few seconds. */
+function within<T>(work: Promise<T>, ms = 6000): Promise<T> {
+  return Promise.race([work, new Promise<never>((_, no) => setTimeout(() => no(new Error("timeout")), ms))]);
+}
+
 async function plugin() {
   const { LocalNotifications } = await import("@capacitor/local-notifications");
   return LocalNotifications;
@@ -62,8 +67,8 @@ export const markRemindersAsked = () => { try { localStorage.setItem(ASKED, "yes
 export async function reminderStatus(): Promise<ReminderStatus> {
   if (isNative()) {
     try {
-      const LN = await plugin();
-      const st = await LN.checkPermissions();
+      const LN = await within(plugin());
+      const st = await within(LN.checkPermissions());
       if (st.display === "denied") return "denied";
       return st.display === "granted" && remindersOn() ? "on" : "off";
     } catch {
@@ -83,13 +88,13 @@ export async function askForReminders(minutes: number): Promise<ReminderStatus> 
   if (isNative()) {
     let LN: Awaited<ReturnType<typeof plugin>>;
     try {
-      LN = await plugin();
+      LN = await within(plugin());
     } catch {
       return "unavailable";
     }
     let st: Awaited<ReturnType<typeof LN.checkPermissions>>;
     try {
-      st = await LN.checkPermissions();
+      st = await within(LN.checkPermissions());
     } catch {
       return "unavailable";
     }
@@ -103,7 +108,7 @@ export async function askForReminders(minutes: number): Promise<ReminderStatus> 
     }
     if (st.display !== "granted") return "denied";
     try {
-      await scheduleReminders(minutes);
+      await within(scheduleReminders(minutes), 10000);
     } catch {
       return "unavailable";
     }

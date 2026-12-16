@@ -10,7 +10,7 @@ vi.mock("./gems-client", () => ({ useGems: () => ({ refresh: vi.fn() }), useSpen
 function setup() {
   play.mockResolvedValue(undefined);
   say.mockImplementation(async ({ data }) => ({ urls: data.quoteOnly ? [] : ["audio.wav"], texts: [data.text], cost: 0 }));
-  vi.stubGlobal("Audio", class { play = play; pause = pause; playbackRate = 1; constructor(public src: string) {} });
+  vi.stubGlobal("Audio", class { play = play; pause = pause; playbackRate = 1; currentTime = 0; addEventListener = vi.fn(); constructor(public src: string) {} });
 }
 afterEach(() => { vi.unstubAllGlobals(); vi.clearAllMocks(); });
 
