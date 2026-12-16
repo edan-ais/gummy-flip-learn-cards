@@ -13,6 +13,9 @@ type Player = {
   started: boolean;
   time: number;
   duration: number;
+  /** Which audio clip of the current track is playing, and how many it has. */
+  part: number;
+  parts: number;
   error: string;
   playQueue: (q: Track[], i?: number) => void;
   toggle: () => void;
@@ -39,6 +42,7 @@ export function PlayerProvider({ children }: { children: ReactNode }) {
   const [time, setTime] = useState(0);
   const [duration, setDuration] = useState(0);
   const [error, setError] = useState("");
+  const [part, setPart] = useState({ i: 0, n: 0 });
   const parts = useRef<{ urls: string[]; i: number }>({ urls: [], i: 0 });
   const qRef = useRef<Track[]>([]);
   const iRef = useRef(0);
@@ -60,6 +64,7 @@ export function PlayerProvider({ children }: { children: ReactNode }) {
       cache.current.set(t.key, urls);
       if (my !== token.current) return;
       parts.current = { urls, i: 0 };
+      setPart({ i: 0, n: urls.length });
       const a = ref.current;
       const first = urls[0];
       if (!a || !first) return;
@@ -105,6 +110,7 @@ export function PlayerProvider({ children }: { children: ReactNode }) {
     const a = ref.current;
     if (a) { a.pause(); a.removeAttribute("src"); a.load(); }
     parts.current = { urls: [], i: 0 };
+    setPart({ i: 0, n: 0 });
     qRef.current = [];
     setQueue([]);
     setStarted(false);
@@ -155,7 +161,7 @@ export function PlayerProvider({ children }: { children: ReactNode }) {
 
   return (
     <Ctx.Provider
-      value={{ queue, index, current, playing, loading, started, time, duration, error, playQueue, toggle, seek, skip, jump, close }}
+      value={{ queue, index, current, playing, loading, started, time, duration, part: part.i, parts: part.n, error, playQueue, toggle, seek, skip, jump, close }}
     >
       {children}
       <audio
@@ -173,6 +179,7 @@ export function PlayerProvider({ children }: { children: ReactNode }) {
           const p = parts.current;
           if (p.i < p.urls.length - 1) {
             p.i += 1;
+            setPart({ i: p.i, n: p.urls.length });
             const a = ref.current;
             const next = p.urls[p.i];
             if (!a || !next) return;

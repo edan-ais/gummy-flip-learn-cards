@@ -1,8 +1,8 @@
 import { createFileRoute, Link, useRouter } from "@tanstack/react-router";
 import { useSuspenseQuery, useQueryClient } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
-import { useState, type ReactNode } from "react";
-import { ClipboardCheck, RefreshCw, Target, AlertCircle, Pencil, Check, ChevronDown, ChevronRight, Clock, MoreHorizontal, NotebookText, Sparkles } from "lucide-react";
+import { useState } from "react";
+import { ClipboardCheck, RefreshCw, Target, AlertCircle, Pencil, ChevronDown, ChevronRight, MoreHorizontal, NotebookText } from "lucide-react";
 import { toast } from "sonner";
 import { TaskProgress } from "@/components/study/TaskProgress";
 import { studySetSeconds } from "@/lib/progress-estimate";
@@ -21,6 +21,7 @@ import { ScriptEditor } from "@/components/study/ScriptEditor";
 import { Button } from "@/components/ui/button";
 import { ClassManager } from "@/components/study/ClassManager";
 import { NumberTicker } from "@/components/study/NumberTicker";
+import { ClassArtwork } from "@/components/study/ClassArtwork";
 import { DateField } from "@/components/study/DateField";
 
 export const Route = createFileRoute("/_authenticated/exam/$examId/")({
@@ -112,10 +113,9 @@ function ExamHome() {
   return (
     <main className="page today-home">
       <LowBalanceNudge />
-      <h1 className="page-title">{data.exam.title}</h1>
-
       <section className="today-card" aria-label="Today">
-        <img src="/lamby/stickers/happy.png" alt="" width={440} height={520} className="today-lamby" />
+        <h1 className="page-title today-title">{data.exam.title}</h1>
+        <span className="today-lamby"><ClassArtwork title={data.exam.course?.title ?? data.exam.title} sample={data.exam.is_sample} /></span>
         <div className="today-ring" role="img" aria-label={`${todo} cards today. ${known} of ${total} known.`}>
           <svg viewBox="0 0 120 120" aria-hidden>
             <circle cx="60" cy="60" r={R} className="today-ring-track" />
@@ -128,9 +128,9 @@ function ExamHome() {
           {todo > 0 ? "Start" : "Review"} <ChevronRight size={20} aria-hidden />
         </Link>
         <div className="today-stats">
-          <Stat n={due} label="due" tone="due"><Clock aria-hidden /></Stat>
-          <Stat n={newCount} label="new" tone="new"><Sparkles aria-hidden /></Stat>
-          <Stat n={known} label="known" tone="known"><Check aria-hidden /></Stat>
+          <Stat n={due} label="due" tone="due" />
+          <Stat n={newCount} label="new" tone="new" />
+          <Stat n={known} label="known" tone="known" />
         </div>
       </section>
 
@@ -191,10 +191,9 @@ function ChaptersCard({ examId }: { examId: string }) {
   );
 }
 
-function Stat({ n, label, tone, children }: { n: number; label: string; tone: string; children: ReactNode }) {
+function Stat({ n, label, tone }: { n: number; label: string; tone: string }) {
   return (
     <div className="today-stat" data-tone={tone}>
-      <span className="today-stat-icon">{children}</span>
       <p className="stat-n">{n}</p>
       <p className="today-stat-label">{label}</p>
     </div>

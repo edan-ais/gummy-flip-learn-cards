@@ -137,17 +137,4 @@ export function fromBase64(b64: string) {
   return out;
 }
 
-/** Split long text into speakable chunks on paragraph/sentence boundaries. */
-export function chunkText(text: string, max = 900) {
-  const parts = text.split(/(?<=[.!?])\s+|\n+/).filter((s) => s.trim());
-  const out: string[] = [];
-  let cur = "";
-  for (const p of parts) {
-    if ((cur + " " + p).length > max && cur) {
-      out.push(cur.trim());
-      cur = p;
-    } else cur += " " + p;
-  }
-  if (cur.trim()) out.push(cur.trim());
-  return out;
-}
+export { chunkText } from "../chunk-text";

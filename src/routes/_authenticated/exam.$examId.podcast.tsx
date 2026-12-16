@@ -1,8 +1,8 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { useSuspenseQuery, useQueryClient } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
-import { useMemo, useState } from "react";
-import { Play, Pause, SkipBack, SkipForward, Shuffle, MoreHorizontal, Loader2, Sparkles, MessagesSquare, Wand2, X } from "lucide-react";
+import { useEffect, useMemo, useRef, useState } from "react";
+import { Play, Pause, SkipBack, SkipForward, Shuffle, MoreHorizontal, Loader2, Sparkles, MessagesSquare, Wand2, X, ChevronUp, ChevronDown } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { TaskProgress } from "@/components/study/TaskProgress";
 import { EPISODE_SECONDS } from "@/lib/progress-estimate";
@@ -15,6 +15,10 @@ import { episodeAudio, speak } from "@/lib/study.functions";
 import { studyOrder, weakness, mastery } from "@/lib/srs";
 import { useSettings } from "@/lib/settings";
 import { isScript } from "@/lib/scripts";
+import { ClassArtwork } from "@/components/study/ClassArtwork";
+import { SpokenWords } from "@/components/study/FlashcardAudio";
+import { playbackWord } from "@/lib/flashcard-speech";
+import { clipTexts } from "@/lib/chunk-text";
 
 export const Route = createFileRoute("/_authenticated/exam/$examId/podcast")({
   head: () => ({
@@ -87,6 +91,23 @@ function Podcast() {
   }));
 
   const tracks = script || mode === "qa" ? qaTracks : absTracks;
+  const [words, setWords] = useState(false);
+  const wordsRef = useRef<HTMLDivElement>(null);
+  // What Professor Lamby is saying in the clip that is playing now.
+  const spoken = useMemo(() => {
+    const key = p.current?.key ?? "";
+    const id = key.slice(key.indexOf(":") + 1);
+    if (key.startsWith("ep:")) return clipTexts(data.podcasts.find((x) => x.id === id)?.script ?? "", 900, p.parts)[p.part] ?? "";
+    const c = data.cards.find((x) => x.id === id);
+    if (!c) return "";
+    return clipTexts(key.startsWith("script:") ? c.a : `Question. ${c.q} ... Think about it. ... Answer. ${c.a}`, 1200, p.parts)[p.part] ?? "";
+  }, [p.current?.key, p.part, p.parts, data.podcasts, data.cards]);
+  const word = words && spoken ? playbackWord(spoken, p.time, p.duration) : -1;
+  useEffect(() => {
+    const box = wordsRef.current;
+    const el = box?.querySelector<HTMLElement>(".spoken-word[data-current='true']");
+    if (box && el) box.scrollTo({ top: el.offsetTop - box.clientHeight / 2, behavior: "smooth" });
+  }, [word]);
   const currentKey = p.current?.key;
   const inThis = currentKey && tracks.some((t) => t.key === currentKey);
   const playAll = () => (inThis ? p.toggle() : p.playQueue(tracks, 0));
@@ -96,8 +117,7 @@ function Podcast() {
       {spend.dialog}
       <div className="pod-hero">
         <div className="pod-cover" data-mode={script ? "qa" : mode}>
-          {script || mode === "qa" ? <MessagesSquare size={64} /> : <Sparkles size={64} />}
-          <span>{data.exam.title}</span>
+          <ClassArtwork title={data.exam.course?.title ?? data.exam.title} sample={data.exam.is_sample} />
         </div>
       </div>
       <div className="px-4">
@@ -179,7 +199,16 @@ function Podcast() {
       </div>
 
       {inThis && p.current && (
-        <div className="pod-now">
+        <div className="pod-now" data-open={words}>
+          <button type="button" className="pod-expand" aria-expanded={words} aria-controls="pod-words" onClick={() => setWords(!words)}>
+            {words ? <ChevronDown size={18} aria-hidden /> : <ChevronUp size={18} aria-hidden />}
+            {words ? "Hide words" : "Read along"}
+          </button>
+          {words && (
+            <div id="pod-words" ref={wordsRef} className="pod-words" aria-live="off">
+              {spoken ? <SpokenWords text={spoken} current={word} /> : <span className="text-muted-foreground">{p.loading ? "Getting the words ready…" : "The words show up here once this one starts playing."}</span>}
+            </div>
+          )}
           <div className="flex items-center gap-3">
             <span className="pod-thumb sm" data-mode={mode}>
               {script || mode === "qa" ? <MessagesSquare size={16} /> : <Sparkles size={16} />}
