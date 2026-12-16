@@ -17,6 +17,7 @@ import { useAutoCheckIn } from "@/lib/auto-checkin";
 import { AppTabBar, AppTopBar } from "@/components/study/Shell";
 
 export const Route = createFileRoute("/_authenticated")({
+  staticData: { sitemap: "exclude-subtree" },
   ssr: false,
   beforeLoad: async ({ location }) => {
     const { data } = await supabase.auth.getUser();

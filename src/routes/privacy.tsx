@@ -2,9 +2,10 @@ import { createFileRoute } from "@tanstack/react-router";
 import { ContactLink, LegalPage, LegalSection } from "@/components/legal/LegalPage";
 
 export const Route = createFileRoute("/privacy")({
+  staticData: { sitemap: true },
   head: () => ({
     meta: [
-      { title: "Privacy Policy · StudyLamb" },
+      { title: "Privacy Policy · StudyLamb" }, { property: "og:description", content: "How StudyLamb handles your email, study notes, BrainBucks and purchase records, and how to delete your account." }, { property: "og:type", content: "website" }, { name: "twitter:card", content: "summary" },
       { name: "description", content: "How StudyLamb handles your email, study notes, BrainBucks and purchase records, and how to delete your account." },
       { property: "og:title", content: "Privacy Policy · StudyLamb" },
     ],

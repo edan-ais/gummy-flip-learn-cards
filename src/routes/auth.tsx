@@ -11,9 +11,11 @@ type Search = { redirect?: string };
 const safe = (r?: string) => (r && r.startsWith("/") && !r.startsWith("//") ? r : "/courses");
 
 export const Route = createFileRoute("/auth")({
+  staticData: { sitemap: false },
   validateSearch: (s: Record<string, unknown>): Search => ({ redirect: typeof s.redirect === "string" ? s.redirect : undefined }),
   head: () => ({
     meta: [
+      { name: "robots", content: "noindex" },
       { title: "Sign in · StudyLamb" },
       { name: "description", content: "Sign in to your classes, exams and study progress." },
       { property: "og:title", content: "Sign in · StudyLamb" },

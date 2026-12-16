@@ -11,9 +11,10 @@ import { useGems } from "@/lib/gems-client";
 import { BrainBucksPacks } from "@/components/study/BrainBucksPacks";
 
 export const Route = createFileRoute("/_authenticated/subscription")({
+  staticData: { sitemap: false },
   head: () => ({
     meta: [
-      { title: "Subscription · StudyLamb" },
+      { title: "Subscription · StudyLamb" }, { property: "og:title", content: "Subscription · StudyLamb" }, { property: "og:description", content: "BrainBucks power the smart tools in StudyLamb: building study sets, podcasts and read-aloud." }, { property: "og:type", content: "website" }, { name: "twitter:card", content: "summary" },
       { name: "description", content: "BrainBucks power the smart tools in StudyLamb: building study sets, podcasts and read-aloud." },
     ],
   }),

@@ -7,8 +7,9 @@ type Search = { next?: string };
 const safeNext = (r?: string) => (r && r.startsWith("/") && !r.startsWith("//") ? r : undefined);
 
 export const Route = createFileRoute("/_authenticated/start")({
+  staticData: { sitemap: false },
   validateSearch: (s: Record<string, unknown>): Search => ({ next: typeof s.next === "string" ? s.next : undefined }),
-  head: () => ({ meta: [{ title: "Welcome · StudyLamb" }, { name: "robots", content: "noindex" }] }),
+  head: () => ({ meta: [{ title: "Start studying · StudyLamb" }, { name: "description", content: "Continue to your first StudyLamb lesson." }, { property: "og:title", content: "Start studying · StudyLamb" }, { property: "og:description", content: "Continue to your first StudyLamb lesson." }, { property: "og:type", content: "website" }, { name: "twitter:card", content: "summary" }, { name: "robots", content: "noindex" }] }),
   component: Start,
 });
 

@@ -2,6 +2,7 @@ import { createFileRoute } from "@tanstack/react-router";
 import { runLeaderboardPush } from "@/lib/leaderboard-push.server";
 
 export const Route = createFileRoute("/api/leaderboard-push")({
+  staticData: { sitemap: false },
   server: {
     handlers: {
       POST: async ({ request }: { request: Request }) => {

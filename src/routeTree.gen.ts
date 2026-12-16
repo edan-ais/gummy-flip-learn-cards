@@ -17,6 +17,7 @@ import { Route as DeleteAccountRouteImport } from './routes/delete-account'
 import { Route as DownloadRouteImport } from './routes/download'
 import { Route as OnboardingRouteImport } from './routes/onboarding'
 import { Route as PrivacyRouteImport } from './routes/privacy'
+import { Route as SitemapDotxmlRouteImport } from './routes/sitemap[.]xml'
 import { Route as SupportRouteImport } from './routes/support'
 import { Route as TermsRouteImport } from './routes/terms'
 import { Route as AuthenticatedCoursesRouteImport } from './routes/_authenticated/courses'
@@ -80,6 +81,11 @@ const OnboardingRoute = OnboardingRouteImport.update({
 const PrivacyRoute = PrivacyRouteImport.update({
   id: '/privacy',
   path: '/privacy',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const SitemapDotxmlRoute = SitemapDotxmlRouteImport.update({
+  id: '/sitemap.xml',
+  path: '/sitemap.xml',
   getParentRoute: () => rootRouteImport,
 } as any)
 const SupportRoute = SupportRouteImport.update({
@@ -224,6 +230,7 @@ export interface FileRoutesByFullPath {
   '/download': typeof DownloadRoute
   '/onboarding': typeof OnboardingRoute
   '/privacy': typeof PrivacyRoute
+  '/sitemap.xml': typeof SitemapDotxmlRoute
   '/support': typeof SupportRoute
   '/terms': typeof TermsRoute
   '/courses': typeof AuthenticatedCoursesRoute
@@ -258,6 +265,7 @@ export interface FileRoutesByTo {
   '/download': typeof DownloadRoute
   '/onboarding': typeof OnboardingRoute
   '/privacy': typeof PrivacyRoute
+  '/sitemap.xml': typeof SitemapDotxmlRoute
   '/support': typeof SupportRoute
   '/terms': typeof TermsRoute
   '/courses': typeof AuthenticatedCoursesRoute
@@ -293,6 +301,7 @@ export interface FileRoutesById {
   '/download': typeof DownloadRoute
   '/onboarding': typeof OnboardingRoute
   '/privacy': typeof PrivacyRoute
+  '/sitemap.xml': typeof SitemapDotxmlRoute
   '/support': typeof SupportRoute
   '/terms': typeof TermsRoute
   '/_authenticated/courses': typeof AuthenticatedCoursesRoute
@@ -329,6 +338,7 @@ export interface FileRouteTypes {
     | '/download'
     | '/onboarding'
     | '/privacy'
+    | '/sitemap.xml'
     | '/support'
     | '/terms'
     | '/courses'
@@ -363,6 +373,7 @@ export interface FileRouteTypes {
     | '/download'
     | '/onboarding'
     | '/privacy'
+    | '/sitemap.xml'
     | '/support'
     | '/terms'
     | '/courses'
@@ -397,6 +408,7 @@ export interface FileRouteTypes {
     | '/download'
     | '/onboarding'
     | '/privacy'
+    | '/sitemap.xml'
     | '/support'
     | '/terms'
     | '/_authenticated/courses'
@@ -433,6 +445,7 @@ export interface RootRouteChildren {
   DownloadRoute: typeof DownloadRoute
   OnboardingRoute: typeof OnboardingRoute
   PrivacyRoute: typeof PrivacyRoute
+  SitemapDotxmlRoute: typeof SitemapDotxmlRoute
   SupportRoute: typeof SupportRoute
   TermsRoute: typeof TermsRoute
   ApiFamilyTopupRoute: typeof ApiFamilyTopupRoute
@@ -496,6 +509,13 @@ declare module '@tanstack/react-router' {
       path: '/privacy'
       fullPath: '/privacy'
       preLoaderRoute: typeof PrivacyRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/sitemap.xml': {
+      id: '/sitemap.xml'
+      path: '/sitemap.xml'
+      fullPath: '/sitemap.xml'
+      preLoaderRoute: typeof SitemapDotxmlRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/support': {
@@ -747,6 +767,7 @@ const rootRouteChildren: RootRouteChildren = {
   DownloadRoute: DownloadRoute,
   OnboardingRoute: OnboardingRoute,
   PrivacyRoute: PrivacyRoute,
+  SitemapDotxmlRoute: SitemapDotxmlRoute,
   SupportRoute: SupportRoute,
   TermsRoute: TermsRoute,
   ApiFamilyTopupRoute: ApiFamilyTopupRoute,

@@ -25,6 +25,7 @@ import { ClassArtwork } from "@/components/study/ClassArtwork";
 import { DateField } from "@/components/study/DateField";
 
 export const Route = createFileRoute("/_authenticated/exam/$examId/")({
+  staticData: { sitemap: false },
   head: () => ({
     meta: [
       { title: "Exam overview · StudyLamb" },

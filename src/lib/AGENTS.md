@@ -1,0 +1,1 @@
+- Sitemaps derive static URLs from explicit route decisions, exclude the authenticated subtree, and omit unverified lastmod values. Why: public discovery stays current without exposing private study screens.

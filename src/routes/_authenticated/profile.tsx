@@ -11,6 +11,15 @@ import { StudyDialog } from "@/components/study/StudyDialog";
 import { Button } from "@/components/ui/button";
 
 export const Route = createFileRoute("/_authenticated/profile")({
+  staticData: { sitemap: false },
+  head: () => ({ meta: [
+    { title: "Your profile · StudyLamb" },
+    { name: "description", content: "Manage your StudyLamb profile and see your study progress." },
+    { property: "og:title", content: "Your profile · StudyLamb" },
+    { property: "og:description", content: "Manage your StudyLamb profile and see your study progress." },
+    { property: "og:type", content: "website" },
+    { name: "twitter:card", content: "summary" },
+  ] }),
   component: ProfilePage,
 });
 

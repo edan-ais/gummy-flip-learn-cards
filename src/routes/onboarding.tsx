@@ -15,9 +15,10 @@ import { lambyClipUrl, warmAllLambyClips } from "@/lib/lamby-clips";
 import { BrainBucksPacks, OfferPacks } from "@/components/study/BrainBucksPacks";
 
 export const Route = createFileRoute("/onboarding")({
+  staticData: { sitemap: false },
   head: () => ({
     meta: [
-      { title: "Welcome · StudyLamb" },
+      { title: "Welcome · StudyLamb" }, { property: "og:title", content: "Welcome · StudyLamb" }, { property: "og:description", content: "Meet Professor Lamby and set up your study plan." }, { property: "og:type", content: "website" }, { name: "twitter:card", content: "summary" },
       { name: "description", content: "Meet Professor Lamby and set up your study plan." },
     ],
     links: [{ rel: "preload", as: "image", href: "/lamby/wave.jpg" }, { rel: "preload", as: "image", href: "/lamby/idle.jpg" }, { rel: "preload", as: "image", href: "/lamby/thumbsup.jpg" }],

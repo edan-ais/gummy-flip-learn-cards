@@ -13,6 +13,7 @@ const json = (body: unknown, status = 200) =>
   new Response(JSON.stringify(body), { status, headers: { "content-type": "application/json" } });
 
 export const Route = createFileRoute("/api/family-topup")({
+  staticData: { sitemap: false },
   server: {
     handlers: {
       POST: async ({ request }: { request: Request }) => {

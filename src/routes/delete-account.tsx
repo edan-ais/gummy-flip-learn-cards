@@ -2,9 +2,10 @@ import { createFileRoute } from "@tanstack/react-router";
 import { ContactLink, LegalPage, LegalSection } from "@/components/legal/LegalPage";
 
 export const Route = createFileRoute("/delete-account")({
+  staticData: { sitemap: true },
   head: () => ({
     meta: [
-      { title: "Delete your account · StudyLamb" },
+      { title: "Delete your account · StudyLamb" }, { property: "og:description", content: "How to delete your StudyLamb account and data, in the app or by email." }, { property: "og:type", content: "website" }, { name: "twitter:card", content: "summary" },
       { name: "description", content: "How to delete your StudyLamb account and data, in the app or by email." },
       { property: "og:title", content: "Delete your account · StudyLamb" },
     ],

@@ -15,6 +15,7 @@ html:not(.sl-auth-check) .native-boot{display:none!important}
 `;
 
 export const Route = createFileRoute("/")({
+  staticData: { sitemap: true },
   head: () => ({
     meta: [
       { title: "StudyLamb · Flashcards, podcasts and practice exams from your notes" },

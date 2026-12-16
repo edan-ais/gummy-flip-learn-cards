@@ -11,7 +11,8 @@ import { StudyDialog } from "@/components/study/StudyDialog";
 import { Avatar } from "./profile";
 
 export const Route = createFileRoute("/_authenticated/friends")({
-  head: () => ({ meta: [{ title: "Friends · StudyLamb" }, { name: "description", content: "Study with friends and keep each other going." }] }),
+  staticData: { sitemap: false },
+  head: () => ({ meta: [{ title: "Friends · StudyLamb" }, { property: "og:title", content: "Friends · StudyLamb" }, { property: "og:description", content: "Study with friends and keep each other going." }, { property: "og:type", content: "website" }, { name: "twitter:card", content: "summary" }, { name: "description", content: "Study with friends and keep each other going." }] }),
   component: FriendsPage,
 });
 

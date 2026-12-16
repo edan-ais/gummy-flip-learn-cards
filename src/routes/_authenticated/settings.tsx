@@ -12,9 +12,10 @@ import { Accessibility, ChevronLeft, FileText, LifeBuoy, LogOut, ShieldCheck, Tr
 import { useSettings, type Settings } from "@/lib/settings";
 
 export const Route = createFileRoute("/_authenticated/settings")({
+  staticData: { sitemap: false },
   head: () => ({
     meta: [
-      { title: "Settings · StudyLamb" },
+      { title: "Settings · StudyLamb" }, { property: "og:title", content: "Settings · StudyLamb" }, { property: "og:description", content: "Learning supports: dyslexia, ADHD, read-aloud, spaced repetition, fonts and speed." }, { property: "og:type", content: "website" }, { name: "twitter:card", content: "summary" },
       { name: "description", content: "Learning supports: dyslexia, ADHD, read-aloud, spaced repetition, fonts and speed." },
     ],
   }),

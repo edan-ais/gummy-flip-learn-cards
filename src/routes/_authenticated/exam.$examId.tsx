@@ -7,6 +7,7 @@ import { isScript } from "@/lib/scripts";
 import { useEffect } from "react";
 
 export const Route = createFileRoute("/_authenticated/exam/$examId")({
+  staticData: { sitemap: false },
   loader: ({ context, params }) => context.queryClient.ensureQueryData(examQuery(params.examId)),
   head: () => ({
     meta: [

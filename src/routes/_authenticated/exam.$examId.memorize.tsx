@@ -16,6 +16,7 @@ import { FUNDS_EVENT } from "@/components/study/BrainBucksDialog";
 import { flashcardAudioAllowed } from "@/lib/study-feedback";
 
 export const Route = createFileRoute("/_authenticated/exam/$examId/memorize")({
+  staticData: { sitemap: false },
   head: () => ({
     meta: [
       { title: "Memorize · StudyLamb" },

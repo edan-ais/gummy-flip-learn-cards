@@ -1,9 +1,10 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 
 export const Route = createFileRoute("/accessibility")({
+  staticData: { sitemap: true },
   head: () => ({
     meta: [
-      { title: "Accessibility · StudyLamb" },
+      { title: "Accessibility · StudyLamb" }, { property: "og:description", content: "StudyLamb's accessibility statement: our commitment to ADA and WCAG 2.1 AA, the features we build in, and how to reach us." }, { name: "twitter:card", content: "summary" },
       {
         name: "description",
         content:

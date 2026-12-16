@@ -4,6 +4,7 @@ import { Settings2, User, LifeBuoy, ScrollText, ShieldCheck, Accessibility, LogO
 import { supabase } from "@/integrations/supabase/client";
 
 export const Route = createFileRoute("/_authenticated/more")({
+  staticData: { sitemap: false },
   head: () => ({ meta: [
     { title: "Account and help · StudyLamb" },
     { name: "description", content: "Your StudyLamb profile, settings and help." },

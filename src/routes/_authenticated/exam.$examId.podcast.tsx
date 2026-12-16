@@ -22,6 +22,7 @@ import { playbackWord, speechWords, wordFraction } from "@/lib/flashcard-speech"
 import { clipTexts, locateWord, topics, type Topic } from "@/lib/chunk-text";
 
 export const Route = createFileRoute("/_authenticated/exam/$examId/podcast")({
+  staticData: { sitemap: false },
   head: () => ({
     meta: [
       { title: "Listen · StudyLamb" },

@@ -2,6 +2,7 @@ import { createFileRoute, Link } from "@tanstack/react-router";
 import { LambyClip, MARKETING_CSS, MktFooter, MktNav, StoreBadges } from "@/components/web/Marketing";
 
 export const Route = createFileRoute("/download")({
+  staticData: { sitemap: true },
   head: () => ({
     meta: [
       { title: "Get the StudyLamb app · Google Play now, iPhone coming soon" },

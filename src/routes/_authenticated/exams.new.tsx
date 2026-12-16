@@ -18,6 +18,7 @@ import { Page } from "@/components/study/Shell";
 type Search = { courseId?: string; examId?: string; pending?: boolean; course?: string; kind?: "memorize" };
 
 export const Route = createFileRoute("/_authenticated/exams/new")({
+  staticData: { sitemap: false },
   validateSearch: (s: Record<string, unknown>): Search => ({
     courseId: typeof s.courseId === "string" ? s.courseId : undefined,
     examId: typeof s.examId === "string" ? s.examId : undefined,

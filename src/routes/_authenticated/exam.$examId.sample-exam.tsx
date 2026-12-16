@@ -11,6 +11,7 @@ import { useSettings } from "@/lib/settings";
 import { ReadAloud } from "@/lib/read-aloud";
 
 export const Route = createFileRoute("/_authenticated/exam/$examId/sample-exam")({
+  staticData: { sitemap: false },
   head: () => ({
     meta: [
       { title: "Sample exam · StudyLamb" },

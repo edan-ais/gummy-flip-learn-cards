@@ -12,6 +12,7 @@ import { buildFinalReview } from "@/lib/study.functions";
 import { Button } from "@/components/ui/button";
 
 export const Route = createFileRoute("/_authenticated/courses")({
+  staticData: { sitemap: false },
   head: () => ({
     meta: [
       { title: "Your classes · StudyLamb" },

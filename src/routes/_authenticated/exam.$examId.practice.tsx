@@ -12,6 +12,7 @@ import { chunks } from "@/lib/literacy";
 import { practiceAction } from "@/lib/study-feedback";
 
 export const Route = createFileRoute("/_authenticated/exam/$examId/practice")({
+  staticData: { sitemap: false },
   head: () => ({
     meta: [
       { title: "Practice · StudyLamb" },

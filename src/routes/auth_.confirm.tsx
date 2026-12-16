@@ -8,6 +8,7 @@ import { supabase } from "@/integrations/supabase/client";
 type Search = { token_hash?: string; type?: string };
 
 export const Route = createFileRoute("/auth_/confirm")({
+  staticData: { sitemap: false },
   // Some email apps leave "&amp;" in the link, which turns "type" into "amp;type": accept both.
   validateSearch: (s: Record<string, unknown>): Search => {
     const text = (v: unknown) => (typeof v === "string" ? v.trim() : typeof v === "number" ? String(v) : "");
@@ -17,6 +18,7 @@ export const Route = createFileRoute("/auth_/confirm")({
   },
   head: () => ({
     meta: [
+      { name: "robots", content: "noindex" },
       { title: "Finish signing in · StudyLamb" },
       { name: "description", content: "Open your StudyLamb sign-in or password reset link." },
       { property: "og:title", content: "Finish signing in · StudyLamb" },

@@ -8,6 +8,7 @@ import { getRanks } from "@/lib/friends.functions";
 import { Avatar } from "./profile";
 
 export const Route = createFileRoute("/_authenticated/leaderboard")({
+  staticData: { sitemap: false },
   head: () => ({ meta: [
     { title: "Leaderboard · StudyLamb" },
     { name: "description", content: "See who is studying most this week." },

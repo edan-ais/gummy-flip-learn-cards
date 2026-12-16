@@ -37,6 +37,7 @@ async function monthActivity(from: Date, to: Date) {
 }
 
 export const Route = createFileRoute("/_authenticated/streak")({
+  staticData: { sitemap: false },
   head: () => ({ meta: [
     { title: "Streak · StudyLamb" },
     { name: "description", content: "Your StudyLamb study streak." },

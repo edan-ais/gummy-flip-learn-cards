@@ -2,9 +2,10 @@ import { createFileRoute } from "@tanstack/react-router";
 import { ContactLink, LegalPage, LegalSection } from "@/components/legal/LegalPage";
 
 export const Route = createFileRoute("/support")({
+  staticData: { sitemap: true },
   head: () => ({
     meta: [
-      { title: "Support · StudyLamb" },
+      { title: "Support · StudyLamb" }, { property: "og:description", content: "Get help with StudyLamb: contact us and read answers to common questions." }, { property: "og:type", content: "website" }, { name: "twitter:card", content: "summary" },
       { name: "description", content: "Get help with StudyLamb: contact us and read answers to common questions." },
       { property: "og:title", content: "Support · StudyLamb" },
     ],

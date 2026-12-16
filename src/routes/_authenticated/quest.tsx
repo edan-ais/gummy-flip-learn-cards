@@ -10,6 +10,7 @@ import { useSettings } from "@/lib/settings";
 import { useTodayReviews } from "@/lib/streak";
 
 export const Route = createFileRoute("/_authenticated/quest")({
+  staticData: { sitemap: false },
   head: () => ({ meta: [
     { title: "My Plan · StudyLamb" },
     { name: "description", content: "Follow your daily study goal in StudyLamb." },
