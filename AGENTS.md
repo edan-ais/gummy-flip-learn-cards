@@ -30,3 +30,4 @@
 - `/courses` tiles link straight into a class; class/exam add, rename and delete live in `ClassManager` inside the class. Why: one tap opens a class.
 - Date inputs use `DateField` (native on touch, calendar popover with a mouse); the app banner renders only on `/` and `/download`. Why: web polish without touching the tool.
 - `/auth/confirm` spends the emailed token only on button press; Lamby's snack per day is stored via `withSnack` and shown on the streak calendar. Why: mail scanners must not use up links; the calendar never guesses.
+- Class home (`exam.$examId.index.tsx`) is the Today card: count from `todayCount` in pacing.ts; due date, notes and class tools open from the round tool buttons. Why: home stays uncluttered and one place decides today's number.

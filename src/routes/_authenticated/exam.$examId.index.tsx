@@ -115,7 +115,7 @@ function ExamHome() {
       <h1 className="page-title">{data.exam.title}</h1>
 
       <section className="today-card" aria-label="Today">
-        <img src="/lamby/present.webp" alt="" width={520} height={424} className="today-lamby" />
+        <img src="/lamby/stickers/happy.png" alt="" width={440} height={520} className="today-lamby" />
         <div className="today-ring" role="img" aria-label={`${todo} cards today. ${known} of ${total} known.`}>
           <svg viewBox="0 0 120 120" aria-hidden>
             <circle cx="60" cy="60" r={R} className="today-ring-track" />

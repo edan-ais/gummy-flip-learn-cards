@@ -3445,7 +3445,7 @@ html.is-native { --banner-h: 0px; }
 .today-home { max-width: 560px; margin-inline: auto; }
 .today-home .page-title { overflow-wrap: anywhere; }
 .today-card { position: relative; display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); align-items: center; gap: 8px 12px; margin-top: 18px; padding: 22px 18px 18px; border-radius: 32px; background: var(--card); box-shadow: 0 12px 30px -16px rgba(27, 21, 64, .28), 0 2px 0 rgba(27, 21, 64, .04); }
-.today-lamby { width: 100%; max-width: 210px; height: auto; justify-self: center; }
+.today-lamby { width: 100%; max-width: 170px; height: auto; justify-self: center; }
 .today-ring { position: relative; width: 100%; max-width: 190px; aspect-ratio: 1; justify-self: center; display: grid; place-content: center; text-align: center; }
 .today-ring svg { position: absolute; inset: 0; width: 100%; height: 100%; transform: rotate(-90deg); }
 .today-ring circle { fill: none; stroke-width: 10; stroke-linecap: round; }
@@ -3470,5 +3470,5 @@ html.is-native { --banner-h: 0px; }
 .today-tool small { position: absolute; top: -6px; right: -8px; padding: 0 7px; border-radius: 999px; background: var(--primary); color: var(--primary-foreground); font-size: 11px; line-height: 20px; font-weight: 700; }
 .today-tool[aria-expanded="true"] small { background: var(--card); color: var(--primary); }
 .today-panel { margin-top: 10px; }
-@media (min-width: 1024px) { .today-home { max-width: 600px; } .today-card { padding: 28px 28px 24px; } }
+@media (min-width: 1024px) { .app-frame:has(.tabbar) main.page.today-home, .exam-layout > main.page.today-home { max-width: 680px; } .today-card { padding: 28px 28px 24px; } }
 @media (prefers-reduced-motion: reduce) { .today-tool, .today-ring-fill { transition: none; } }
