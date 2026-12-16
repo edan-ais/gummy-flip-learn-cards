@@ -1,4 +1,4 @@
-import { createContext, useContext, useEffect, useState, type ReactNode } from "react";
+import { createContext, useContext, useEffect, useRef, useState, type ReactNode } from "react";
 import { supabase } from "@/integrations/supabase/client";
 
 export type Settings = {
@@ -50,13 +50,24 @@ export function SettingsProvider({ children }: { children: ReactNode }) {
   const [s, setS] = useState<Settings>(DEFAULTS);
   const [ready, setReady] = useState(false);
   const [uid, setUid] = useState<string | null>(null);
+  const saves = useRef<Promise<void>>(Promise.resolve());
+  const queued = useRef<Settings | null>(null);
 
   useEffect(() => {
     const load = async (id: string | null) => {
       setUid(id);
       if (!id) return setReady(true);
-      const { data } = await supabase.from("profiles").select("settings").eq("id", id).maybeSingle();
-      setS({ ...DEFAULTS, ...((data?.settings as Partial<Settings>) ?? {}), readAloud: true, font: "lexend" });
+      const { data } = await supabase
+        .from("profiles")
+        .select("settings")
+        .eq("id", id)
+        .maybeSingle();
+      setS({
+        ...DEFAULTS,
+        ...((data?.settings as Partial<Settings>) ?? {}),
+        readAloud: true,
+        font: "lexend",
+      });
       setReady(true);
     };
     supabase.auth.getSession().then(({ data }) => load(data.session?.user.id ?? null));
@@ -68,12 +79,34 @@ export function SettingsProvider({ children }: { children: ReactNode }) {
 
   useEffect(() => applySettings(s), [s]);
 
+  // Only the newest change waits to be saved, so quick changes (spinning a number wheel) end on the last value.
+  const save = (id: string, next: Settings) => {
+    const busy = queued.current !== null;
+    queued.current = next;
+    if (busy) return;
+    saves.current = saves.current
+      .then(async () => {
+        const { data } = await supabase
+          .from("profiles")
+          .select("settings")
+          .eq("id", id)
+          .maybeSingle();
+        const latest = queued.current ?? next;
+        queued.current = null;
+        await supabase
+          .from("profiles")
+          .upsert({ id, settings: { ...((data?.settings as object | null) ?? {}), ...latest } });
+      })
+      .catch(() => {
+        queued.current = null;
+      });
+  };
+
   const set = (p: Partial<Settings>) => {
     setS((prev) => {
       const next = { ...prev, ...p };
       // Merge into what is stored so server-owned keys (the check-in history) are never overwritten.
-      if (uid) supabase.from("profiles").select("settings").eq("id", uid).maybeSingle().then(({ data }) =>
-        supabase.from("profiles").upsert({ id: uid, settings: { ...((data?.settings as object | null) ?? {}), ...next } }).then());
+      if (uid) save(uid, next);
       return next;
     });
   };

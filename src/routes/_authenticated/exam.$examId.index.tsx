@@ -2,7 +2,7 @@ import { createFileRoute, Link, useRouter } from "@tanstack/react-router";
 import { useSuspenseQuery, useQueryClient } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
 import { useState, type ReactNode } from "react";
-import { ClipboardCheck, RefreshCw, Target, AlertCircle, Pencil, Check, ChevronRight, Clock, MoreHorizontal, NotebookText, Sparkles } from "lucide-react";
+import { ClipboardCheck, RefreshCw, Target, AlertCircle, Pencil, Check, ChevronDown, ChevronRight, Clock, MoreHorizontal, NotebookText, Sparkles } from "lucide-react";
 import { toast } from "sonner";
 import { TaskProgress } from "@/components/study/TaskProgress";
 import { studySetSeconds } from "@/lib/progress-estimate";
@@ -20,6 +20,7 @@ import { isScript, SCRIPT_MIME } from "@/lib/scripts";
 import { ScriptEditor } from "@/components/study/ScriptEditor";
 import { Button } from "@/components/ui/button";
 import { ClassManager } from "@/components/study/ClassManager";
+import { NumberTicker } from "@/components/study/NumberTicker";
 import { DateField } from "@/components/study/DateField";
 
 export const Route = createFileRoute("/_authenticated/exam/$examId/")({
@@ -126,24 +127,25 @@ function ExamHome() {
         <Link to="/exam/$examId/cards" params={{ examId }} className="gummy-btn today-start" data-variant="primary">
           {todo > 0 ? "Start" : "Review"} <ChevronRight size={20} aria-hidden />
         </Link>
+        <div className="today-stats">
+          <Stat n={due} label="due" tone="due"><Clock aria-hidden /></Stat>
+          <Stat n={newCount} label="new" tone="new"><Sparkles aria-hidden /></Stat>
+          <Stat n={known} label="known" tone="known"><Check aria-hidden /></Stat>
+        </div>
       </section>
-
-      <div className="today-stats">
-        <Stat n={due} label="due" tone="due"><Clock aria-hidden /></Stat>
-        <Stat n={newCount} label="new" tone="new"><Sparkles aria-hidden /></Stat>
-        <Stat n={known} label="known" tone="known"><Check aria-hidden /></Stat>
-      </div>
 
       <div className="today-tools" role="group" aria-label="More for this class">
         <button type="button" className="today-tool" aria-label="Due date" title="Due date" aria-expanded={panel === "plan"} onClick={() => toggle("plan")}>
-          <CalendarDays aria-hidden />{left !== null && <small>{left <= 0 ? "today" : `${left}d`}</small>}
+          <span className="today-tool-icon"><CalendarDays aria-hidden /></span><span className="today-tool-label">Due date</span>{left !== null && <small>{left <= 0 ? "today" : `${left}d`}</small>}<ChevronDown className="today-tool-chev" aria-hidden />
         </button>
-        <button type="button" className="today-tool" aria-label="Notes" title="Notes" aria-expanded={panel === "notes"} onClick={() => toggle("notes")}><NotebookText aria-hidden /></button>
-        <button type="button" className="today-tool" aria-label="More" title="More" aria-expanded={panel === "more"} onClick={() => toggle("more")}><MoreHorizontal aria-hidden /></button>
-      </div>
-
-      {panel === "plan" && <div className="today-panel animate-pop"><PlanCard examId={examId} /></div>}
-      {panel === "notes" && <div className="today-panel animate-pop"><NotesPanel examId={examId} materials={data.materials} /></div>}
+        {panel === "plan" && <div className="today-panel animate-pop"><PlanCard examId={examId} /></div>}
+        <button type="button" className="today-tool" aria-label="Notes" title="Notes" aria-expanded={panel === "notes"} onClick={() => toggle("notes")}>
+          <span className="today-tool-icon"><NotebookText aria-hidden /></span><span className="today-tool-label">Notes</span><ChevronDown className="today-tool-chev" aria-hidden />
+        </button>
+        {panel === "notes" && <div className="today-panel animate-pop"><NotesPanel examId={examId} materials={data.materials} /></div>}
+        <button type="button" className="today-tool" aria-label="More" title="More" aria-expanded={panel === "more"} onClick={() => toggle("more")}>
+          <span className="today-tool-icon"><MoreHorizontal aria-hidden /></span><span className="today-tool-label">More</span><ChevronDown className="today-tool-chev" aria-hidden />
+        </button>
       {panel === "more" && <div className="today-panel animate-pop">
         <Link to="/exam/$examId/sample-exam" params={{ examId }} className="gummy-btn mt-4 w-full">
           <ClipboardCheck size={18} /> Take a sample exam
@@ -151,13 +153,12 @@ function ExamHome() {
         <div className="gummy-card mt-4 flex items-center gap-3 p-4">
           <Target className="text-primary" />
           <p className="flex-1 text-sm font-extrabold">Daily goal</p>
-          <select className="gummy-select" value={s.dailyGoal} onChange={(e) => set({ dailyGoal: Number(e.target.value) })} aria-label="Daily goal">
-            {[5, 10, 20, 30, 50].map((n) => <option key={n} value={n}>{n}</option>)}
-          </select>
+          <NumberTicker label="Daily goal" value={s.dailyGoal} options={[5, 10, 15, 20, 25, 30, 40, 50]} onChange={(n) => set({ dailyGoal: n })} />
         </div>
         {own && data.sections.length > 0 && <ChaptersCard examId={examId} />}
         <ClassManager courseId={data.exam.course_id} examId={examId} />
       </div>}
+      </div>
     </main>
   );
 }

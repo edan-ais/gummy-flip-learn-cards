@@ -3454,21 +3454,44 @@ html.is-native { --banner-h: 0px; }
 .today-n { font-family: var(--font-display); font-size: clamp(2.6rem, 13vw, 3.6rem); font-weight: 700; line-height: 1; color: var(--foreground); }
 .today-word { font-size: 1rem; font-weight: 600; color: var(--muted-foreground); }
 .today-start { grid-column: 1 / -1; width: 100%; min-height: 60px; margin-top: 8px; font-size: 1.25rem; border-radius: 999px; }
-.today-stats { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; margin-top: 26px; text-align: center; }
-.today-stat-icon { display: grid; place-items: center; width: 76px; height: 76px; margin: 0 auto 8px; border-radius: 999px; }
-.today-stat-icon svg { width: 34px; height: 34px; }
 .today-stat[data-tone="due"] .today-stat-icon { background: #fff4d6; color: var(--primary); }
 .today-stat[data-tone="new"] .today-stat-icon { background: #efe6ff; color: #8b5cf6; }
 .today-stat[data-tone="known"] .today-stat-icon { background: var(--success-tint); color: var(--success); }
 .today-stat-label { font-size: 1rem; font-weight: 600; color: var(--muted-foreground); }
-.today-tools { display: flex; justify-content: center; gap: 22px; margin-top: 26px; }
-.today-tool { position: relative; display: grid; place-items: center; width: 64px; height: 64px; border: 0; border-radius: 999px; background: var(--card); color: var(--primary); box-shadow: 0 6px 16px -8px rgba(27, 21, 64, .3); cursor: pointer; transition: transform .15s ease, background .15s ease; }
-.today-tool svg { width: 26px; height: 26px; }
+.today-tool:focus-visible { outline: 3px solid color-mix(in srgb, var(--primary) 45%, transparent); outline-offset: 3px; }
+@media (min-width: 1024px) { .app-frame:has(.tabbar) main.page.today-home, .exam-layout > main.page.today-home { max-width: 960px; } .today-card { padding: 36px 48px 32px; } }
+.today-stats { grid-column: 1 / -1; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; margin: 14px -18px -18px; padding: 16px 12px 18px; border-top: 1px solid color-mix(in srgb, var(--primary) 12%, white); border-radius: 0 0 32px 32px; background: color-mix(in srgb, var(--primary) 4%, white); text-align: center; }
+.today-stat-icon { display: grid; place-items: center; width: 48px; height: 48px; margin: 0 auto 6px; border-radius: 999px; }
+.today-stat-icon svg { width: 24px; height: 24px; }
+.today-tools { display: flex; flex-wrap: wrap; justify-content: center; gap: 22px; margin-top: 24px; }
+.today-tool { position: relative; display: grid; place-items: center; width: 64px; height: 64px; padding: 0; border: 0; border-radius: 999px; background: var(--card); color: var(--primary); box-shadow: 0 6px 16px -8px rgba(27, 21, 64, .3); cursor: pointer; transition: transform .15s ease, background .15s ease; }
+.today-tool-icon { display: grid; place-items: center; }
+.today-tool-icon svg { width: 26px; height: 26px; }
+.today-tool-label, .today-tool-chev { display: none; }
 .today-tool:hover { transform: translateY(-2px); }
 .today-tool[aria-expanded="true"] { background: var(--primary); color: var(--primary-foreground); }
-.today-tool:focus-visible { outline: 3px solid color-mix(in srgb, var(--primary) 45%, transparent); outline-offset: 3px; }
 .today-tool small { position: absolute; top: -6px; right: -8px; padding: 0 7px; border-radius: 999px; background: var(--primary); color: var(--primary-foreground); font-size: 11px; line-height: 20px; font-weight: 700; }
 .today-tool[aria-expanded="true"] small { background: var(--card); color: var(--primary); }
-.today-panel { margin-top: 10px; }
-@media (min-width: 1024px) { .app-frame:has(.tabbar) main.page.today-home, .exam-layout > main.page.today-home { max-width: 960px; } .today-card { padding: 36px 48px 32px; } }
+.today-panel { order: 9; flex: 0 0 100%; min-width: 0; margin-top: -12px; }
+@media (min-width: 1024px) {
+  .today-stats { margin: 20px -48px -32px; padding: 20px 48px 24px; }
+  .today-tools { display: grid; grid-template-columns: minmax(0, 1fr); justify-content: stretch; gap: 12px; }
+  .today-tool { display: flex; align-items: center; gap: 16px; width: 100%; height: auto; min-height: 76px; padding: 14px 22px; border-radius: 24px; text-align: left; color: var(--foreground); }
+  .today-tool:hover { transform: none; background: color-mix(in srgb, var(--primary) 5%, white); }
+  .today-tool[aria-expanded="true"] { background: var(--card); color: var(--foreground); border-radius: 24px 24px 0 0; }
+  .today-tool-icon { width: 48px; height: 48px; flex: none; border-radius: 999px; background: color-mix(in srgb, var(--primary) 12%, white); color: var(--primary); }
+  .today-tool-label { display: block; flex: 1; min-width: 0; font-family: var(--font-display); font-size: 1.15rem; font-weight: 700; }
+  .today-tool small, .today-tool[aria-expanded="true"] small { position: static; padding: 2px 12px; background: color-mix(in srgb, var(--primary) 12%, white); color: var(--primary); font-size: 13px; line-height: 22px; }
+  .today-tool-chev { display: block; flex: none; width: 22px; height: 22px; color: var(--muted-foreground); transition: transform .2s ease; }
+  .today-tool[aria-expanded="true"] .today-tool-chev { transform: rotate(180deg); }
+  .today-panel { order: 0; margin-top: -12px; padding: 0 22px 22px; border-radius: 0 0 24px 24px; background: var(--card); box-shadow: 0 10px 16px -10px rgba(27, 21, 64, .3); }
+  .today-panel > :first-child { margin-top: 0; }
+}
+/* Number wheel */
+.ticker { scroll-behavior: auto; position: relative; width: 76px; height: 102px; overflow-y: auto; overscroll-behavior: contain; scroll-snap-type: y mandatory; scrollbar-width: none; border-radius: 18px; background: color-mix(in srgb, var(--primary) 8%, white); box-shadow: inset 0 6px 10px -6px rgba(27, 21, 64, .28), inset 0 -6px 10px -6px rgba(27, 21, 64, .28); cursor: grab; touch-action: pan-y; user-select: none; perspective: 240px; }
+.ticker::-webkit-scrollbar { display: none; }
+.ticker[data-dragging="true"] { scroll-snap-type: none; cursor: grabbing; }
+.ticker:focus-visible { outline: 3px solid color-mix(in srgb, var(--primary) 45%, transparent); outline-offset: 2px; }
+.ticker-list { display: grid; padding-block: 34px; }
+.ticker-n { display: grid; place-items: center; height: 34px; scroll-snap-align: center; font-family: var(--font-display); font-size: 1.35rem; font-weight: 700; color: var(--primary); will-change: transform; }
 @media (prefers-reduced-motion: reduce) { .today-tool, .today-ring-fill { transition: none; } }

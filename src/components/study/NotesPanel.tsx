@@ -27,7 +27,6 @@ export function NotesPanel({ examId, materials }: { examId: string; materials: M
   const [tab, setTab] = useState<"uploaded" | "mine">("uploaded");
   return (
     <section className="mt-6">
-      <p className="eyebrow">Notes</p>
       <h2 className="page-title text-xl">{tab === "uploaded" ? "What you uploaded" : "My notes"}</h2>
       <div className="seg mb-4 mt-3">
         <button data-active={tab === "uploaded"} onClick={() => setTab("uploaded")}>
