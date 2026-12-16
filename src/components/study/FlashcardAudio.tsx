@@ -10,7 +10,7 @@ export function FlashcardAudioButton({ playing, loading = false, play }: { playi
 
 export function SpokenWords({ text, current }: { text: string; current: number }) {
   const words = speechWords(text);
-  return <>{words.map((word, i) => <span key={`${word.start}-${word.text}`}><span className="spoken-word" data-current={i === current}>
+  return <>{words.map((word, i) => <span key={`${word.start}-${word.text}`}><span className="spoken-word" data-i={i} data-current={i === current}>
     {i === current && <span key={i} className="reading-ball" aria-hidden="true" />}{word.text}
   </span>{i < words.length - 1 ? " " : ""}</span>)}</>;
 }

@@ -85,7 +85,7 @@
   --muted: #eaf0f6;
   --muted-foreground: var(--slate);
   --accent: #3e6fa3;
-  --accent-foreground: #24466e;
+  --accent-foreground: #ffffff; /* accent is a dark fill, so text on it is light */
   /* Correct answer (green) */
   --success: #36704f;
   --success-tint: #e5f2ea;
@@ -130,7 +130,7 @@
   --primary-deep: #93302a;
   --ring: #bc3f38;
   --accent: #bc3f38;
-  --accent-foreground: #7a2621;
+  --accent-foreground: #ffffff;
   --heading: #7a2621;
   --secondary: #f2d8d4;
   --secondary-foreground: #7a2621;
@@ -423,7 +423,7 @@
     height: 100%;
     pointer-events: none;
     touch-action: pan-y;
-    color: var(--accent-foreground);
+    color: var(--heading);
     z-index: 2;
     opacity: 0.45;
   }
@@ -3514,3 +3514,46 @@ html.is-native { --banner-h: 0px; }
   .today-stats { margin: 18px -32px -26px; }
   .today-lamby { max-width: 200px; }
 }
+
+/* Dark hover fills carry light text: anything inside a hovered or highlighted control follows the control's colour. */
+@media (hover: hover) {
+  :is(button, a, [role="button"])[class*="hover:bg-accent"]:hover:not(:disabled) :is([class*="text-muted-foreground"], [class*="text-primary"], strong, small) { color: inherit; }
+}
+[role^="menuitem"][data-highlighted] :is([class*="text-muted-foreground"], [class*="text-primary"]), [role="option"][data-highlighted] :is([class*="text-muted-foreground"], [class*="text-primary"]) { color: inherit; }
+/* Rows and tiles that hold their own coloured parts get a light hover instead. */
+.pod-page .pod-row:hover, .brainbucks-pack:hover, .brainbucks-restore:hover { background: var(--secondary); color: var(--foreground); }
+.pod-page .pod-row:hover :is([class*="text-muted-foreground"]) { color: var(--muted-foreground); }
+.brainbucks-pack:hover strong { color: var(--primary); }
+
+/* Listen: topics inside an episode, and tappable read-along words */
+.pod-topics { display: grid; gap: 2px; margin: 0 0 8px 60px; padding: 0; list-style: none; }
+.pod-topics button { display: flex; align-items: center; gap: 10px; width: 100%; min-height: 40px; padding: 6px 10px; border-radius: 12px; text-align: left; font-size: 0.9375rem; font-weight: 600; color: var(--muted-foreground); transition: background .15s, color .15s; }
+.pod-topics button span { display: grid; place-items: center; flex: none; width: 22px; height: 22px; border-radius: 999px; font-size: 12px; font-weight: 800; background: var(--secondary); color: var(--primary); }
+.pod-topics button:hover { background: var(--secondary); color: var(--foreground); }
+.pod-topics button[aria-current="true"] { background: var(--primary); color: var(--primary-foreground); }
+.pod-topics button[aria-current="true"] span { background: color-mix(in srgb, white 22%, transparent); color: #fff; }
+.pod-topics[data-chips="true"] { display: flex; gap: 6px; margin: 0 0 8px; padding-bottom: 2px; overflow-x: auto; scrollbar-width: none; }
+.pod-topics[data-chips="true"]::-webkit-scrollbar { display: none; }
+.pod-topics[data-chips="true"] li { flex: none; }
+.pod-topics[data-chips="true"] button { min-height: 34px; padding: 4px 12px 4px 6px; border-radius: 999px; font-size: 13px; white-space: nowrap; background: color-mix(in srgb, var(--primary) 7%, white); }
+.pod-now .pod-topics button { display: flex; }
+.pod-words .spoken-word { cursor: pointer; }
+.pod-words .spoken-word:hover { background: var(--secondary); }
+
+/* Flashcards: one big card on a peeking deck, tap to flip, three round buttons on the card */
+.cards-focus .card-area { position: relative; margin: 10px 8px 4px; }
+.cards-focus .card-area[data-deck]::before, .cards-focus .card-area[data-deck]::after { content: ""; position: absolute; inset: 0; border-radius: 28px; background: var(--card); box-shadow: 0 10px 28px -14px color-mix(in oklab, var(--foreground) 35%, transparent); pointer-events: none; transition: transform .45s var(--spring), opacity .3s; }
+.cards-focus .card-area[data-deck]::before { transform: rotate(-3.5deg) translate(-3px, 8px); opacity: .7; }
+.cards-focus .card-area[data-deck]::after { transform: rotate(3deg) translate(4px, 10px); opacity: .88; }
+.cards-focus .card-area[data-deck="1"]::before, .cards-focus .card-area[data-deck="0"]::before, .cards-focus .card-area[data-deck="0"]::after { opacity: 0; transform: none; }
+.cards-focus .flip-scene { position: relative; z-index: 1; }
+.cards-focus .card-face { border-radius: 28px; padding: 28px 26px 18px; }
+.cards-focus .card-q { margin-block: auto; font-size: clamp(1.6rem, 1.1rem + 2.2vw, 2.4rem); line-height: 1.2; color: var(--heading); }
+.cards-focus .card-foot { display: flex; align-items: center; gap: 8px; min-height: 52px; margin-top: 10px; padding-top: 0; padding-right: 176px; font-size: 0.9375rem; color: var(--muted-foreground); flex: none; }
+.card-controls { position: absolute; z-index: 3; right: 18px; bottom: 18px; display: flex; gap: 10px; }
+.card-ctl { display: grid; place-items: center; width: 52px; height: 52px; border-radius: 999px; background: var(--card); color: var(--primary); box-shadow: 0 6px 18px -6px color-mix(in oklab, var(--primary) 45%, transparent), 0 0 0 1px color-mix(in oklab, var(--primary) 10%, transparent); transition: transform .3s var(--spring), background .15s, color .15s; }
+.card-ctl svg { width: 22px; height: 22px; }
+.card-ctl:active { transform: scale(.9); }
+.card-ctl[data-on="true"] { background: var(--primary); color: var(--primary-foreground); }
+@media (hover: hover) { .card-ctl:hover { transform: translateY(-2px); } }
+@media (prefers-reduced-motion: reduce) { .cards-focus .card-area[data-deck]::before, .cards-focus .card-area[data-deck]::after, .card-ctl { transition: none; } }

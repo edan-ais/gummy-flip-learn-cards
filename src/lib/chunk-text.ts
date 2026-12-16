@@ -21,3 +21,43 @@ export function clipTexts(text: string, max: number, clips: number) {
   const per = Math.ceil(words.length / clips);
   return Array.from({ length: clips }, (_, i) => words.slice(i * per, (i + 1) * per).join(" "));
 }
+
+export type Topic = { title: string; word: number };
+const CUE = /^["“']?(first|second|third|next|now|then|finally|last|after that|pause|quick|time to|let's|let us|okay|one more|ready)\b/i;
+const count = (t: string) => t.split(/\s+/).filter(Boolean).length;
+const label = (t: string) => {
+  const first = (t.split(/(?<=[.!?:])\s+/)[0] ?? t).replace(/^["“”']+|["“”']+$/g, "").trim();
+  return first.length > 46 ? `${first.slice(0, 44).trimEnd()}…` : first;
+};
+
+/** Splits narration into a few topics a listener can jump between. `word` is where the topic starts, counted in words from the start. */
+export function topics(text: string, max = 6): Topic[] {
+  let units = text.split(/\n+/).map((u) => u.trim()).filter(Boolean);
+  if (units.length < 4) units = text.split(/(?<=[.!?])\s+|\n+/).map((u) => u.trim()).filter(Boolean);
+  const min = Math.max(40, Math.ceil(count(text) / max));
+  const soft = Math.max(25, Math.ceil(min / 2));
+  const out: Topic[] = [];
+  let at = 0;
+  let size = 0;
+  for (const u of units) {
+    if (!out.length || (out.length < max && (size >= min || (size >= soft && CUE.test(u))))) {
+      out.push({ title: label(u), word: at });
+      size = 0;
+    }
+    const n = count(u);
+    size += n;
+    at += n;
+  }
+  return out;
+}
+
+/** Which clip a word (counted from the start of the narration) falls in, and its place inside that clip. */
+export function locateWord(clips: string[], word: number) {
+  let start = 0;
+  for (let part = 0; part < clips.length; part++) {
+    const n = count(clips[part] ?? "");
+    if (word < start + n || part === clips.length - 1) return { part, index: Math.max(0, Math.min(n - 1, word - start)) };
+    start += n;
+  }
+  return { part: 0, index: 0 };
+}

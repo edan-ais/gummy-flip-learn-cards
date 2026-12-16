@@ -1,22 +1,20 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { useSuspenseQuery } from "@tanstack/react-query";
 import { useEffect, useMemo, useRef, useState } from "react";
-import { ChevronLeft, ChevronRight, Pencil, Eraser, BookA, Check, MoreHorizontal, Volume2, PartyPopper } from "lucide-react";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { DropdownMenu, DropdownMenuTrigger, DropdownMenuContent, DropdownMenuItem, DropdownMenuCheckboxItem } from "@/components/ui/dropdown-menu";
+import { ChevronLeft, ChevronRight, Pencil, Eraser, BookA, Check, MoreHorizontal, Volume2, PartyPopper, Loader2, Square, Pointer } from "lucide-react";
+import { DropdownMenu, DropdownMenuTrigger, DropdownMenuContent, DropdownMenuItem, DropdownMenuCheckboxItem, DropdownMenuLabel, DropdownMenuRadioGroup, DropdownMenuRadioItem, DropdownMenuSeparator } from "@/components/ui/dropdown-menu";
 import { DrawLayer, type Stroke } from "@/components/study/DrawLayer";
 import { WordLab } from "@/components/study/WordLab";
 import { BreakCard } from "@/components/study/BreakCard";
 import { examQuery, logEvent, useGrade } from "@/lib/exam-data";
-import { requeue, studyOrder, mastery, type Grade } from "@/lib/srs";
+import { requeue, studyOrder, type Grade } from "@/lib/srs";
 import { useSettings } from "@/lib/settings";
 import { pacedOrder } from "@/lib/pacing";
 import { chunks } from "@/lib/literacy";
 import { load, save } from "@/lib/study";
-import { FlashcardAudioButton, SpokenWords } from "@/components/study/FlashcardAudio";
+import { SpokenWords } from "@/components/study/FlashcardAudio";
 import { useFlashcardSpeech } from "@/lib/flashcard-speech";
 import { useIsMobile } from "@/hooks/use-mobile";
-import { Button } from "@/components/ui/button";
 import { useGems } from "@/lib/gems-client";
 import { FUNDS_EVENT } from "@/components/study/BrainBucksDialog";
 import { flashcardAudioAllowed } from "@/lib/study-feedback";
@@ -109,58 +107,33 @@ function Cards() {
 
   if (!data.cards.length) return <main className="fit-page"><p className="text-center text-muted-foreground">No cards yet.</p></main>;
   const doneAll = pos >= queue.length;
-  const st = c ? data.states.get(c.id) : undefined;
-  const sec = data.sections.find((x) => x.id === c?.section_id);
+  const showing = !onBreak && !doneAll && !!c;
+  const audioOn = s.flashcardAudio && audioAvailable;
+  const tapAudio = () => {
+    if (audioOn) return speech.play();
+    if (!audioAvailable) return void window.dispatchEvent(new Event(FUNDS_EVENT));
+    set({ flashcardAudio: true });
+  };
+  const count = `Card ${Math.min(pos + 1, queue.length)} of ${queue.length}`;
 
   return (
-    <main className="fit-page">
+    <main className="fit-page cards-focus">
       <h1 className="sr-only">Flashcards</h1>
       {speech.dialog}
-      <div className="cards-head">
-        <Select value={section ?? "all"} onValueChange={(v) => setSection(v === "all" ? null : v)}>
-          <SelectTrigger className="cards-chapter" aria-label="Chapter"><SelectValue /></SelectTrigger>
-          <SelectContent>
-            <SelectItem value="all">All chapters</SelectItem>
-            {data.sections.map((x) => (
-              <SelectItem key={x.id} value={x.id}>{(x.title.split("·")[0] ?? x.title).trim()}</SelectItem>
-            ))}
-          </SelectContent>
-        </Select>
-        <DropdownMenu>
-          <DropdownMenuTrigger asChild>
-            <button type="button" className="cards-more" aria-label="Card options"><MoreHorizontal size={20} /></button>
-          </DropdownMenuTrigger>
-          <DropdownMenuContent align="end">
-            <DropdownMenuCheckboxItem checked={s.flashcardAudio && audioAvailable} onCheckedChange={(value) => {
-              if (value && !audioAvailable) { window.dispatchEvent(new Event(FUNDS_EVENT)); return; }
-              set({ flashcardAudio: !!value });
-            }}><Volume2 size={14} className="mr-2" /> Flashcard audio</DropdownMenuCheckboxItem>
-            {c && <DropdownMenuItem onSelect={() => setDraw(!draw)}><Pencil size={14} className="mr-2" /> {draw ? "Stop drawing" : "Draw on card"}</DropdownMenuItem>}
-            {c && <DropdownMenuItem onSelect={() => (setStrokes([]), save(c.id, []))}><Eraser size={14} className="mr-2" /> Clear drawing</DropdownMenuItem>}
-            {s.dyslexia && flipped && <DropdownMenuItem onSelect={() => setLab(!lab)}><BookA size={14} className="mr-2" /> Word lab</DropdownMenuItem>}
-          </DropdownMenuContent>
-        </DropdownMenu>
-      </div>
       {speech.error && <p role="status" className="text-sm text-muted-foreground">{speech.error}</p>}
-      <div className="flex items-center justify-between gap-2 text-xs font-bold">
-        <span className="truncate text-primary">{sec?.title ?? "All sections"}</span>
-        <span className="text-muted-foreground">
-          {s.adhd ? `Chunk: ${chunkDone % s.chunkSize}/${s.chunkSize}` : `${Math.min(pos + 1, queue.length)} / ${queue.length}`}
-        </span>
-      </div>
       {s.adhd ? (
-        <div className="chunk-dots">
+        <div className="chunk-dots" role="img" aria-label={`${chunkDone % s.chunkSize} of ${s.chunkSize} in this chunk`}>
           {Array.from({ length: s.chunkSize }, (_, i) => (
             <span key={i} data-on={i < chunkDone % s.chunkSize} />
           ))}
         </div>
       ) : (
-        <div className="progress-track">
+        <div className="progress-track" role="img" aria-label={count}>
           <span style={{ width: `${(Math.min(pos + 1, queue.length) / queue.length) * 100}%` }} />
         </div>
       )}
 
-      <div className="card-area" style={{ minHeight: cardHeight }}>
+      <div className="card-area" data-deck={showing ? Math.min(2, queue.length - pos - 1) : undefined} style={{ minHeight: cardHeight }}>
         {onBreak ? (
           <BreakCard
             done={chunkDone}
@@ -211,20 +184,11 @@ function Cards() {
               }}
             >
               <div className="card-face gummy-card" aria-hidden={flipped}>
-                <div className="flex items-center justify-between">
-                  <span className="eyebrow">{st ? (mastery(st) === "known" ? "Review" : "Still learning") : "New card"}</span>
-                   {s.flashcardAudio && !flipped && <FlashcardAudioButton playing={speech.playing} loading={speech.loading} play={speech.play} />}
-                </div>
                 <h2 ref={questionRef} className="card-q card-scroll"><SpokenWords text={c.q} current={!flipped ? speech.word : -1} /></h2>
-                <p className="text-sm text-muted-foreground">Say your answer out loud, then tap to flip.</p>
-                <span className="card-foot">{draw ? "Draw anywhere on this card" : "Tap for answer"}</span>
+                <span className="card-foot">{draw ? <>Draw anywhere</> : <><Pointer size={18} aria-hidden /> Tap to flip</>}</span>
                 {!flipped && <DrawLayer strokes={strokes} active={draw} onCommit={(x) => (setStrokes(x), save(c.id, x))} />}
               </div>
               <div className="card-face card-back gummy-card" aria-hidden={!flipped}>
-                <div className="flex items-center justify-between">
-                  <span className="eyebrow">Answer</span>
-                   {s.flashcardAudio && flipped && <FlashcardAudioButton playing={speech.playing} loading={speech.loading} play={speech.play} />}
-                </div>
                 <div className="card-scroll">
                   <h2 className="mt-2 text-base font-extrabold leading-snug">{c.q}</h2>
                   {lab ? (
@@ -242,44 +206,61 @@ function Cards() {
                     <p className="mt-2 leading-relaxed"><SpokenWords text={c.a} current={flipped ? speech.word : -1} /></p>
                   )}
                 </div>
+                <span className="card-foot">{draw ? <>Draw anywhere</> : <><Pointer size={18} aria-hidden /> Tap to flip</>}</span>
                 {flipped && <DrawLayer strokes={strokes} active={draw} onCommit={(x) => (setStrokes(x), save(c.id, x))} />}
               </div>
             </div>
           </div>
         )}
+        {showing && c && (
+          <div className="card-controls">
+            <button type="button" className="card-ctl" data-on={audioOn && (speech.playing || speech.loading)} aria-label={!audioOn ? "Turn on flashcard audio" : speech.playing || speech.loading ? "Stop flashcard audio" : "Read flashcard aloud"} onClick={tapAudio}>
+              {speech.loading ? <Loader2 className="animate-spin" /> : speech.playing ? <Square /> : <Volume2 />}
+            </button>
+            <button type="button" className="card-ctl" data-on={draw} aria-pressed={draw} aria-label={draw ? "Stop drawing" : "Draw on card"} onClick={() => setDraw(!draw)}>
+              <Pencil />
+            </button>
+            <DropdownMenu>
+              <DropdownMenuTrigger asChild>
+                <button type="button" className="card-ctl" aria-label="Card options"><MoreHorizontal /></button>
+              </DropdownMenuTrigger>
+              <DropdownMenuContent align="end" side="top" className="max-h-[70dvh] overflow-y-auto">
+                <DropdownMenuItem disabled={pos === 0} onSelect={() => go(pos - 1)}><ChevronLeft size={14} className="mr-2" /> Previous card</DropdownMenuItem>
+                {!s.spaced && <DropdownMenuItem disabled={pos === queue.length - 1} onSelect={() => go(pos + 1)}><ChevronRight size={14} className="mr-2" /> Next card</DropdownMenuItem>}
+                <DropdownMenuCheckboxItem checked={audioOn} onCheckedChange={(value) => {
+                  if (value && !audioAvailable) { window.dispatchEvent(new Event(FUNDS_EVENT)); return; }
+                  set({ flashcardAudio: !!value });
+                }}><Volume2 size={14} className="mr-2" /> Flashcard audio</DropdownMenuCheckboxItem>
+                <DropdownMenuItem onSelect={() => (setStrokes([]), save(c.id, []))}><Eraser size={14} className="mr-2" /> Clear drawing</DropdownMenuItem>
+                {s.dyslexia && flipped && <DropdownMenuItem onSelect={() => setLab(!lab)}><BookA size={14} className="mr-2" /> Word lab</DropdownMenuItem>}
+                {data.sections.length > 1 && <>
+                  <DropdownMenuSeparator />
+                  <DropdownMenuLabel>Chapter</DropdownMenuLabel>
+                  <DropdownMenuRadioGroup value={section ?? "all"} onValueChange={(v) => setSection(v === "all" ? null : v)}>
+                    <DropdownMenuRadioItem value="all">All chapters</DropdownMenuRadioItem>
+                    {data.sections.map((x) => (
+                      <DropdownMenuRadioItem key={x.id} value={x.id}>{(x.title.split("·")[0] ?? x.title).trim()}</DropdownMenuRadioItem>
+                    ))}
+                  </DropdownMenuRadioGroup>
+                </>}
+              </DropdownMenuContent>
+            </DropdownMenu>
+          </div>
+        )}
       </div>
 
-      {!onBreak && !doneAll && c && (
-        <>
-          <div className="tool-row">
-              <Button variant="ghost" size="icon" className="gummy-icon sm" disabled={pos === 0} onClick={() => go(pos - 1)} aria-label="Previous flashcard">
-                <ChevronLeft size={18} />
-              </Button>
-            {draw && <button className="gummy-chip" data-on onClick={() => setDraw(false)}><Pencil size={14} /> Done</button>}
-            {!s.spaced && (
-              <button className="gummy-icon sm" disabled={pos === queue.length - 1} onClick={() => go(pos + 1)} aria-label="Next">
-                <ChevronRight size={18} />
-              </button>
-            )}
-          </div>
-          {flipped ? (
-            <div className="grade-row animate-pop">
-              <button className="gummy-btn" data-variant="again" onClick={() => rate("again")}>
-                Again
-              </button>
-              <button className="gummy-btn" data-variant="soft" onClick={() => rate("good")}>
-                <Check size={16} /> Got it
-              </button>
-              <button className="gummy-btn" data-variant="success" onClick={() => rate("easy")}>
-                Easy
-              </button>
-            </div>
-          ) : (
-            <button className="gummy-btn w-full" data-variant="primary" onClick={() => setFlipped(true)}>
-              Show answer
-            </button>
-          )}
-        </>
+      {showing && flipped && (
+        <div className="grade-row animate-pop">
+          <button className="gummy-btn" data-variant="again" onClick={() => rate("again")}>
+            Again
+          </button>
+          <button className="gummy-btn" data-variant="soft" onClick={() => rate("good")}>
+            <Check size={16} /> Got it
+          </button>
+          <button className="gummy-btn" data-variant="success" onClick={() => rate("easy")}>
+            Easy
+          </button>
+        </div>
       )}
     </main>
   );

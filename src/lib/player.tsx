@@ -20,6 +20,8 @@ type Player = {
   playQueue: (q: Track[], i?: number) => void;
   toggle: () => void;
   seek: (t: number) => void;
+  /** Jump to a spot inside the current track: which clip, and how far through it (0 to 1). */
+  seekPart: (part: number, frac: number) => void;
   skip: (d: number) => void;
   jump: (d: number) => void;
   close: () => void;
@@ -47,6 +49,7 @@ export function PlayerProvider({ children }: { children: ReactNode }) {
   const qRef = useRef<Track[]>([]);
   const iRef = useRef(0);
   const token = useRef(0);
+  const pending = useRef<number | null>(null);
   const cache = useRef(new Map<string, string[]>());
   const resolveAudio = useRef(createAudioCache());
 
@@ -55,6 +58,7 @@ export function PlayerProvider({ children }: { children: ReactNode }) {
     if (!t) return;
     const my = ++token.current;
     iRef.current = i;
+    pending.current = null;
     setIndex(i);
     setError("");
     setLoading(true);
@@ -98,6 +102,22 @@ export function PlayerProvider({ children }: { children: ReactNode }) {
   };
   const seek = (t: number) => {
     if (ref.current) ref.current.currentTime = t;
+  };
+  const seekPart = (i: number, frac: number) => {
+    const a = ref.current;
+    const p = parts.current;
+    const url = p.urls[i];
+    if (!a || !url) return;
+    const f = Math.max(0, Math.min(0.999, frac));
+    if (i === p.i) {
+      if (Number.isFinite(a.duration)) a.currentTime = f * a.duration;
+    } else {
+      p.i = i;
+      setPart({ i, n: p.urls.length });
+      pending.current = f;
+      a.src = url;
+    }
+    a.play().catch(() => {});
   };
   const skip = (d: number) => {
     const a = ref.current;
@@ -161,7 +181,7 @@ export function PlayerProvider({ children }: { children: ReactNode }) {
 
   return (
     <Ctx.Provider
-      value={{ queue, index, current, playing, loading, started, time, duration, part: part.i, parts: part.n, error, playQueue, toggle, seek, skip, jump, close }}
+      value={{ queue, index, current, playing, loading, started, time, duration, part: part.i, parts: part.n, error, playQueue, toggle, seek, seekPart, skip, jump, close }}
     >
       {children}
       <audio
@@ -174,6 +194,10 @@ export function PlayerProvider({ children }: { children: ReactNode }) {
         onLoadedMetadata={(e) => {
           setDuration(e.currentTarget.duration);
           e.currentTarget.playbackRate = s.speechRate;
+          if (pending.current != null) {
+            e.currentTarget.currentTime = pending.current * e.currentTarget.duration;
+            pending.current = null;
+          }
         }}
         onEnded={() => {
           const p = parts.current;

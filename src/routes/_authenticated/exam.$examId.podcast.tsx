@@ -2,7 +2,8 @@ import { createFileRoute } from "@tanstack/react-router";
 import { useSuspenseQuery, useQueryClient } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
 import { useEffect, useMemo, useRef, useState } from "react";
-import { Play, Pause, SkipBack, SkipForward, Shuffle, MoreHorizontal, Loader2, Sparkles, MessagesSquare, Wand2, X, ChevronUp, ChevronDown } from "lucide-react";
+import { Play, Pause, SkipBack, SkipForward, Shuffle, MoreHorizontal, Loader2, MessagesSquare, Wand2, X, ChevronUp, ChevronDown } from "lucide-react";
+import { DropdownMenu, DropdownMenuContent, DropdownMenuLabel, DropdownMenuRadioGroup, DropdownMenuRadioItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import { Button } from "@/components/ui/button";
 import { TaskProgress } from "@/components/study/TaskProgress";
 import { EPISODE_SECONDS } from "@/lib/progress-estimate";
@@ -17,8 +18,8 @@ import { useSettings } from "@/lib/settings";
 import { isScript } from "@/lib/scripts";
 import { ClassArtwork } from "@/components/study/ClassArtwork";
 import { SpokenWords } from "@/components/study/FlashcardAudio";
-import { playbackWord } from "@/lib/flashcard-speech";
-import { clipTexts } from "@/lib/chunk-text";
+import { playbackWord, speechWords, wordFraction } from "@/lib/flashcard-speech";
+import { clipTexts, locateWord, topics, type Topic } from "@/lib/chunk-text";
 
 export const Route = createFileRoute("/_authenticated/exam/$examId/podcast")({
   head: () => ({
@@ -93,16 +94,42 @@ function Podcast() {
   const tracks = script || mode === "qa" ? qaTracks : absTracks;
   const [words, setWords] = useState(false);
   const wordsRef = useRef<HTMLDivElement>(null);
-  // What Professor Lamby is saying in the clip that is playing now.
-  const spoken = useMemo(() => {
+  // Everything Professor Lamby says in the track that is playing, split the way it was recorded.
+  const told = useMemo(() => {
     const key = p.current?.key ?? "";
     const id = key.slice(key.indexOf(":") + 1);
-    if (key.startsWith("ep:")) return clipTexts(data.podcasts.find((x) => x.id === id)?.script ?? "", 900, p.parts)[p.part] ?? "";
+    if (key.startsWith("ep:")) {
+      const text = data.podcasts.find((x) => x.id === id)?.script ?? "";
+      return { text, max: 900, topics: topics(text) };
+    }
     const c = data.cards.find((x) => x.id === id);
-    if (!c) return "";
-    return clipTexts(key.startsWith("script:") ? c.a : `Question. ${c.q} ... Think about it. ... Answer. ${c.a}`, 1200, p.parts)[p.part] ?? "";
-  }, [p.current?.key, p.part, p.parts, data.podcasts, data.cards]);
-  const word = words && spoken ? playbackWord(spoken, p.time, p.duration) : -1;
+    if (!c) return { text: "", max: 1200, topics: [] as Topic[] };
+    if (key.startsWith("script:")) return { text: c.a, max: 1200, topics: [] as Topic[] };
+    const ask = `Question. ${c.q} ... Think about it. ...`;
+    return { text: `${ask} Answer. ${c.a}`, max: 1200, topics: [{ title: "Question", word: 0 }, { title: "Answer", word: speechWords(ask).length }] };
+  }, [p.current?.key, data.podcasts, data.cards]);
+  const clips = useMemo(() => clipTexts(told.text, told.max, p.parts), [told, p.parts]);
+  const spoken = clips[p.part] ?? "";
+  const local = spoken ? playbackWord(spoken, p.time, p.duration) : -1;
+  const word = words ? local : -1;
+  // Where we are in the whole track, counted in words, and which topic that is.
+  const at = clips.slice(0, p.part).reduce((n, c) => n + speechWords(c).length, 0) + Math.max(0, local);
+  const topicList = told.topics.length > 1 ? told.topics : [];
+  const topic = topicList.reduce((found, t, i) => (t.word <= at ? i : found), 0);
+  const goTopic = (i: number) => {
+    const t = topicList[i];
+    if (!t) return;
+    const spot = locateWord(clips, t.word);
+    p.seekPart(spot.part, wordFraction(clips[spot.part] ?? "", spot.index));
+  };
+  const next = () => (topic < topicList.length - 1 ? goTopic(topic + 1) : p.index < p.queue.length - 1 ? p.jump(1) : undefined);
+  const prev = () => {
+    const here = topicList[topic];
+    if (here && at - here.word > 8) return goTopic(topic);
+    if (topic > 0) return goTopic(topic - 1);
+    if (p.index > 0) return p.jump(-1);
+    p.seekPart(0, 0);
+  };
   useEffect(() => {
     const box = wordsRef.current;
     const el = box?.querySelector<HTMLElement>(".spoken-word[data-current='true']");
@@ -142,9 +169,7 @@ function Podcast() {
         </p>
 
         <div className="mt-3 flex items-center justify-between">
-          <div className="flex items-center gap-5 text-muted-foreground">
-            <MoreHorizontal size={24} />
-          </div>
+          <SpeedMenu className="text-muted-foreground" size={24} />
           <div className="flex items-center gap-5">
             {!script && <button aria-label="Shuffle" className="text-muted-foreground" onClick={() => p.playQueue([...tracks].sort(() => Math.random() - 0.5), 0)}>
               <Shuffle size={24} />
@@ -189,8 +214,8 @@ function Podcast() {
                             : "New"}
                     </p>}
                   </div>
-                  <MoreHorizontal size={20} className="text-muted-foreground" />
                 </Button>
+                {active && topicList.length > 0 && <TopicList list={topicList} current={topic} go={goTopic} />}
               </li>
             );
           })}
@@ -205,27 +230,37 @@ function Podcast() {
             {words ? "Hide words" : "Read along"}
           </button>
           {words && (
-            <div id="pod-words" ref={wordsRef} className="pod-words" aria-live="off">
-              {spoken ? <SpokenWords text={spoken} current={word} /> : <span className="text-muted-foreground">{p.loading ? "Getting the words ready…" : "The words show up here once this one starts playing."}</span>}
+            <div id="pod-words">
+              {topicList.length > 0 && <TopicList chips list={topicList} current={topic} go={goTopic} />}
+              <div
+                ref={wordsRef}
+                className="pod-words"
+                aria-live="off"
+                onClick={(e) => {
+                  const el = (e.target as HTMLElement).closest<HTMLElement>(".spoken-word");
+                  const i = Number(el?.dataset["i"]);
+                  if (el && Number.isFinite(i)) p.seekPart(p.part, wordFraction(spoken, i));
+                }}
+              >
+                {spoken ? <SpokenWords text={spoken} current={word} /> : <span className="text-muted-foreground">{p.loading ? "Getting the words ready…" : "The words show up here once this one starts playing."}</span>}
+              </div>
             </div>
           )}
           <div className="flex items-center gap-3">
-            <span className="pod-thumb sm" data-mode={mode}>
-              {script || mode === "qa" ? <MessagesSquare size={16} /> : <Sparkles size={16} />}
-            </span>
             <div className="min-w-0 flex-1">
               <p className="truncate text-sm font-bold">{p.current.title}</p>
-              <p className="truncate text-xs text-muted-foreground">{p.current.subtitle}</p>
+              <p className="truncate text-xs text-muted-foreground">{topicList[topic]?.title ?? p.current.subtitle}</p>
             </div>
-            <button onClick={() => p.jump(-1)} aria-label="Previous">
+            <button onClick={prev} aria-label={topicList.length ? "Previous topic" : "Previous"}>
               <SkipBack size={20} fill="currentColor" />
             </button>
             <button onClick={p.toggle} aria-label={p.playing ? "Pause" : "Play"}>
               {p.loading ? <Loader2 className="animate-spin" /> : p.playing ? <Pause size={24} fill="currentColor" /> : <Play size={24} fill="currentColor" />}
             </button>
-            <button onClick={() => p.jump(1)} aria-label="Next">
+            <button onClick={next} aria-label={topicList.length ? "Next topic" : "Next"}>
               <SkipForward size={20} fill="currentColor" />
             </button>
+            <SpeedMenu size={22} />
             <Button variant="ghost" size="icon" className="shrink-0" onClick={p.close} aria-label="Close podcast player" title="Close podcast player"><X /></Button>
           </div>
           <input
@@ -241,16 +276,42 @@ function Podcast() {
           />
           <div className="flex justify-between text-[11px] text-muted-foreground">
             <span>{fmt(p.time)}</span>
-            <span className="flex gap-3">
-              <button onClick={() => p.skip(-15)}>-15s</button>
-              <span>{s.speechRate}×</span>
-              <button onClick={() => p.skip(15)}>+15s</button>
-            </span>
             <span>{fmt(p.duration)}</span>
           </div>
         </div>
       )}
     </main>
+  );
+}
+
+const SPEEDS: [number, string][] = [[0.75, "Slow"], [0.85, "A bit slower"], [1, "Normal"], [1.25, "A bit faster"], [1.5, "Fast"], [2, "Fastest"]];
+
+function SpeedMenu({ size, className = "" }: { size: number; className?: string }) {
+  const { s, set } = useSettings();
+  return (
+    <DropdownMenu>
+      <DropdownMenuTrigger asChild>
+        <button type="button" className={className} aria-label="Speed"><MoreHorizontal size={size} /></button>
+      </DropdownMenuTrigger>
+      <DropdownMenuContent align="end">
+        <DropdownMenuLabel>Speed</DropdownMenuLabel>
+        <DropdownMenuRadioGroup value={String(s.speechRate)} onValueChange={(v) => set({ speechRate: Number(v) })}>
+          {SPEEDS.map(([rate, name]) => <DropdownMenuRadioItem key={rate} value={String(rate)}>{name} · {rate}×</DropdownMenuRadioItem>)}
+        </DropdownMenuRadioGroup>
+      </DropdownMenuContent>
+    </DropdownMenu>
+  );
+}
+
+function TopicList({ list, current, go, chips = false }: { list: Topic[]; current: number; go: (i: number) => void; chips?: boolean }) {
+  return (
+    <ol className="pod-topics" data-chips={chips} aria-label="Topics in this episode">
+      {list.map((t, i) => (
+        <li key={t.word}>
+          <button type="button" aria-current={i === current} onClick={() => go(i)}><span aria-hidden>{i + 1}</span>{t.title}</button>
+        </li>
+      ))}
+    </ol>
   );
 }
 

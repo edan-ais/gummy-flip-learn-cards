@@ -27,6 +27,14 @@ export function playbackWord(text: string, time: number, duration: number) {
   return weights.findIndex((weight) => { total += weight; return total > target; });
 }
 
+/** How far through a clip (0 to 1) a word starts; the reverse of `playbackWord`. */
+export function wordFraction(text: string, index: number) {
+  const weights = speechWords(text).map((w) => Math.max(2, w.text.length) + (/[.!?,;:]$/.test(w.text) ? 3 : 0));
+  const total = weights.reduce((sum, n) => sum + n, 0);
+  if (!total) return 0;
+  return (weights.slice(0, Math.max(0, index)).reduce((sum, n) => sum + n, 0) + 0.01) / total;
+}
+
 /** Shared podcast-narrator audio; highlighting estimates word position from playback time. */
 export function useFlashcardSpeech(text: string, enabled: boolean, rate: number, autoKey?: string) {
   const fn = useServerFn(speak);
