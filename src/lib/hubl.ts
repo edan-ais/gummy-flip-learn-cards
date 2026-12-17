@@ -4,6 +4,8 @@ export const HUBL_BASE = "https://adutlixdztoaprgcicrn.supabase.co/functions/v1/
 /** Checkout stays off until the owner turns it on. No real charges while false. */
 export const CHECKOUT_ENABLED = false;
 export const SITE_ORIGINS = [
+  "https://studylamb.com",
+  // Kept: the HUBLNet backend still keys on this host (see x-hubl-host below).
   "https://studylamb.waiwiser.com",
   "https://gummy-flip-learn-cards.lovable.app",
   "https://preview--gummy-flip-learn-cards.lovable.app",

@@ -2,7 +2,7 @@ import { useQuery } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
 import { getFriends } from "@/lib/friends.functions";
 
-export const INVITE_ORIGIN = "https://studylamb.waiwiser.com";
+export const INVITE_ORIGIN = "https://studylamb.com";
 export const inviteLink = (uid: string) => `${INVITE_ORIGIN}/auth?join=${uid}`;
 export const inviteText = (link: string) => `Study with me on StudyLamb! Join with my link and we both build streaks: ${link}`;
 

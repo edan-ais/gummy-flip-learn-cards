@@ -7,7 +7,7 @@ export const SENDER='https://adutlixdztoaprgcicrn.supabase.co/functions/v1/hubl-
 const enc=new TextEncoder();
 const mailbox=/^[A-Za-z0-9.!#$%&'*+/=?^_`{|}~-]{1,64}@[A-Za-z0-9](?:[A-Za-z0-9-]{0,61}[A-Za-z0-9])?(?:\.[A-Za-z0-9](?:[A-Za-z0-9-]{0,61}[A-Za-z0-9])?)+$/;
 // Production web origins that request auth emails (src/routes/index.tsx uses window.location.origin).
-export const WEB_ORIGINS=['https://gummy-flip-learn-cards.orange-smoke-b50e.workers.dev','https://gummy-flip-learn-cards.lovable.app','https://preview--gummy-flip-learn-cards.lovable.app'];
+export const WEB_ORIGINS=['https://studylamb.com','https://studylamb.waiwiser.com','https://gummy-flip-learn-cards.orange-smoke-b50e.workers.dev','https://gummy-flip-learn-cards.lovable.app','https://preview--gummy-flip-learn-cards.lovable.app'];
 // Exact callbacks per action, taken from apps/mobile/src/config.ts, native/PasswordLink.swift,
 // native/OwnerLink.swift and the web signup call.
 // Named HUBLMail templates in org HUB.

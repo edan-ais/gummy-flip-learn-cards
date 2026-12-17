@@ -7,9 +7,9 @@ const config: CapacitorConfig = {
   appName: 'StudyLamb',
   webDir: 'native-shell',
   server: {
-    url: 'https://studylamb.waiwiser.com',
+    url: 'https://studylamb.com',
     cleartext: false,
-    allowNavigation: ['studylamb.waiwiser.com'],
+    allowNavigation: ['studylamb.com', 'studylamb.waiwiser.com'],
   },
   // Full-bleed web view: the page paints under the status bar and home bar and pads itself with env(safe-area-inset-*).
   ios: { contentInset: 'never', backgroundColor: '#c4a7f5' },

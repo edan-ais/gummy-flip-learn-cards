@@ -23,5 +23,5 @@ jobs:
         run: |
           set -euo pipefail
           test -n "$LEADERBOARD_JOB_SECRET"
-          curl -fsS -X POST "https://studylamb.waiwiser.com/api/leaderboard-push" \
+          curl -fsS -X POST "https://studylamb.com/api/leaderboard-push" \
             -H "authorization: Bearer $LEADERBOARD_JOB_SECRET"
