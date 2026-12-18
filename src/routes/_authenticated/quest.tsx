@@ -1,3 +1,4 @@
+import { playSoundCue } from "@/lib/sound-cues";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
@@ -43,6 +44,7 @@ function Quests() {
     setBusy(id);
     try {
       const r = await claim({ data: { id } });
+      playSoundCue("quest");
       toast.success(`+${r.amount} BrainBucks`);
       await qc.invalidateQueries({ queryKey: ["quests"] });
       await qc.invalidateQueries({ queryKey: ["gems"] });

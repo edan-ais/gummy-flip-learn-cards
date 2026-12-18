@@ -1,3 +1,4 @@
+import { useAnswerSound } from "@/lib/sound-cues";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useSuspenseQuery } from "@tanstack/react-query";
 import { useMemo, useState } from "react";
@@ -31,6 +32,7 @@ function Practice() {
   const { data } = useSuspenseQuery(examQuery(examId));
   const { s } = useSettings();
   const grade = useGrade(examId);
+  const answerSound = useAnswerSound();
   const [section, setSection] = useState<string | null>(null);
   const [open, setOpen] = useState<string | null>(null);
   const [marked, setMarked] = useState<Record<string, "ok" | "miss">>({});
@@ -54,7 +56,7 @@ function Practice() {
         </Link>
       }
     >
-      <SectionPills sections={data.sections} value={section} onChange={(v) => (setSection(v), setOpen(null))} />
+      <SectionPills sections={data.sections} value={section} onChange={(v) => (answerSound.reset(), setSection(v), setOpen(null))} />
       <p className="my-4 text-sm text-muted-foreground">
         {qs.length} questions{s.spaced ? " · ones you missed come first" : ""}. Answer aloud or on paper before opening each key.
       </p>
@@ -86,10 +88,10 @@ function Practice() {
                     </p>
                   ) : (
                     <div className="mt-3 grid grid-cols-2 gap-2">
-                      <button className="gummy-btn" data-variant="again" onClick={() => (grade(q.id, "question", "again"), setMarked({ ...marked, [q.id]: "miss" }))}>
+                      <button className="gummy-btn" data-variant="again" onClick={() => (answerSound.mark(false), grade(q.id, "question", "again"), setMarked({ ...marked, [q.id]: "miss" }))}>
                         <X size={16} /> Missed it
                       </button>
-                      <button className="gummy-btn" data-variant="success" onClick={() => (grade(q.id, "question", "good"), setMarked({ ...marked, [q.id]: "ok" }))}>
+                      <button className="gummy-btn" data-variant="success" onClick={() => (answerSound.mark(true), grade(q.id, "question", "good"), setMarked({ ...marked, [q.id]: "ok" }))}>
                         <Check size={16} /> Knew it
                       </button>
                     </div>

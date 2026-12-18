@@ -1,3 +1,4 @@
+import { useAnswerSound } from "@/lib/sound-cues";
 import { createFileRoute } from "@tanstack/react-router";
 import { useSuspenseQuery } from "@tanstack/react-query";
 import { useEffect, useMemo, useRef, useState } from "react";
@@ -45,6 +46,7 @@ function Cards() {
     if (balance !== undefined && !audioAvailable && s.flashcardAudio) set({ flashcardAudio: false });
   }, [balance, audioAvailable, s.flashcardAudio]);
   const grade = useGrade(examId);
+  const answerSound = useAnswerSound();
   const [section, setSection] = useState<string | null>(null);
   const initial = useMemo(
     () => {
@@ -68,6 +70,7 @@ function Cards() {
   const [cardHeight, setCardHeight] = useState(300);
 
   useEffect(() => {
+    answerSound.reset();
     setQueue(initial);
     setPos(0);
     setFlipped(false);
@@ -97,6 +100,7 @@ function Cards() {
   };
   const rate = (g: Grade) => {
     if (!c) return;
+    answerSound.mark(g === "good" || g === "easy", s.flashcardAudio && audioAvailable);
     grade(c.id, "card", g);
     if (s.spaced) setQueue((q) => requeue(q, pos, g));
     const n = chunkDone + 1;
