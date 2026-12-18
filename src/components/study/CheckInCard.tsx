@@ -1,3 +1,4 @@
+import { playSoundCue } from "@/lib/sound-cues";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
@@ -27,6 +28,7 @@ export function CheckInCard() {
     try {
       const r = await doCheckIn({ data: food ? { today, food } : { today } });
       qc.setQueryData(["checkin", today], r);
+      if (!already || (food && !c?.foods?.[today] && r.foods?.[today] === food)) playSoundCue("streak");
       if (!already) toast.success(r.boxReady ? "Checked in. Your mystery box is ready!" : "Checked in for today.");
     } catch (e) { toast.error(e instanceof Error ? e.message : "Couldn't check in. Please try again."); }
     finally { setBusy(false); }
@@ -40,6 +42,7 @@ export function CheckInCard() {
       const [r] = await Promise.all([open({ data: { today } }), new Promise((ok) => setTimeout(ok, 1400))]);
       qc.setQueryData(["checkin", today], r);
       qc.invalidateQueries({ queryKey: ["gems"] });
+      playSoundCue("streak");
       setReveal({ stage: "won", amount: r.amount });
     } catch (e) {
       setReveal(null);
