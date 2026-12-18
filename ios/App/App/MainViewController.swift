@@ -2,6 +2,7 @@ import UIKit
 import Capacitor
 import WidgetKit
 import AudioToolbox
+import WebKit
 
 let studyLambGroup = "group.com.waiwiser.studylamb"
 
@@ -24,46 +25,38 @@ public class StudyLambWidgetPlugin: CAPPlugin, CAPBridgedPlugin {
     }
 }
 
-/// Short UI sounds, using the system sound service so the Ring/Silent switch and
-/// system sound preference remain in control. Does not change the media audio session.
-@objc(StudyLambSoundsPlugin)
-public class StudyLambSoundsPlugin: CAPPlugin, CAPBridgedPlugin {
-    public let identifier = "StudyLambSoundsPlugin"
-    public let jsName = "StudyLambSounds"
-    public let pluginMethods: [CAPPluginMethod] = [
-        CAPPluginMethod(name: "play", returnType: CAPPluginReturnPromise),
-        CAPPluginMethod(name: "stop", returnType: CAPPluginReturnPromise)
-    ]
-    private let cues: Set<String> = ["opener", "correct", "combo-small", "combo-big", "streak", "quest"]
+/// No Capacitor sound plugin is registered during startup. This lightweight WebKit
+/// handler only forwards requests; System Sound is initialized on the first allowed play.
+private final class StudyLambSoundMessageHandler: NSObject, WKScriptMessageHandler {
+    weak var owner: MainViewController?
+    init(owner: MainViewController) { self.owner = owner }
+    func userContentController(_ controller: WKUserContentController, didReceive message: WKScriptMessage) {
+        owner?.handleSoundMessage(message)
+    }
+}
+
+private final class StudyLambSoundPlayer {
+    private static let cues: Set<String> = ["opener", "correct", "combo-small", "combo-big", "streak", "quest"]
     private var current: SystemSoundID?
     private var generation = 0
 
-    @objc func play(_ call: CAPPluginCall) {
-        DispatchQueue.main.async {
-            guard UIApplication.shared.applicationState == .active,
-                  let cue = call.getString("cue"), self.cues.contains(cue),
-                  let url = Bundle.main.url(forResource: cue, withExtension: "wav", subdirectory: "public/sounds")
-            else { call.resolve(); return }
-            self.stopCurrent()
-            var id: SystemSoundID = 0
-            if AudioServicesCreateSystemSoundID(url as CFURL, &id) == kAudioServicesNoError {
-                self.current = id
-                let generation = self.generation
-                AudioServicesPlaySystemSoundWithCompletion(id) {
-                    DispatchQueue.main.async {
-                        if self.generation == generation { self.stopCurrent() }
-                    }
-                }
+    func play(_ cue: String) {
+        guard Self.cues.contains(cue),
+              let url = Bundle.main.url(forResource: cue, withExtension: "wav", subdirectory: "public/sounds") else { return }
+        stop()
+        var id: SystemSoundID = 0
+        guard AudioServicesCreateSystemSoundID(url as CFURL, &id) == kAudioServicesNoError else { return }
+        current = id
+        let callGeneration = generation
+        AudioServicesPlaySystemSoundWithCompletion(id) { [weak self] in
+            DispatchQueue.main.async {
+                guard let self = self, self.generation == callGeneration else { return }
+                self.stop()
             }
-            call.resolve()
         }
     }
 
-    @objc func stop(_ call: CAPPluginCall) {
-        DispatchQueue.main.async { self.stopCurrent(); call.resolve() }
-    }
-
-    private func stopCurrent() {
+    func stop() {
         generation &+= 1
         if let id = current { AudioServicesDisposeSystemSoundID(id); current = nil }
     }
@@ -72,11 +65,43 @@ public class StudyLambSoundsPlugin: CAPPlugin, CAPBridgedPlugin {
 class MainViewController: CAPBridgeViewController {
     private var holdView: UIImageView?
     private var loadObserver: NSKeyValueObservation?
+    private var soundPlayer: StudyLambSoundPlayer?
+    private var pendingSound: DispatchWorkItem?
+    private let soundMessageName = "studyLambSoundAfterPaint"
 
     override func capacitorDidLoad() {
         bridge?.registerPluginInstance(StudyLambWidgetPlugin())
-        bridge?.registerPluginInstance(StudyLambSoundsPlugin())
+        webView?.configuration.userContentController.add(StudyLambSoundMessageHandler(owner: self), name: soundMessageName)
         NotificationCenter.default.addObserver(self, selector: #selector(appBecameActive), name: UIApplication.didBecomeActiveNotification, object: nil)
+    }
+
+    fileprivate func handleSoundMessage(_ message: WKScriptMessage) {
+        guard message.name == soundMessageName, message.frameInfo.isMainFrame,
+              let web = webView, message.webView === web,
+              let source = message.frameInfo.request.url, isSoundOrigin(source),
+              let body = message.body as? [String: String] else { return }
+        if body["action"] == "stop" {
+            pendingSound?.cancel()
+            soundPlayer?.stop()
+            return
+        }
+        guard body["action"] == "play", let cue = body["cue"] else { return }
+        pendingSound?.cancel()
+        let play = DispatchWorkItem { [weak self, weak web] in
+            guard let self = self, let web = web, web.window != nil, !web.isHidden,
+                  self.holdView == nil, UIApplication.shared.applicationState == .active,
+                  let url = web.url, self.isSoundOrigin(url) else { return }
+            let player = self.soundPlayer ?? StudyLambSoundPlayer()
+            self.soundPlayer = player
+            player.play(cue)
+        }
+        pendingSound = play
+        // A freshly painted page may still be under the launch image. Give its fade time to finish.
+        DispatchQueue.main.asyncAfter(deadline: .now() + (cue == "opener" ? 0.9 : 0), execute: play)
+    }
+
+    private func isSoundOrigin(_ url: URL) -> Bool {
+        return url.scheme == "https" && url.host == "studylamb.com" && (url.port == nil || url.port == 443)
     }
 
     /// A Siri or Shortcuts action (see StudyLambIntents.swift) saved a page to open. Wait for the web app to load, then go there.
