@@ -1,0 +1,11 @@
+# StudyLamb sound cues
+
+Six original sounds, all under one second: wooden mallet, glass ping, two layered bubble combos, brushed bell sparkle, and a plucked-string quest tune. Regenerate with `python3 scripts/render-sound-cues.py`; pass an output `.mp3` path to render the six cues as one listening reel.
+
+- An opener plays once per loaded study app. On web, wait for a real click or key press; do not work around blocked autoplay. Marketing and legal pages stay quiet. On supported native builds, offer it as soon as the app is visible and settings are known. No replay on individual tab switches.
+- Cards, Practice and Sample Exam play a single short cue for each self-marked success. The fifth and tenth consecutive successes play their own cue instead of the regular ding. A miss resets the run without a negative sound. A new route or study run resets the combo.
+- Feed Lamby check-in/mystery box, daily goal, and a verified quest reward have celebration cues. No reward or study-score rules change.
+- The existing Settings screen has a separate gentle sound effects choice, independent of read-aloud or podcast settings. Cues wait for preferences and are silent in hidden pages. Flashcard cues yield to enabled flashcard read-aloud; cues also yield to audible embedded media. The website follows the browser and OS volume controls; it cannot read a physical silent switch.
+- The store shells use a cue bridge on new builds. iOS uses system UI audio rather than changing the media session. Android skips sounds when the ringer is silent/vibrate, system or media volume is zero, or interruption filter is not All. Existing native builds without the bridge stay quiet. The browser build doesn't require a store release, but native cue support does.
+
+Before release, check native startup, first answer, streak and quest on physical iOS and Android with device sound normal, Ring/Silent or vibrate, Do Not Disturb, and the StudyLamb sound setting off. Run the iOS smoke workflow and Android build using the usual release approval path; neither is triggered by this change. On the web, check that the opener is gesture-gated and nothing plays on the landing page, that correct/combos stay distinct, and that ongoing read-aloud/podcasts are not interrupted.
