@@ -75,7 +75,7 @@ class MainViewController: CAPBridgeViewController {
 
     override func capacitorDidLoad() {
         bridge?.registerPluginInstance(StudyLambWidgetPlugin())
-        bridge?.registerPluginInstance(StudyLambSoundsPlugin())
+        // Keep the iOS sound bridge out of cold launch until TestFlight boot is verified.
         NotificationCenter.default.addObserver(self, selector: #selector(appBecameActive), name: UIApplication.didBecomeActiveNotification, object: nil)
     }
 
