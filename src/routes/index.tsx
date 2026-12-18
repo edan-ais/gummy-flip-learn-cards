@@ -27,9 +27,10 @@ export const Route = createFileRoute("/")({
     ],
     styles: [{ children: LANDING_CSS }],
     scripts: [
-      { children: "try{var c=window.Capacitor;if(c&&c.isNativePlatform&&c.isNativePlatform()){var d=document.documentElement;d.classList.add('is-native');d.classList.add('sl-auth-check')}}catch(e){}" },
+      { children: "try{var c=window.Capacitor;if(c&&c.isNativePlatform&&c.isNativePlatform()){var d=document.documentElement;d.classList.add('is-native');d.classList.add('sl-auth-check');setTimeout(function(){d.classList.remove('sl-auth-check')},9000)}}catch(e){}" },
     ],
   }),
+  // The inline watchdog reveals the server-rendered welcome if native hydration never starts.
   component: Landing,
 });
 
