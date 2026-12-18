@@ -1,3 +1,4 @@
+import { useAnswerSound } from "@/lib/sound-cues";
 import { createFileRoute } from "@tanstack/react-router";
 import { queryOptions, useQuery, useQueryClient, useSuspenseQuery } from "@tanstack/react-query";
 import { useState } from "react";
@@ -54,6 +55,7 @@ function TestPage() {
   const { s } = useSettings();
   const qc = useQueryClient();
   const grade = useGrade(examId);
+  const answerSound = useAnswerSound();
   const [count, setCount] = useState(10);
   const [section, setSection] = useState<string | null>(null);
   const [run, setRun] = useState<Run | null>(null);
@@ -67,6 +69,7 @@ function TestPage() {
       .select("id")
       .single();
     if (error) return toast.error(error.message);
+    answerSound.reset();
     setFinished(null);
     setRun({ id: a.id, ids, i: 0, results: {}, revealed: false, answer: "" });
   };
@@ -74,6 +77,7 @@ function TestPage() {
   const mark = async (ok: boolean) => {
     if (!run) return;
     const qid = run.ids[run.i]!;
+    answerSound.mark(ok);
     grade(qid, "question", ok ? "good" : "again");
     const results = { ...run.results, [qid]: ok };
     const last = run.i === run.ids.length - 1;

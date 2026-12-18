@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { useSettings } from "@/lib/settings";
 import { shouldCelebrate } from "@/lib/study-feedback";
+import { playSoundCue } from "@/lib/sound-cues";
 import { StudyDialog } from "./StudyDialog";
 
 export function GoalCelebration({ today, userId }: { today: number; userId: string }) {
@@ -13,6 +14,7 @@ export function GoalCelebration({ today, userId }: { today: number; userId: stri
     const key = `studylamb:goal:${userId}:${day}`;
     if (!shouldCelebrate(today, s.dailyGoal, localStorage.getItem(key) === "done")) return;
     localStorage.setItem(key, "done");
+    playSoundCue("quest");
     setOpen(true);
   }, [today, s.dailyGoal, ready, userId]);
   return <StudyDialog open={open} onOpenChange={setOpen} title="You reached your daily goal!" celebration
