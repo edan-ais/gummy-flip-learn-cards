@@ -1,6 +1,7 @@
 import UIKit
 import Capacitor
 import WidgetKit
+import AudioToolbox
 
 let studyLambGroup = "group.com.waiwiser.studylamb"
 
@@ -23,12 +24,58 @@ public class StudyLambWidgetPlugin: CAPPlugin, CAPBridgedPlugin {
     }
 }
 
+/// Short UI sounds, using the system sound service so the Ring/Silent switch and
+/// system sound preference remain in control. Does not change the media audio session.
+@objc(StudyLambSoundsPlugin)
+public class StudyLambSoundsPlugin: CAPPlugin, CAPBridgedPlugin {
+    public let identifier = "StudyLambSoundsPlugin"
+    public let jsName = "StudyLambSounds"
+    public let pluginMethods: [CAPPluginMethod] = [
+        CAPPluginMethod(name: "play", returnType: CAPPluginReturnPromise),
+        CAPPluginMethod(name: "stop", returnType: CAPPluginReturnPromise)
+    ]
+    private let cues: Set<String> = ["opener", "correct", "combo-small", "combo-big", "streak", "quest"]
+    private var current: SystemSoundID?
+    private var generation = 0
+
+    @objc func play(_ call: CAPPluginCall) {
+        DispatchQueue.main.async {
+            guard UIApplication.shared.applicationState == .active,
+                  let cue = call.getString("cue"), self.cues.contains(cue),
+                  let url = Bundle.main.url(forResource: cue, withExtension: "wav", subdirectory: "public/sounds")
+            else { call.resolve(); return }
+            self.stopCurrent()
+            var id: SystemSoundID = 0
+            if AudioServicesCreateSystemSoundID(url as CFURL, &id) == kAudioServicesNoError {
+                self.current = id
+                let generation = self.generation
+                AudioServicesPlaySystemSoundWithCompletion(id) {
+                    DispatchQueue.main.async {
+                        if self.generation == generation { self.stopCurrent() }
+                    }
+                }
+            }
+            call.resolve()
+        }
+    }
+
+    @objc func stop(_ call: CAPPluginCall) {
+        DispatchQueue.main.async { self.stopCurrent(); call.resolve() }
+    }
+
+    private func stopCurrent() {
+        generation &+= 1
+        if let id = current { AudioServicesDisposeSystemSoundID(id); current = nil }
+    }
+}
+
 class MainViewController: CAPBridgeViewController {
     private var holdView: UIImageView?
     private var loadObserver: NSKeyValueObservation?
 
     override func capacitorDidLoad() {
         bridge?.registerPluginInstance(StudyLambWidgetPlugin())
+        bridge?.registerPluginInstance(StudyLambSoundsPlugin())
         NotificationCenter.default.addObserver(self, selector: #selector(appBecameActive), name: UIApplication.didBecomeActiveNotification, object: nil)
     }
 
