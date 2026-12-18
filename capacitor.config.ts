@@ -8,6 +8,7 @@ const config: CapacitorConfig = {
   webDir: 'native-shell',
   server: {
     url: 'https://studylamb.com',
+    errorPath: 'offline.html', // Bundled recovery UI if the remote WebView fails to load.
     cleartext: false,
     allowNavigation: ['studylamb.com', 'studylamb.waiwiser.com'],
   },
