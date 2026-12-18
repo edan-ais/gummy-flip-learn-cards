@@ -5,6 +5,7 @@ export type Settings = {
   spaced: boolean;
   readAloud: boolean;
   flashcardAudio: boolean;
+  soundCues: boolean;
   dyslexia: boolean;
   adhd: boolean;
   timers: boolean;
@@ -21,6 +22,7 @@ export const DEFAULTS: Settings = {
   spaced: true,
   readAloud: true,
   flashcardAudio: false,
+  soundCues: true,
   dyslexia: false,
   adhd: false,
   timers: false,
