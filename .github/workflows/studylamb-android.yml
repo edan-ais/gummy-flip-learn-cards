@@ -36,7 +36,7 @@ jobs:
         run: |
           set -euo pipefail
           npx --yes bun@1.3.10 install --frozen-lockfile
-          npx vitest run src/lib/apple-iap.test.ts src/lib/google-play.test.ts src/lib/gems.test.ts
+          npx vitest run src/lib/apple-iap.test.ts src/lib/google-play.test.ts src/lib/gems.test.ts src/lib/push.test.ts
       - name: Generate the Android project
         env:
           VERSION_CODE: ${{ inputs.version_code }}
@@ -48,6 +48,7 @@ jobs:
           npx --yes bun@1.3.10 add -d @capacitor/android@7.6.9
           npx cap add android
           npx cap sync android
+          node scripts/check-android-shell.mjs android/app/src/main/assets
           cp android-extras/*.java android/app/src/main/java/com/waiwiser/studylamb/
           mkdir -p assets && cp ios/App/App/Assets.xcassets/AppIcon.appiconset/AppIcon-512@2x.png assets/icon-only.png
           npx --yes @capacitor/assets@3 generate --android --iconBackgroundColor '#c4a7f5' --iconBackgroundColorDark '#c4a7f5' || echo "icon generation skipped"
