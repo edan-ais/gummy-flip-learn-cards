@@ -1,126 +1,122 @@
-name: StudyLamb Android (manual only)
-# Builds the Capacitor Android shell (com.waiwiser.studylamb) into a signed .aab for Google Play.
-# Runs only when started by hand. The Android project is generated here each run (Capacitor, same live-app shell as iOS).
-# Secrets needed: ANDROID_KEYSTORE_BASE64, ANDROID_KEYSTORE_PASSWORD, ANDROID_KEY_ALIAS, ANDROID_KEY_PASSWORD.
+name: StudyLamb Android runtime smoke (isolated, no deploy)
 on:
   workflow_dispatch:
     inputs:
       version_code:
-        description: 'Unique Google Play versionCode (higher than any build already uploaded)'
-        type: string
+        description: Debug build number (not used for Play)
         required: true
-      version_name:
-        description: 'Version name shown to users'
+        default: '4'
         type: string
-        default: '1.0.0'
-      release_tag:
-        description: 'If set, also publish the signed AAB as a GitHub release with this tag'
-        type: string
-        default: ''
 permissions:
-  contents: write
+  contents: read
 jobs:
-  android:
+  android-smoke:
+    if: github.ref == 'refs/heads/test/studylamb-android-emulator'
     runs-on: ubuntu-latest
-    timeout-minutes: 45
+    timeout-minutes: 28
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
         with:
           node-version: '22'
-      - uses: actions/setup-java@v4
+      - uses: actions/setup-java@c1e323688fd81a25caa38c78aa6df2d33d3e20d9
         with:
           distribution: temurin
           java-version: '21'
-      - name: Install and check the web app
+      - name: Build and inspect exact candidate as a debug APK
+        shell: bash
         run: |
           set -euo pipefail
           npx --yes bun@1.3.10 install --frozen-lockfile
           npx vitest run src/lib/apple-iap.test.ts src/lib/google-play.test.ts src/lib/gems.test.ts src/lib/push.test.ts
-      - name: Generate the Android project
-        env:
-          VERSION_CODE: ${{ inputs.version_code }}
-          VERSION_NAME: ${{ inputs.version_name }}
-        run: |
-          set -euo pipefail
-          [[ "$VERSION_CODE" =~ ^[1-9][0-9]*$ ]]
-          [[ "$VERSION_NAME" =~ ^[0-9]+(\.[0-9]+){1,2}$ ]]
           npx --yes bun@1.3.10 add -d @capacitor/android@7.6.9
-          npx cap add android
-          npx cap sync android
+          npx cap add android && npx cap sync android
           node scripts/check-android-shell.mjs android/app/src/main/assets
           cp android-extras/*.java android/app/src/main/java/com/waiwiser/studylamb/
-          mkdir -p assets && cp ios/App/App/Assets.xcassets/AppIcon.appiconset/AppIcon-512@2x.png assets/icon-only.png
-          npx --yes @capacitor/assets@3 generate --android --iconBackgroundColor '#c4a7f5' --iconBackgroundColorDark '#c4a7f5' || echo "icon generation skipped"
-          G=android/app/build.gradle
-          sed -i -E "s/versionCode [0-9]+/versionCode $VERSION_CODE/; s/versionName \"[^\"]*\"/versionName \"$VERSION_NAME\"/" "$G"
-          grep -E "versionCode|versionName" "$G"
-          M=android/app/src/main/AndroidManifest.xml
-          sed -i 's#<application#<uses-permission android:name="android.permission.RECORD_AUDIO" />\n    <uses-permission android:name="android.permission.MODIFY_AUDIO_SETTINGS" />\n    <uses-permission android:name="android.permission.CAMERA" />\n    <uses-feature android:name="android.hardware.camera" android:required="false" />\n    <uses-feature android:name="android.hardware.microphone" android:required="false" />\n    <application#' "$M"
-          cat >> "$G" <<'GRADLE'
-
-          android {
-              signingConfigs {
-                  release {
-                      storeFile file(System.getenv("KEYSTORE_PATH") ?: "missing.jks")
-                      storePassword System.getenv("KEYSTORE_PASSWORD")
-                      keyAlias System.getenv("KEY_ALIAS")
-                      keyPassword System.getenv("KEY_PASSWORD")
-                  }
-              }
-              buildTypes {
-                  release {
-                      signingConfig signingConfigs.release
-                  }
-              }
+          sed -i -E 's/minSdkVersion = [0-9]+/minSdkVersion = 24/; s/compileSdkVersion = [0-9]+/compileSdkVersion = 36/; s/targetSdkVersion = [0-9]+/targetSdkVersion = 36/' android/variables.gradle
+          printf '%s\n' 'android.suppressUnsupportedCompileSdk=36' >> android/gradle.properties
+          sed -i -E 's/versionCode [0-9]+/versionCode 4/' android/app/build.gradle
+          sed -i 's#<application#<uses-permission android:name="android.permission.RECORD_AUDIO" />\n    <uses-permission android:name="android.permission.MODIFY_AUDIO_SETTINGS" />\n    <uses-permission android:name="android.permission.CAMERA" />\n    <uses-feature android:name="android.hardware.camera" android:required="false" />\n    <uses-feature android:name="android.hardware.microphone" android:required="false" />\n    <application#' android/app/src/main/AndroidManifest.xml
+          (cd android && ./gradlew --no-daemon assembleDebug)
+          sha256sum android/app/build/outputs/apk/debug/app-debug.apk
+      - name: Enable runner KVM
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+          test -c /dev/kvm
+      - name: Stage emulator assertions (no credentials or real account activity)
+        shell: bash
+        run: |
+          cat > /tmp/studylamb-smoke.mjs <<'JS'
+          import { execFileSync } from 'node:child_process';
+          import { setTimeout as sleep } from 'node:timers/promises';
+          import assert from 'node:assert/strict';
+          const packageName = 'com.waiwiser.studylamb';
+          const shell = (...a) => execFileSync('adb', a, { encoding:'utf8', timeout:20000 }).trim();
+          const network = (online) => {
+            shell('shell','cmd','connectivity','airplane-mode',online?'disable':'enable');
+            shell('shell','svc','wifi',online?'enable':'disable');
+            shell('shell','svc','data',online?'enable':'disable');
+            assert.equal(shell('shell','settings','get','global','airplane_mode_on'),online?'0':'1');
+          };
+          const start = () => shell('shell','am','start','-W','-n',`${packageName}/.MainActivity`);
+          async function page() {
+            const proc = shell('shell','pidof',packageName).split(' ')[0];
+            if (!/^\d+$/.test(proc)) throw Error('No app process');
+            shell('forward','tcp:9222',`localabstract:webview_devtools_remote_${proc}`);
+            const r = await fetch('http://127.0.0.1:9222/json/list',{signal:AbortSignal.timeout(1800)});
+            const t=(await r.json()).find(x=>x.type==='page'&&x.webSocketDebuggerUrl);
+            if(!t) throw Error('No debuggable WebView page');
+            return t.webSocketDebuggerUrl;
           }
-          GRADLE
-      - name: Raise SDK levels (min 24, compile and target 36)
-        run: |
-          set -euo pipefail
-          V=android/variables.gradle
-          sed -i -E 's/minSdkVersion = [0-9]+/minSdkVersion = 24/; s/compileSdkVersion = [0-9]+/compileSdkVersion = 36/; s/targetSdkVersion = [0-9]+/targetSdkVersion = 36/' "$V"
-          echo 'android.suppressUnsupportedCompileSdk=36' >> android/gradle.properties
-          cat "$V"
-      - name: Decode the upload key
-        env:
-          KEYSTORE_B64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
-        run: |
-          set -euo pipefail
-          test -n "$KEYSTORE_B64"
-          printf '%s' "$KEYSTORE_B64" | base64 -d > "$RUNNER_TEMP/upload.jks"
-      - name: Build the signed bundle
-        env:
-          KEYSTORE_PATH: ${{ runner.temp }}/upload.jks
-          KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
-          KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
-          KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
-        run: |
-          set -euo pipefail
-          cd android
-          ./gradlew --no-daemon bundleRelease
-          ls -l app/build/outputs/bundle/release/
-      - name: Verify the bundle is signed
-        env:
-          KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
-        run: |
-          set -euo pipefail
-          jarsigner -verify -verbose:summary android/app/build/outputs/bundle/release/app-release.aab | tail -5
-      - uses: actions/upload-artifact@v4
+          async function evalPage(expression) {
+            const target=await page();
+            return new Promise((resolve,reject)=>{
+              const ws=new WebSocket(target);
+              const finish=(f,v)=>{clearTimeout(timer);ws.close();f(v);};
+              const timer=setTimeout(()=>finish(reject,Error('WebView inspection timed out')),3000);
+              ws.addEventListener('error',()=>finish(reject,Error('WebView inspection failed')),{once:true});
+              ws.addEventListener('open',()=>ws.send(JSON.stringify({id:1,method:'Runtime.evaluate',params:{expression,returnByValue:true}})),{once:true});
+              ws.addEventListener('message',({data})=>{const m=JSON.parse(data);if(m.id===1) finish(m.error||m.result?.exceptionDetails?reject:resolve,m.result?.result?.value);});
+            });
+          }
+          const signals=`(() => {const shown=e=>!!e?.getClientRects().length&&getComputedStyle(e).visibility!=='hidden';const anchors=[...document.querySelectorAll('a')].filter(shown);return { canonical: location.origin==='https://studylamb.com', native: window.Capacitor?.getPlatform?.()==='android', welcome: shown(document.querySelector('.native-welcome'))&&anchors.some(x=>/^Get started$/i.test(x.innerText.trim())), offline: location.pathname.endsWith('/offline.html')&&anchors.some(x=>x.textContent.trim()==='Try again'&&x.href==='https://studylamb.com/'), signIn: [...document.querySelectorAll('input[type=password]')].some(shown) };})();`;
+          async function until(label,test,timeout=70000) {
+            const end=Date.now()+timeout; let value;
+            while(Date.now()<end) {try {value=await evalPage(signals);if(value&&test(value)) {console.log(`${label}: PASS ${JSON.stringify(value)}`); return;} } catch {} await sleep(2200);}
+            console.log(`${label}: FAIL ${JSON.stringify(value??{})}`); throw Error(label);
+          }
+          shell('install','-t','android/app/build/outputs/apk/debug/app-debug.apk');
+          shell('logcat','-b','crash','-c');
+          try {
+            network(true); await sleep(3000); start();
+            await until('Online cold boot shows native Welcome',s=>s.canonical&&s.native&&s.welcome);
+            const called=await evalPage(`(() => {const a=[...document.querySelectorAll('.native-welcome a')].find(x=>new URL(x.href).pathname==='/auth'); if(!a)return false;a.click();return true;})();`);
+            assert.equal(called,true,'Welcome should expose sign-in');
+            await until('Sign-in UI reachable; no credentials entered',s=>s.canonical&&s.signIn);
+            shell('shell','am','force-stop',packageName); shell('shell','pm','clear',packageName);
+            network(false); await sleep(3500); start();
+            await until('Offline cold boot shows bundled Try again',s=>s.offline&&!s.canonical);
+            network(true); await sleep(5000);
+            assert.equal(await evalPage(`(() => {const a=[...document.querySelectorAll('a')].find(x=>x.textContent.trim()==='Try again');if(!a)return false;a.click();return true;})();`),true);
+            await until('Retry after network restore reaches native Welcome',s=>s.canonical&&s.native&&s.welcome);
+          } finally {
+            network(true);
+            const fatal=shell('logcat','-b','crash','-d').includes(packageName);
+            console.log(`Fatal exception for candidate process in crash buffer: ${fatal?'YES':'none'}`);
+            assert.equal(fatal,false);
+          }
+          JS
+      - name: Android 35 WebView cold boot, offline fallback, and retry
+        uses: reactivecircus/android-emulator-runner@69c8581131285561115a2e413eb0037446bdc2d6
         with:
-          name: studylamb-android-aab
-          path: android/app/build/outputs/bundle/release/app-release.aab
-          retention-days: 30
-      - name: Publish release asset
-        if: ${{ inputs.release_tag != '' }}
-        env:
-          GH_TOKEN: ${{ github.token }}
-          TAG: ${{ inputs.release_tag }}
-          VNAME: ${{ inputs.version_name }}
-        run: |
-          set -euo pipefail
-          cp android/app/build/outputs/bundle/release/app-release.aab studylamb-$VNAME-upload-signed.aab
-          gh release create "$TAG" studylamb-$VNAME-upload-signed.aab --repo ${{ github.repository }} --title "StudyLamb Android AAB $VNAME (targetSdk 36)" --notes "Upload-key signed Android App Bundle for Google Play. Package com.waiwiser.studylamb. minSdk 24, targetSdk 36."
-      - name: Remove job-only signing file
-        if: always()
-        run: rm -f "$RUNNER_TEMP/upload.jks"
+          api-level: 35
+          arch: x86_64
+          target: google_apis
+          profile: pixel_6
+          emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none
+          disable-animations: true
+          script: node /tmp/studylamb-smoke.mjs
