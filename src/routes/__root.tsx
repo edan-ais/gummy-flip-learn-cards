@@ -1,3 +1,4 @@
+import { StudySoundController } from "@/lib/sound-cues";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import {
   Outlet,
@@ -177,6 +178,7 @@ function RootComponent() {
   return (
     <QueryClientProvider client={queryClient}>
       <SettingsProvider>
+        <StudySoundController pathname={pathname} />
         <PlayerProvider>
           {(pathname === "/" || pathname === "/download") && <GetAppBanner />}
           <div className="app-frame">
