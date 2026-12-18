@@ -1,4 +1,4 @@
-import { render } from "@testing-library/react";
+import { act, render } from "@testing-library/react";
 import { expect, it, vi } from "vitest";
 import { playSoundCue, StudySoundController } from "./sound-cues";
 
@@ -46,13 +46,16 @@ it("honors setting, visibility and active media, and never falls back to web aud
     expect(play).toHaveBeenCalledTimes(1);
     state.yes = true;
     state.native = true;
-    view.rerender(<StudySoundController pathname="/courses" />);
+    state.platform = "android";
+    view.rerender(<StudySoundController pathname="/" />);
     playSoundCue("quest");
     expect(play).toHaveBeenCalledTimes(1);
     expect(state.nativePlay).not.toHaveBeenCalled();
     state.available = true;
     playSoundCue("quest");
     expect(state.nativePlay).toHaveBeenCalledWith({ cue: "quest" });
+    state.yes = false;
+    view.rerender(<StudySoundController pathname="/" />);
   } finally {
     view.unmount();
     hidden.mockRestore();
@@ -61,8 +64,9 @@ it("honors setting, visibility and active media, and never falls back to web aud
 });
 
 
-it("never contacts the iOS audio bridge during an isolated boot, even when installed", () => {
+it("plays one iOS opener after a visible paint and never calls the old Capacitor bridge", () => {
   const hidden = vi.spyOn(document, "hidden", "get").mockReturnValue(false);
+  vi.useFakeTimers();
   state.native = true;
   state.platform = "ios";
   state.available = true;
@@ -70,12 +74,32 @@ it("never contacts the iOS audio bridge during an isolated boot, even when insta
   state.ready = false;
   state.nativePlay.mockClear();
   state.nativeStop.mockClear();
-  const view = render(<StudySoundController pathname="/courses" />);
+  const postMessage = vi.fn();
+  vi.stubGlobal("webkit", { messageHandlers: { studyLambSoundAfterPaint: { postMessage } } });
+  document.documentElement.classList.add("sl-auth-check");
+  const view = render(<><main>Study ready</main><StudySoundController pathname="/" /></>);
   try {
+    vi.spyOn(view.getByText("Study ready"), "getClientRects").mockReturnValue([{ width: 390 }] as unknown as DOMRectList);
     state.ready = true;
-    view.rerender(<StudySoundController pathname="/courses" />);
-    playSoundCue("correct");
+    view.rerender(<><main>Study ready</main><StudySoundController pathname="/" /></>);
+    act(() => vi.advanceTimersByTime(150));
+    playSoundCue("quest");
+    expect(postMessage).not.toHaveBeenCalled();
+    document.documentElement.classList.remove("sl-auth-check");
+    act(() => vi.advanceTimersByTime(200));
+    expect(postMessage).toHaveBeenCalledExactlyOnceWith({ action: "play", cue: "opener" });
+    playSoundCue("quest");
+    expect(postMessage).toHaveBeenLastCalledWith({ action: "play", cue: "quest" });
+    view.rerender(<><main>Study ready</main><StudySoundController pathname="/courses" /></>);
+    act(() => vi.advanceTimersByTime(200));
+    expect(postMessage.mock.calls.filter(([message]) => message.cue === "opener")).toHaveLength(1);
+    state.yes = false;
+    view.rerender(<><main>Study ready</main><StudySoundController pathname="/courses" /></>);
+    expect(postMessage).toHaveBeenLastCalledWith({ action: "stop" });
     expect(state.nativePlay).not.toHaveBeenCalled();
     expect(state.nativeStop).not.toHaveBeenCalled();
-  } finally { view.unmount(); hidden.mockRestore(); }
+  } finally {
+    view.unmount(); hidden.mockRestore(); vi.unstubAllGlobals(); vi.useRealTimers();
+    document.documentElement.classList.remove("sl-auth-check");
+  }
 });
