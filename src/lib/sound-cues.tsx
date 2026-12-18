@@ -40,8 +40,11 @@ export function StudySoundController({ pathname }: { pathname: string }) {
   const { s, ready } = useSettings();
   useEffect(() => {
     native = Capacitor.isNativePlatform();
+    // Build 16's iOS bridge is temporarily isolated from web boot, including the initial settings pass.
+    if (native && Capacitor.getPlatform() === "ios") { enabled = false; return; }
+    const wasEnabled = enabled;
     enabled = ready && s.soundCues;
-    if (!enabled) { stopSoundCue(); return; }
+    if (!enabled) { if (wasEnabled) stopSoundCue(); return; }
     const hidden = () => { if (document.hidden) stopSoundCue(); };
     document.addEventListener("visibilitychange", hidden);
     const playOpener = () => {
