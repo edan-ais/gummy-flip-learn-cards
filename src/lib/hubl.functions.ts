@@ -3,7 +3,7 @@ import { getRequest } from "@tanstack/react-start/server";
 import { z } from "zod";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 import { GEM_PACKS } from "./gems";
-import { CHECKOUT_ENABLED, PRIMARY_ORIGIN, SITE_ORIGINS, chargeSucceeded, hublAction } from "./hubl";
+import { CHECKOUT_ENABLED, PRIMARY_ORIGIN, chargeSucceeded, hublAction } from "./hubl";
 
 const GENERIC = { ok: true, message: "If that email can use StudyLamb, a message is on its way." };
 
@@ -12,11 +12,9 @@ async function sha(s: string) {
   return [...new Uint8Array(b)].map((x) => x.toString(16).padStart(2, "0")).join("");
 }
 
-function requestInfo() {
+function requestIp() {
   const req = getRequest();
-  const ip = req.headers.get("cf-connecting-ip") ?? req.headers.get("x-forwarded-for")?.split(",")[0]?.trim() ?? "unknown";
-  const origin = req.headers.get("origin") ?? "";
-  return { ip, origin: SITE_ORIGINS.includes(origin) ? origin : PRIMARY_ORIGIN };
+  return req.headers.get("cf-connecting-ip") ?? req.headers.get("x-forwarded-for")?.split(",")[0]?.trim() ?? "unknown";
 }
 
 /** Fail closed: true only when both email and IP are under their hourly limits. */
@@ -35,15 +33,16 @@ async function allowed(admin: any, email: string, ip: string) {
   return !error;
 }
 
-const linkFor = (origin: string, hash: string, type: string) =>
-  `${origin}/auth/confirm?token_hash=${encodeURIComponent(hash)}&type=${type}`;
+// Customer email links always use the production domain, regardless of the request host.
+const linkFor = (hash: string, type: string) =>
+  `${PRIMARY_ORIGIN}/auth/confirm?token_hash=${encodeURIComponent(hash)}&type=${type}`;
 
 const Email = z.object({ email: z.string().trim().toLowerCase().email().max(254) });
 
 export const studySignUp = createServerFn({ method: "POST" })
   .inputValidator((d) => Email.extend({ password: z.string().min(6).max(200) }).parse(d))
   .handler(async ({ data }) => {
-    const { ip, origin } = requestInfo();
+    const ip = requestIp();
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
     try {
       // Creating the account never waits on the email throttle (accounts are auto-approved, the email is only a welcome note).
@@ -62,7 +61,7 @@ export const studySignUp = createServerFn({ method: "POST" })
       const link = await supabaseAdmin.auth.admin.generateLink({ type: "magiclink", email: data.email });
       const hash = link.data?.properties?.hashed_token;
       if (link.error || !hash) return GENERIC;
-      await hublAction("render_and_send_email", { template_name: "studylamb_auth_signup", to: data.email, variables: { action_url: linkFor(origin, hash, "magiclink") } });
+      await hublAction("render_and_send_email", { template_name: "studylamb_auth_signup", to: data.email, variables: { action_url: linkFor(hash, "magiclink") } });
     } catch (e) {
       console.error("studylamb signup mail failed", e instanceof Error ? e.message : "unknown");
     }
@@ -72,14 +71,14 @@ export const studySignUp = createServerFn({ method: "POST" })
 export const studyPasswordReset = createServerFn({ method: "POST" })
   .inputValidator((d) => Email.parse(d))
   .handler(async ({ data }) => {
-    const { ip, origin } = requestInfo();
+    const ip = requestIp();
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
     try {
       if (!(await allowed(supabaseAdmin, data.email, ip))) return GENERIC;
       const link = await supabaseAdmin.auth.admin.generateLink({ type: "recovery", email: data.email });
       const hash = link.data?.properties?.hashed_token;
       if (link.error || !hash) return GENERIC;
-      await hublAction("render_and_send_email", { template_name: "studylamb_auth_recovery", to: data.email, variables: { action_url: linkFor(origin, hash, "recovery") } });
+      await hublAction("render_and_send_email", { template_name: "studylamb_auth_recovery", to: data.email, variables: { action_url: linkFor(hash, "recovery") } });
     } catch (e) {
       console.error("studylamb reset mail failed", e instanceof Error ? e.message : "unknown");
     }
