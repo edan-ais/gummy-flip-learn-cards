@@ -4,7 +4,12 @@
 // Tokens live in profiles.settings.pushTokens - the app's existing settings-JSON
 // store, so no schema change is needed.
 import { supabase } from "@/integrations/supabase/client";
-import { isNativeApp, remindersOn } from "@/lib/reminders";
+import { Capacitor } from "@capacitor/core";
+import { remindersOn } from "@/lib/reminders";
+
+// Tokens here are APNs tokens. Android bundles do not have Firebase configured.
+// Calling Android's installed Push Notifications plugin without Firebase can crash natively.
+const supportsApplePush = () => Capacitor.getPlatform() === "ios";
 
 async function plugin() {
   const { PushNotifications } = await import("@capacitor/push-notifications");
@@ -29,7 +34,7 @@ async function saveToken(value: string): Promise<void> {
  * or plugin missing) we remove nothing rather than wiping other devices.
  */
 export async function clearPushTokens(): Promise<void> {
-  if (!isNativeApp()) return;
+  if (!supportsApplePush()) return;
   try {
     const PN = await plugin();
     const token = await new Promise<string | null>((resolve) => {
@@ -60,7 +65,7 @@ export async function clearPushTokens(): Promise<void> {
  * Never throws.
  */
 export async function registerForPush(): Promise<boolean> {
-  if (!isNativeApp() || !remindersOn()) return false;
+  if (!supportsApplePush() || !remindersOn()) return false;
   try {
     const PN = await plugin();
     const perm = await PN.requestPermissions();
