@@ -189,9 +189,17 @@ export const getRanks = createServerFn({ method: "POST" })
   .handler(async ({ context }) => {
     const db = await getDb();
     const since = new Date(Date.now() - 7 * DAY).toISOString();
-    const { data } = await db.from("review_state").select("user_id").gte("updated_at", since).limit(100000);
+    const [{ data, error: reviewsError }, { data: hiddenProfiles, error: visibilityError }] = await Promise.all([
+      db.from("review_state").select("user_id").gte("updated_at", since).limit(100000),
+      db.from("profiles").select("id").eq("settings->>hidePublicRank", "true"),
+    ]);
+    if (reviewsError || visibilityError) throw new Error("Couldn't load public rankings.");
+    // The private profile setting hides demo accounts without affecting login or study data.
+    const hiddenIds = new Set((hiddenProfiles ?? []).map(({ id }) => id));
     const counts = new Map<string, number>();
-    for (const r of data ?? []) counts.set(r.user_id, (counts.get(r.user_id) ?? 0) + 1);
+    for (const r of data ?? []) {
+      if (!hiddenIds.has(r.user_id)) counts.set(r.user_id, (counts.get(r.user_id) ?? 0) + 1);
+    }
     const all = [...counts.entries()].sort((a, b) => b[1] - a[1]);
     const myIdx = all.findIndex(([id]) => id === context.userId);
     const top = all.slice(0, 25);
