@@ -22,7 +22,7 @@ export const Route = createFileRoute("/_authenticated/leaderboard")({
 
 const MEDALS = ["#E5B80B", "#9AA3B2", "#C27C45"];
 
-type Row = { id: string; name: string; avatar: string | null; score: number; you: boolean };
+type Row = { id: string; name: string; avatar: string | null; score: number; you: boolean; practice?: boolean };
 const PRACTICE = [
   { name: "Maya", score: 58, face: "eat-open" },
   { name: "Leo", score: 34, face: "party" },
@@ -34,7 +34,7 @@ const PRACTICE = [
 /** Practice players with a different Lamby each, skipping any name a real person already has. */
 const practice = (taken: string[], n: number): Row[] =>
   PRACTICE.filter((d) => !taken.some((t) => t.toLowerCase().split(" ")[0] === d.name.toLowerCase())).slice(0, n)
-    .map((d) => ({ id: `d-${d.name}`, name: d.name, avatar: `/lamby/stickers-sm/${d.face}.webp`, score: d.score, you: false }));
+    .map((d) => ({ id: `d-${d.name}`, name: d.name, avatar: `/lamby/stickers-sm/${d.face}.webp`, score: d.score, you: false, practice: true }));
 
 function Leaderboard() {
   const { data: friends } = useFriends();
@@ -63,7 +63,8 @@ function Leaderboard() {
   const noFriends = tab === "friends" && !friends.friends.length;
   if (tab === "all" && others < 3) rows = [...rows, ...practice(rows.map((r) => r.name), 3 - others)];
   if (noFriends) rows = [rows[0], ...practice([], 3)];
-  rows = [...rows].sort((a, b) => b.score - a.score);
+  // Practice players fill empty places; a synthetic score must never outrank a real player.
+  rows = [...rows].sort((a, b) => Number(!!a.practice) - Number(!!b.practice) || b.score - a.score);
   const top = rows.slice(0, 3);
   return (
     <main className="page leaderboard-page">
@@ -84,7 +85,7 @@ function Leaderboard() {
             <div key={p.id} className="podium-row" data-place={place}>
               {place === 1 && <span className="podium-medal"><Crown size={28} color={MEDALS[0]} aria-hidden /></span>}
               <Avatar name={p.name} src={p.avatar} className={`podium-face podium-photo${place === 1 ? " podium-first" : ""}`} />
-              <span className="podium-name">{p.you ? "You" : p.name.split(" ")[0]}</span>
+              <span className="podium-name block w-full min-w-0 truncate text-center">{p.you ? "You" : p.name.split(" ")[0]}</span>
               <span className="podium-bar" data-place={place}>{p.score}</span>
             </div>
           ) : <div key={i} className="podium-row" />;
@@ -93,10 +94,10 @@ function Leaderboard() {
       <ol className="rank-list">
         {rows.map((p, i) => (
           <li key={p.id} className="gummy-card rank-row" data-you={p.you}>
-            <span className="rank-n">{i + 1}</span>
+            <span className="rank-n shrink-0">{i + 1}</span>
             <Avatar name={p.name} src={p.avatar} className="friend-avatar" />
             <strong className="rank-name">{p.you ? "You" : p.name}</strong>
-            <span className="rank-score">{p.score}</span>
+            <span className="rank-score shrink-0">{p.score}</span>
           </li>
         ))}
       </ol>
