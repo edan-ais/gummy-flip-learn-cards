@@ -31,10 +31,9 @@ const PRACTICE = [
   { name: "Ava", score: 22, face: "eat-yum" },
   { name: "Noah", score: 8, face: "eat" },
 ];
-/** Practice players with a different Lamby each, skipping any name a real person already has. */
-const practice = (taken: string[], n: number): Row[] =>
+const practice = (taken: string[], n: number, leadScore: number): Row[] =>
   PRACTICE.filter((d) => !taken.some((t) => t.toLowerCase().split(" ")[0] === d.name.toLowerCase())).slice(0, n)
-    .map((d) => ({ id: `d-${d.name}`, name: d.name, avatar: `/lamby/stickers-sm/${d.face}.webp`, score: d.score, you: false, practice: true }));
+    .map((d) => ({ id: `d-${d.name}`, name: d.name, avatar: `/lamby/stickers-sm/${d.face}.webp`, score: d.name === "Maya" ? Math.max(0, leadScore - 6) : d.score, you: false, practice: true }));
 
 function Leaderboard() {
   const { data: friends } = useFriends();
@@ -61,10 +60,13 @@ function Leaderboard() {
   // Never an empty page: pad with 3 practice players until real people join.
   const others = rows.filter((r) => !r.you).length;
   const noFriends = tab === "friends" && !friends.friends.length;
-  if (tab === "all" && others < 3) rows = [...rows, ...practice(rows.map((r) => r.name), 3 - others)];
-  if (noFriends) rows = [rows[0], ...practice([], 3)];
-  // Practice players fill empty places; a synthetic score must never outrank a real player.
-  rows = [...rows].sort((a, b) => Number(!!a.practice) - Number(!!b.practice) || b.score - a.score);
+  const leadScore = Math.max(0, ...rows.filter((r) => !r.practice).map((r) => r.score));
+  if (tab === "all" && others < 3) rows = [...rows, ...practice(rows.map((r) => r.name), 3 - others, leadScore)];
+  if (noFriends) rows = [rows[0], ...practice([], 3, leadScore)];
+  // Maya sits 6 points below the lead; other practice players stay behind every real player.
+  rows = [...rows].sort((a, b) =>
+    Number(!!a.practice && a.name !== "Maya") - Number(!!b.practice && b.name !== "Maya") ||
+    b.score - a.score || Number(!!a.practice) - Number(!!b.practice));
   const top = rows.slice(0, 3);
   return (
     <main className="page leaderboard-page">
