@@ -1,5 +1,5 @@
 name: StudyLamb iOS launch smoke test (manual only)
-# Builds the app for the simulator and launches it on an iPhone and an iPad simulator, then prints launch and crash logs.
+# Builds a Release app, then tests a clean start on a current iPhone and iPad simulator.
 on:
   workflow_dispatch:
 permissions:
@@ -13,6 +13,16 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
+      - name: Pin Xcode and verify the simulator SDK
+        run: |
+          set -euo pipefail
+          XCODE=$(ls -d /Applications/Xcode_*.app 2>/dev/null | sort -V | awk -F_ '$2+0>=27' | tail -1)
+          test -n "$XCODE"
+          sudo xcode-select -s "$XCODE/Contents/Developer"
+          xcodebuild -version
+          SDK=$(xcrun --sdk iphonesimulator --show-sdk-version)
+          echo "Simulator SDK: $SDK"
+          [ "${SDK%%.*}" -ge 27 ]
       - name: Install and sync
         env:
           TEAM_ID: ${{ vars.APPLE_TEAM_ID }}
@@ -33,47 +43,73 @@ jobs:
           xcodebuild -workspace ios/App/App.xcworkspace -scheme App -configuration Release \
             -sdk iphonesimulator -destination 'generic/platform=iOS Simulator' \
             -derivedDataPath "$RUNNER_TEMP/Derived" CODE_SIGNING_ALLOWED=NO build
-      - name: Launch on iPhone and iPad simulators
-        timeout-minutes: 15
+      - name: Launch on a clean iPhone and iPad
+        timeout-minutes: 22
         run: |
-          set +e
+          set -euo pipefail
+          EVIDENCE="$RUNNER_TEMP/studylamb-launch"
+          mkdir -p "$EVIDENCE"
           APP="$RUNNER_TEMP/Derived/Build/Products/Release-iphonesimulator/App.app"
-          xcrun simctl list devices available | grep -E "iPhone 17 \(|iPad \(A16\)" | head -8
-          for KIND in "iPhone 17 (" "iPad (A16) ("; do
-            echo "=== $KIND (erased simulator = fresh install, cold start)"
-            ID=$(xcrun simctl list devices available | grep -F "$KIND" | head -1 | sed -E 's/.*\(([0-9A-F-]{36})\).*/\1/')
-            echo "device $ID"
-            xcrun simctl shutdown "$ID"; xcrun simctl erase "$ID"
-            perl -e 'alarm 240; exec @ARGV' xcrun simctl boot "$ID"
-            sleep 25
-            xcrun simctl install "$ID" "$APP"; echo "install exit $?"
-            xcrun simctl launch "$ID" com.waiwiser.studylamb; echo "launch exit $?"
-            sleep 20
-            echo "--- running after 20s?"
-            xcrun simctl spawn "$ID" launchctl list | grep -i UIKitApplication || echo "NOT RUNNING"
-            sleep 20
-            echo "--- running after 40s?"
-            xcrun simctl spawn "$ID" launchctl list | grep -i UIKitApplication || echo "NOT RUNNING"
-            xcrun simctl io "$ID" screenshot "$RUNNER_TEMP/shot.png"
-            python3 -c "import hashlib;print('screenshot bytes',len(open('$RUNNER_TEMP/shot.png','rb').read()))"
-            echo "--- crash reports"
-            for f in ~/Library/Logs/DiagnosticReports/App-*.ips; do
-              [ -f "$f" ] && python3 - "$f" <<'PY'
-          import json,sys
-          raw=open(sys.argv[1]).read()
-          nl=raw.index("\n")
-          d=json.loads(raw[nl+1:])
-          print("CRASH", d.get("exception"), d.get("termination",{}).get("indicator"))
-          imgs=d.get("usedImages",[])
-          th=d["threads"][d.get("faultingThread",0)]
-          for i,fr in enumerate(th.get("frames",[])[:25]):
-              ix=fr.get("imageIndex")
-              im=imgs[ix] if ix is not None and ix<len(imgs) else {}
-              print(i, im.get("name"), fr.get("symbol"), fr.get("sourceFile"), fr.get("sourceLine"))
-          print("ASI", json.dumps(d.get("asi"))[:1500])
-          print("LASTEXC", json.dumps(d.get("lastExceptionBacktrace"))[:1500])
-          PY
-            done
-            xcrun simctl shutdown "$ID"
+          APP_ID=com.waiwiser.studylamb
+          xcrun simctl list --json devices available > "$EVIDENCE/devices.json"
+          xcrun simctl list --json devicetypes > "$EVIDENCE/device-types.json"
+          python3 - "$EVIDENCE" <<'PYTEST'
+          import json, pathlib, re, sys
+          folder = pathlib.Path(sys.argv[1])
+          devices = json.loads((folder / "devices.json").read_text())["devices"]
+          types = json.loads((folder / "device-types.json").read_text())["devicetypes"]
+          runtimes = sorted(
+              ((tuple(map(int, re.search(r'iOS-(\d+(?:-\d+)*)$', key)[1].split('-'))), key)
+               for key in devices if re.search(r'iOS-(\d+(?:-\d+)*)$', key)), reverse=True
+          )
+          preferred = {"phone": "iPhone 18 Pro Max", "tablet": "iPad Air 11-inch (M4)"}
+          runtime = next((key for v, key in runtimes if v[0] >= 27), None)
+          if runtime is None:
+              raise SystemExit("No iOS 27+ simulator runtime is available")
+          for role, prefix in (("phone", "iPhone"), ("tablet", "iPad")):
+              family = [d for d in devices[runtime] if d["name"].startswith(prefix)]
+              want = next((d for d in family if d["name"] == preferred[role]), None)
+              choice = want or next(iter(family), None)
+              if choice is None:
+                  raise SystemExit(f"No available {role} simulator in {runtime}")
+              type_id = choice.get("deviceTypeIdentifier") or next(t["identifier"] for t in types if t["name"] == choice["name"])
+              print(f"{role}: {choice['name']} / {runtime}")
+              (folder / f"{role}.selection").write_text(f"{type_id}\n{runtime}\n")
+          PYTEST
+          SIM=''
+          cleanup() {
+            if [ -n "$SIM" ]; then
+              xcrun simctl shutdown "$SIM" || true
+              xcrun simctl delete "$SIM" || true
+            fi
+          }
+          trap cleanup EXIT
+          for ROLE in phone tablet; do
+            TYPE=$(sed -n '1p' "$EVIDENCE/$ROLE.selection")
+            RUNTIME=$(sed -n '2p' "$EVIDENCE/$ROLE.selection")
+            SIM=$(xcrun simctl create "StudyLamb Clean $ROLE $GITHUB_RUN_ID" "$TYPE" "$RUNTIME")
+            xcrun simctl boot "$SIM"
+            perl -e 'alarm 240; exec @ARGV' xcrun simctl bootstatus "$SIM" -b
+            xcrun simctl status_bar "$SIM" override --time '9:41' || true
+            xcrun simctl install "$SIM" "$APP"
+            xcrun simctl launch "$SIM" "$APP_ID" | tee "$EVIDENCE/$ROLE.launch.txt"
+            APP_PID=$(awk -v id="$APP_ID:" '$1 == id && $2 ~ /^[0-9]+$/ {print $2}' "$EVIDENCE/$ROLE.launch.txt")
+            test -n "$APP_PID"
+            sleep 12
+            xcrun simctl io "$SIM" screenshot "$EVIDENCE/$ROLE-12s.png"
+            sleep 18
+            xcrun simctl io "$SIM" screenshot "$EVIDENCE/$ROLE-30s.png"
+            xcrun simctl spawn "$SIM" launchctl list > "$EVIDENCE/$ROLE.processes.txt"
+            awk -v pid="$APP_PID" -v id="$APP_ID" '$1 == pid && index($3,id) {seen=1} END {exit !seen}' "$EVIDENCE/$ROLE.processes.txt"
+            cleanup
+            SIM=''
           done
-          exit 0
+          echo 'Both processes stayed alive. A human must inspect both 30-second screenshots for usable StudyLamb content before clearing the release gate.' >> "$GITHUB_STEP_SUMMARY"
+      - name: Keep the launch screenshots and process evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: studylamb-clean-launch-evidence
+          path: ${{ runner.temp }}/studylamb-launch
+          if-no-files-found: error
+          retention-days: 7
