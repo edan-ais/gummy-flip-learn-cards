@@ -1,28 +1,23 @@
-name: StudyLamb Android (manual only)
-# Builds the Capacitor Android shell (com.waiwiser.studylamb) into a signed .aab for Google Play.
-# Runs only when started by hand. The Android project is generated here each run (Capacitor, same live-app shell as iOS).
-# Secrets needed: ANDROID_KEYSTORE_BASE64, ANDROID_KEYSTORE_PASSWORD, ANDROID_KEY_ALIAS, ANDROID_KEY_PASSWORD.
+name: StudyLamb Android GoMarketMe check (debug, no deploy)
 on:
   workflow_dispatch:
     inputs:
       version_code:
-        description: 'Unique Google Play versionCode (higher than any build already uploaded)'
+        default: '1'
         type: string
-        required: true
       version_name:
-        description: 'Version name shown to users'
-        type: string
         default: '1.0.1'
-      release_tag:
-        description: 'If set, also publish the signed AAB as a GitHub release with this tag'
         type: string
+      release_tag:
         default: ''
+        type: string
 permissions:
-  contents: write
+  contents: read
 jobs:
-  android:
+  detect:
+    if: github.ref == 'refs/heads/test/gomarketme-detect'
     runs-on: ubuntu-latest
-    timeout-minutes: 45
+    timeout-minutes: 28
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -32,20 +27,12 @@ jobs:
         with:
           distribution: temurin
           java-version: '21'
-      - name: Install and check the web app
-        run: |
-          set -euo pipefail
-          npx --yes bun@1.3.10 install --frozen-lockfile
-          npx vitest run src/lib/apple-iap.test.ts src/lib/google-play.test.ts src/lib/gems.test.ts src/lib/push.test.ts
-      - name: Generate the Android project
+      - name: Build debug APK that starts GoMarketMe at launch
         env:
-          VERSION_CODE: ${{ inputs.version_code }}
-          VERSION_NAME: ${{ inputs.version_name }}
           GOMARKETME_API_KEY: ${{ secrets.GOMARKETME_API_KEY }}
         run: |
           set -euo pipefail
-          [[ "$VERSION_CODE" =~ ^[1-9][0-9]*$ ]]
-          [[ "$VERSION_NAME" =~ ^[0-9]+(\.[0-9]+){1,2}$ ]]
+          npx --yes bun@1.3.10 install --frozen-lockfile
           npx --yes bun@1.3.10 add -d @capacitor/android@7.6.9
           npx cap add android
           npx cap sync android
@@ -64,77 +51,23 @@ jobs:
           }
           kotlin { jvmToolchain(21) }
           GOMARKETME
-          mkdir -p assets && cp ios/App/App/Assets.xcassets/AppIcon.appiconset/AppIcon-512@2x.png assets/icon-only.png
-          npx --yes @capacitor/assets@3 generate --android --iconBackgroundColor '#c4a7f5' --iconBackgroundColorDark '#c4a7f5' || echo "icon generation skipped"
-          G=android/app/build.gradle
-          sed -i -E "s/versionCode [0-9]+/versionCode $VERSION_CODE/; s/versionName \"[^\"]*\"/versionName \"$VERSION_NAME\"/" "$G"
-          grep -E "versionCode|versionName" "$G"
-          M=android/app/src/main/AndroidManifest.xml
-          sed -i 's#<application#<uses-permission android:name="android.permission.RECORD_AUDIO" />\n    <uses-permission android:name="android.permission.MODIFY_AUDIO_SETTINGS" />\n    <uses-permission android:name="android.permission.CAMERA" />\n    <uses-feature android:name="android.hardware.camera" android:required="false" />\n    <uses-feature android:name="android.hardware.microphone" android:required="false" />\n    <application#' "$M"
-          cat >> "$G" <<'GRADLE'
-
-          android {
-              signingConfigs {
-                  release {
-                      storeFile file(System.getenv("KEYSTORE_PATH") ?: "missing.jks")
-                      storePassword System.getenv("KEYSTORE_PASSWORD")
-                      keyAlias System.getenv("KEY_ALIAS")
-                      keyPassword System.getenv("KEY_PASSWORD")
-                  }
-              }
-              buildTypes {
-                  release {
-                      signingConfig signingConfigs.release
-                  }
-              }
-          }
-          GRADLE
-      - name: Raise SDK levels (min 24, compile and target 36)
-        run: |
-          set -euo pipefail
+          sed -i 's#super.onCreate(savedInstanceState);#super.onCreate(savedInstanceState);\n        GoMarketMeProbe.INSTANCE.run(this);#' android/app/src/main/java/com/waiwiser/studylamb/MainActivity.java
           V=android/variables.gradle
           sed -i -E 's/minSdkVersion = [0-9]+/minSdkVersion = 24/; s/compileSdkVersion = [0-9]+/compileSdkVersion = 36/; s/targetSdkVersion = [0-9]+/targetSdkVersion = 36/' "$V"
           echo 'android.suppressUnsupportedCompileSdk=36' >> android/gradle.properties
           cat "$V"
-      - name: Decode the upload key
-        env:
-          KEYSTORE_B64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          (cd android && ./gradlew --no-daemon assembleDebug)
+      - name: Enable runner KVM
         run: |
-          set -euo pipefail
-          test -n "$KEYSTORE_B64"
-          printf '%s' "$KEYSTORE_B64" | base64 -d > "$RUNNER_TEMP/upload.jks"
-      - name: Build the signed bundle
-        env:
-          KEYSTORE_PATH: ${{ runner.temp }}/upload.jks
-          KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
-          KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
-          KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
-        run: |
-          set -euo pipefail
-          cd android
-          ./gradlew --no-daemon bundleRelease
-          ls -l app/build/outputs/bundle/release/
-      - name: Verify the bundle is signed
-        env:
-          KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
-        run: |
-          set -euo pipefail
-          jarsigner -verify -verbose:summary android/app/build/outputs/bundle/release/app-release.aab | tail -5
-      - uses: actions/upload-artifact@v4
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+      - name: Launch on an emulator
+        uses: reactivecircus/android-emulator-runner@69c8581131285561115a2e413eb0037446bdc2d6
         with:
-          name: studylamb-android-aab
-          path: android/app/build/outputs/bundle/release/app-release.aab
-          retention-days: 30
-      - name: Publish release asset
-        if: ${{ inputs.release_tag != '' }}
-        env:
-          GH_TOKEN: ${{ github.token }}
-          TAG: ${{ inputs.release_tag }}
-          VNAME: ${{ inputs.version_name }}
-        run: |
-          set -euo pipefail
-          cp android/app/build/outputs/bundle/release/app-release.aab studylamb-$VNAME-upload-signed.aab
-          gh release create "$TAG" studylamb-$VNAME-upload-signed.aab --repo ${{ github.repository }} --title "StudyLamb Android AAB $VNAME (targetSdk 36)" --notes "Upload-key signed Android App Bundle for Google Play. Package com.waiwiser.studylamb. minSdk 24, targetSdk 36."
-      - name: Remove job-only signing file
-        if: always()
-        run: rm -f "$RUNNER_TEMP/upload.jks"
+          api-level: 35
+          arch: x86_64
+          target: google_apis
+          profile: pixel_6
+          emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none
+          script: bash scripts/gomarketme-check.sh
