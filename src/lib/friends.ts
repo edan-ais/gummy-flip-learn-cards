@@ -1,6 +1,7 @@
 import { useQuery } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
 import { getFriends } from "@/lib/friends.functions";
+import { hasNativeExtras, pickContactPhones } from "@/lib/growth";
 
 export const INVITE_ORIGIN = "https://studylamb.com";
 export const inviteLink = (uid: string) => `${INVITE_ORIGIN}/auth?join=${uid}`;
@@ -26,6 +27,13 @@ export async function shareInvite(uid: string): Promise<"shared" | "copied" | "s
 /** Pick people from the phone's contacts (where the browser allows it), then open a text to them. */
 export async function inviteFromContacts(uid: string): Promise<boolean> {
   const link = inviteLink(uid), text = inviteText(link);
+  if (hasNativeExtras()) {
+    try {
+      const nums = (await pickContactPhones()).map((n) => n.replace(/[^\d+]/g, "")).filter(Boolean);
+      if (nums.length) window.location.href = `sms:${nums.join(",")}?&body=${encodeURIComponent(text)}`;
+      return true;
+    } catch { /* fall through */ }
+  }
   const c = (navigator as Navigator & { contacts?: { select: (p: string[], o?: { multiple: boolean }) => Promise<{ tel?: string[] }[]> } }).contacts;
   if (c?.select) {
     try {

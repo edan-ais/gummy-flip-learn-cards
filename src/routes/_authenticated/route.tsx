@@ -9,6 +9,7 @@ import { coursesQuery, pickContinueExam } from "@/lib/courses";
 import { askForReminders, isNativeApp, markRemindersAsked, reminderStatus, remindersAsked } from "@/lib/reminders";
 import { refreshPlanReminders } from "@/lib/smart-reminders";
 import { registerForPush } from "@/lib/push";
+import { startCreatorTracking } from "@/lib/growth";
 import { RemindDialog } from "@/components/study/RemindDialog";
 import { acceptInvite } from "@/lib/friends.functions";
 import { syncWidgets } from "@/lib/widget-sync";
@@ -48,6 +49,7 @@ function Shell() {
   useEffect(() => {
     void refreshPlanReminders();
     void registerForPush();
+    void startCreatorTracking(user.user_metadata?.age);
   }, [user.id]);
   const router = useRouter();
   const qc = useQueryClient();

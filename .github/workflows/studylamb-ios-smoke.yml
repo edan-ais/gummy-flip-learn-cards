@@ -16,10 +16,15 @@ jobs:
       - name: Install and sync
         env:
           TEAM_ID: ${{ vars.APPLE_TEAM_ID }}
+          GOMARKETME_API_KEY: ${{ secrets.GOMARKETME_API_KEY }}
         run: |
           set -euo pipefail
           npx --yes bun@1.3.10 install --frozen-lockfile
           npx cap sync ios
+          if [ -n "$GOMARKETME_API_KEY" ]; then
+            /usr/libexec/PlistBuddy -c "Add :GoMarketMeAPIKey string $GOMARKETME_API_KEY" ios/App/App/Info.plist
+            /usr/libexec/PlistBuddy -c "Add :GoMarketMeStartAtLaunch bool true" ios/App/App/Info.plist
+          fi
           sed -i '' -E 's/IPHONEOS_DEPLOYMENT_TARGET = 1[0-4]\.0/IPHONEOS_DEPLOYMENT_TARGET = 15.0/g' ios/App/App.xcodeproj/project.pbxproj ios/App/Pods/Pods.xcodeproj/project.pbxproj
           /usr/libexec/PlistBuddy -c "Add :ITSAppUsesNonExemptEncryption bool false" ios/App/App/Info.plist || true
           # The web app's Camera/Photo/Mic buttons crash the app on tap without these privacy keys.

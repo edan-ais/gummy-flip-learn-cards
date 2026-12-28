@@ -15,7 +15,7 @@ export const Route = createFileRoute("/privacy")({
 
 function PrivacyPage() {
   return (
-    <LegalPage id="privacy-title" title="Privacy Policy" updated="December 1, 2026">
+    <LegalPage id="privacy-title" title="Privacy Policy" updated="December 27, 2026">
       <p className="mt-4">StudyLamb is a study app from wAIwiser. This page explains what we collect, why, and the choices you have. We do not sell your data.</p>
 
       <LegalSection heading="What we collect">
@@ -24,7 +24,8 @@ function PrivacyPage() {
           <li><strong>Notes and uploads.</strong> The classes you create and the notes, PDFs, photos, documents and voice notes you add, plus the flashcards, practice questions and audio StudyLamb builds from them.</li>
           <li><strong>BrainBucks and purchase records.</strong> Your BrainBucks balance and history, and for purchases made in the iPhone or Android app, the store's transaction record (product, order or transaction ID, date). We never see or store your card or Apple or Google payment details.</li>
           <li><strong>Name and age.</strong> The first name and age you give when you create a profile, used to personalize StudyLamb and tailor tips. Never shown to other users.</li>
-          <li><strong>Phone number (optional).</strong> If you add one, we store it with your account to help friends find you and for study reminders. We do not sell it or use it for marketing. StudyLamb does not read your phone's contacts list; friends are invited by a link you choose to share.</li>
+          <li><strong>Phone number (optional).</strong> If you add one, we store it with your account to help friends find you and for study reminders. We do not sell it or use it for marketing. StudyLamb does not upload or store your contacts. If you invite friends from your contacts, your phone's picker gives the app only the people you choose, so it can start a text message to them.</li>
+          <li><strong>Creator codes (ages 13 and up, iPhone and Android apps).</strong> If you use a creator code, our affiliate partner GoMarketMe receives the code, an identifier for your app install, and records of purchases made in the app, so the creator can be credited.</li>
           <li><strong>Study activity.</strong> Which cards you have seen and your due dates, so StudyLamb can pace your review.</li>
         </ul>
       </LegalSection>
@@ -38,7 +39,7 @@ function PrivacyPage() {
       </LegalSection>
 
       <LegalSection heading="Who we share data with">
-        <p>Only service providers that host the app, store data, process AI and audio requests, and handle purchases (Apple and Google for in-app purchases). We do not sell or rent personal information. We may disclose information if the law requires it.</p>
+        <p>Only service providers that host the app, store data, process AI and audio requests, and handle purchases (Apple and Google for in-app purchases) or credit creators for purchases (GoMarketMe). We do not sell or rent personal information. We may disclose information if the law requires it.</p>
       </LegalSection>
 
       <LegalSection heading="Deleting your account and data">

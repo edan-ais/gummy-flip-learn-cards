@@ -12,7 +12,7 @@ on:
       version_name:
         description: 'Version name shown to users'
         type: string
-        default: '1.0.0'
+        default: '1.0.1'
       release_tag:
         description: 'If set, also publish the signed AAB as a GitHub release with this tag'
         type: string
@@ -41,6 +41,7 @@ jobs:
         env:
           VERSION_CODE: ${{ inputs.version_code }}
           VERSION_NAME: ${{ inputs.version_name }}
+          GOMARKETME_API_KEY: ${{ secrets.GOMARKETME_API_KEY }}
         run: |
           set -euo pipefail
           [[ "$VERSION_CODE" =~ ^[1-9][0-9]*$ ]]
@@ -49,7 +50,20 @@ jobs:
           npx cap add android
           npx cap sync android
           node scripts/check-android-shell.mjs android/app/src/main/assets
-          cp android-extras/*.java android/app/src/main/java/com/waiwiser/studylamb/
+          cp android-extras/*.java android-extras/*.kt android/app/src/main/java/com/waiwiser/studylamb/
+          # GoMarketMe (creator codes) is a Kotlin library from JitPack; the generated project is Java only.
+          test -n "$GOMARKETME_API_KEY" || { echo "GOMARKETME_API_KEY secret is missing"; exit 1; }
+          printf '<?xml version="1.0" encoding="utf-8"?>\n<resources><string name="gomarketme_api_key" translatable="false">%s</string></resources>\n' "$GOMARKETME_API_KEY" > android/app/src/main/res/values/gomarketme.xml
+          sed -i -E "s#^([[:space:]]*)classpath 'com.android.tools.build:gradle:[0-9.]+'#&\n\1classpath 'org.jetbrains.kotlin:kotlin-gradle-plugin:2.2.10'#" android/build.gradle
+          sed -i "s#^apply plugin: 'com.android.application'#&\napply plugin: 'org.jetbrains.kotlin.android'#" android/app/build.gradle
+          cat >> android/app/build.gradle <<'GOMARKETME'
+          repositories { maven { url 'https://jitpack.io' } }
+          dependencies {
+              implementation 'com.github.GoMarketMe:gomarketme-kotlin:6.0.2'
+              implementation 'org.jetbrains.kotlinx:kotlinx-coroutines-android:1.10.2'
+          }
+          kotlin { jvmToolchain(21) }
+          GOMARKETME
           mkdir -p assets && cp ios/App/App/Assets.xcassets/AppIcon.appiconset/AppIcon-512@2x.png assets/icon-only.png
           npx --yes @capacitor/assets@3 generate --android --iconBackgroundColor '#c4a7f5' --iconBackgroundColorDark '#c4a7f5' || echo "icon generation skipped"
           G=android/app/build.gradle

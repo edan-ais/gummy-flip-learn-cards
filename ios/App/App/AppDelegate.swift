@@ -1,5 +1,6 @@
 import UIKit
 import Capacitor
+import GoMarketMe
 
 @UIApplicationMain
 class AppDelegate: UIResponder, UIApplicationDelegate {
@@ -8,6 +9,11 @@ class AppDelegate: UIResponder, UIApplicationDelegate {
 
     func application(_ application: UIApplication, didFinishLaunchingWithOptions launchOptions: [UIApplication.LaunchOptionsKey: Any]?) -> Bool {
         // Override point for customization after application launch.
+        // Only set in simulator test builds, so GoMarketMe can detect the app. Store builds start it
+        // from the web app, after it knows the user is 13 or older.
+        if Bundle.main.object(forInfoDictionaryKey: "GoMarketMeStartAtLaunch") as? Bool == true {
+            GoMarketMe.shared.initialize(apiKey: StudyLambGrowthPlugin.apiKey)
+        }
         return true
     }
 

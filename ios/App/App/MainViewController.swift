@@ -71,6 +71,7 @@ class MainViewController: CAPBridgeViewController {
 
     override func capacitorDidLoad() {
         bridge?.registerPluginInstance(StudyLambWidgetPlugin())
+        bridge?.registerPluginInstance(StudyLambGrowthPlugin())
         webView?.configuration.userContentController.add(StudyLambSoundMessageHandler(owner: self), name: soundMessageName)
         NotificationCenter.default.addObserver(self, selector: #selector(appBecameActive), name: UIApplication.didBecomeActiveNotification, object: nil)
     }

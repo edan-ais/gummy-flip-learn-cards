@@ -1,5 +1,6 @@
 /** Client side of in-app purchases: Apple in the iPhone app, Google Play Billing in the Android app (the web never calls this). */
 import { APPLE_PACKS } from "./gems";
+import { syncCreatorSale } from "./growth";
 
 type Cap = { isNativePlatform?: () => boolean; getPlatform?: () => string };
 export function isIosApp() {
@@ -70,8 +71,15 @@ export async function buyAndRedeem(
   redeemApple: (a: { data: { jws: string } }) => Promise<unknown>,
   redeemGoogle: (a: { data: { productId: string; purchaseToken: string } }) => Promise<unknown>,
 ) {
-  if (isAndroidApp()) return redeemGoogle({ data: await buyWithGoogle(packId, userId) });
-  return redeemApple({ data: { jws: await buyWithApple(packId, userId) } });
+  // The creator sale is reported first: our server consumes the Google purchase when it credits it.
+  if (isAndroidApp()) {
+    const data = await buyWithGoogle(packId, userId);
+    await syncCreatorSale();
+    return redeemGoogle({ data });
+  }
+  const jws = await buyWithApple(packId, userId);
+  await syncCreatorSale();
+  return redeemApple({ data: { jws } });
 }
 
 /** Restore Purchases: ask the store to sync, then re-send any purchase it still lists. The server credits each once only. */

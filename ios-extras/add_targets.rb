@@ -10,6 +10,22 @@ ref = appgrp.new_file('MainViewController.swift')
 app.source_build_phase.add_file_reference(ref)
 intents = appgrp.new_file('StudyLambIntents.swift')
 app.source_build_phase.add_file_reference(intents)
+growth = appgrp.new_file('StudyLambGrowthPlugin.swift')
+app.source_build_phase.add_file_reference(growth)
+
+# GoMarketMe (creator codes), added as a Swift package next to the CocoaPods dependencies.
+pkg = proj.new(Xcodeproj::Project::Object::XCRemoteSwiftPackageReference)
+pkg.repositoryURL = 'https://github.com/GoMarketMe/gomarketme-swift.git'
+pkg.requirement = { 'kind' => 'exactVersion', 'version' => '6.0.2' }
+proj.root_object.package_references << pkg
+dep = proj.new(Xcodeproj::Project::Object::XCSwiftPackageProductDependency)
+dep.package = pkg
+dep.product_name = 'GoMarketMe'
+app.package_product_dependencies << dep
+linked = proj.new(Xcodeproj::Project::Object::PBXBuildFile)
+linked.product_ref = dep
+app.frameworks_build_phase.files << linked
+
 appgrp.new_file('App.entitlements')
 app.build_configurations.each { |c| c.build_settings['CODE_SIGN_ENTITLEMENTS'] = 'App/App.entitlements' }
 
@@ -28,7 +44,7 @@ def common(t, bundle, plist, ent, team)
     s['SWIFT_VERSION'] = '5.0'
     s['TARGETED_DEVICE_FAMILY'] = '1,2'
     s['IPHONEOS_DEPLOYMENT_TARGET'] = '15.0'
-    s['MARKETING_VERSION'] = '1.0.0'
+    s['MARKETING_VERSION'] = '1.0.1'
     s['CURRENT_PROJECT_VERSION'] = '1'
     s['CODE_SIGN_STYLE'] = 'Automatic'
     s['DEVELOPMENT_TEAM'] = team unless team.empty?

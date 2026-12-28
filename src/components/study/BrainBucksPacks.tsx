@@ -8,6 +8,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { useGems, actionError } from "@/lib/gems-client";
 import { restoreStorePurchases, buyAndRedeem, isStoreApp, loadApplePrices, storeName, type ApplePrice } from "@/lib/iap";
 import { redeemApplePurchase, redeemGooglePurchase } from "@/lib/iap.functions";
+import { CreatorCode } from "@/components/study/CreatorCode";
 
 /** In the iPhone and Android apps packs are in-app purchases; on the web purchases are not open yet. */
 export function BrainBucksPacks({ only, onPurchased }: { only?: string; onPurchased?: () => void } = {}) {
@@ -77,6 +78,7 @@ function ApplePacks({ only, onPurchased }: { only?: string; onPurchased?: () => 
       <span>{pack.gems} BrainBucks</span>
       <strong>{prices?.[pack.id] ?? "…"}</strong>
     </Button>)}
+    <CreatorCode />
     <RestoreButton />
   </div>;
 }
@@ -116,6 +118,7 @@ export function OfferPacks({ onPurchased }: { onPurchased?: () => void }) {
       <span><b>{o.name}</b><br />{o.gems} BrainBucks <small>({o.note})</small></span>
       <strong>{ios ? prices?.[o.id] ?? "…" : `$${o.usd.toFixed(2)}`}</strong>
     </Button>)}
+    {ios && <CreatorCode />}
     {ios && <RestoreButton />}
     <p className="caption">{ios ? `One-time offers. Handled by ${storeName()} and added right away.` : "Purchases coming soon"}</p>
   </div>;
