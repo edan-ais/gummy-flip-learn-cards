@@ -20,12 +20,14 @@ object GoMarketMeProbe {
         thread {
             Thread.sleep(25_000)
             val ref = "test-" + java.util.UUID.randomUUID()
-            val common = mapOf("sdk_type" to "Kotlin", "sdk_version" to "6.0.2", "package_name" to pkg)
+            val common = mapOf("sdk_type" to "Kotlin", "sdk_version" to "6.0.2", "package_name" to pkg, "platform" to "android")
             fun body(extra: Map<String, Any> = emptyMap()) = JSONObject(common + mapOf("is_production" to false, "app_install_ref" to ref) + extra).toString()
             call("init", "$BASE/sdk-initialization", key, body())
             val q = (common + mapOf("is_production" to "false", "app_install_ref" to ref)).entries.joinToString("&") { "${it.key}=${it.value}" }
             call("settings", "$BASE/mobile/referral-code-setting?$q", key, null)
-            call("redeem", "$BASE/mobile/referral-code/redeem", key, body(mapOf("referral_code" to "TESTCHECK", "referral_entry_source" to "custom_ui")))
+            for (src in listOf("app", "sdk_ui", "custom", "app_ui")) {
+                call("redeem-$src", "$BASE/mobile/referral-code/redeem", key, body(mapOf("referral_code" to "TESTCHECK", "referral_entry_source" to src)))
+            }
         }
     }
 
