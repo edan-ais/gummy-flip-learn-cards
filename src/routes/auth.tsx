@@ -6,6 +6,8 @@ import { BrandLogo } from "@/components/study/BrandLogo";
 import { supabase } from "@/integrations/supabase/client";
 import { Button } from "@/components/ui/button";
 import { studyPasswordReset, studySignUp } from "@/lib/hubl.functions";
+import { isUnder13, markUnder13, markedUnder13 } from "@/lib/consent";
+import { useAskParent } from "@/components/study/AskParent";
 
 type Search = { redirect?: string };
 const safe = (r?: string) => (r && r.startsWith("/") && !r.startsWith("//") ? r : "/courses");
@@ -34,6 +36,11 @@ function Auth() {
   const [email, setEmail] = useState("");
   const [pw, setPw] = useState("");
   const [busy, setBusy] = useState(false);
+  const [age, setAge] = useState("");
+  // Set once the age is submitted (never while typing), and kept for this device.
+  const [child, setChild] = useState(false);
+  useEffect(() => { setChild(markedUnder13()); }, []);
+  const parent = useAskParent(age);
 
   useEffect(() => {
     supabase.auth.getSession().then(({ data }) => data.session && nav({ to: safe(redirect), replace: true }));
@@ -47,11 +54,20 @@ function Auth() {
     e.preventDefault();
     setBusy(true);
     const em = email.trim().toLowerCase();
-    if (mode === "up") await studySignUp({ data: { email: em, password: pw } }).catch(() => null);
+    if (mode === "up") await studySignUp({ data: { email: em, password: pw, age: Number(age) } }).catch(() => null);
     let r = await supabase.auth.signInWithPassword({ email: em, password: pw });
     if (r.error && mode === "up") { await new Promise((ok) => setTimeout(ok, 1200)); r = await supabase.auth.signInWithPassword({ email: em, password: pw }); }
     setBusy(false);
     if (r.error) return toast.error(mode === "up" ? "Not yet. Check your email, or try signing in." : r.error.message);
+    if (mode === "up") await supabase.auth.updateUser({ data: { age: Number(age) } }).catch(() => null);
+  };
+
+  // Age is asked on its own, before any email or password.
+  const [ageDone, setAgeDone] = useState(false);
+  const submitAge = (e: React.FormEvent) => {
+    e.preventDefault();
+    if (isUnder13(age)) { markUnder13(); setChild(true); }
+    setAgeDone(true);
   };
 
   const forgot = async (e: React.FormEvent) => {
@@ -93,6 +109,32 @@ function Auth() {
             <Button type="submit" className="gummy-btn w-full" data-variant="primary" disabled={busy}>{busy ? "Sending…" : "Send reset link"}</Button>
           </form>
           <Button variant="link" type="button" className="w-full text-center text-sm font-bold text-primary" onClick={() => setMode("in")}>Back to sign in</Button>
+        </div>
+      ) : mode === "up" && child ? (
+        <div className="gummy-card space-y-3 animate-pop">
+          {parent.state === "sent" ? (
+            <p role="status">We emailed your grown-up. When they say yes, they'll make your account.</p>
+          ) : (
+            <form onSubmit={(e) => { e.preventDefault(); void parent.send(); }} className="space-y-3">
+              <h2 className="text-lg font-bold">Ask a grown-up to help</h2>
+              <p className="text-muted-foreground">You're under 13, so a parent or guardian has to say yes first. We'll only use their email to ask them.</p>
+              <label htmlFor="parent-email" className="block text-sm font-bold text-foreground">Parent's email</label>
+              <input id="parent-email" className="gummy-input !mt-1" type="email" inputMode="email" autoCapitalize="none" autoCorrect="off" required value={parent.email} onChange={(e) => parent.setEmail(e.target.value)} />
+              {parent.state === "failed" && <p role="alert">We couldn't send the email. Please try again later.</p>}
+              <Button type="submit" className="gummy-btn w-full" data-variant="primary" disabled={!parent.valid || parent.state === "sending"}>{parent.state === "sending" ? "Sending…" : "Ask my parent"}</Button>
+            </form>
+          )}
+          <Button variant="link" type="button" className="w-full text-center text-sm font-bold text-primary" onClick={() => setMode("in")}>Have an account? Sign in</Button>
+        </div>
+      ) : mode === "up" && !ageDone ? (
+        <div className="gummy-card space-y-3 animate-pop">
+          <form onSubmit={submitAge} className="space-y-3">
+            <label htmlFor="auth-age" className="block text-sm font-bold text-foreground">How old are you?</label>
+            <input id="auth-age" className="gummy-input !mt-1" inputMode="numeric" required placeholder="Age" value={age} onChange={(e) => setAge(e.target.value.replace(/\D/g, "").slice(0, 3))} />
+            <p className="caption">We'll use this to tune your study plan to your level. It's never shown to other users.</p>
+            <Button type="submit" className="gummy-btn w-full" data-variant="primary" disabled={!age || Number(age) < 5}>Continue</Button>
+          </form>
+          <Button variant="link" type="button" className="w-full text-center text-sm font-bold text-primary" onClick={() => setMode("in")}>Have an account? Sign in</Button>
         </div>
       ) : (
         <div className="gummy-card space-y-3 animate-pop">

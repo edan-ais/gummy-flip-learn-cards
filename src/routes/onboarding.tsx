@@ -7,6 +7,8 @@ import { X, Check, Bell, Flame, Sparkles, Upload, Layers, Headphones, ClipboardC
 import { persistPendingUpload } from "@/lib/pending-upload";
 import { supabase } from "@/integrations/supabase/client";
 import { studySignUp } from "@/lib/hubl.functions";
+import { isUnder13, markUnder13, markedUnder13 } from "@/lib/consent";
+import { useAskParent } from "@/components/study/AskParent";
 import { quickSession } from "@/lib/quick-session.functions";
 import { WELCOME_GEMS, GEM_COST } from "@/lib/gems";
 import { askForReminders, markRemindersAsked } from "@/lib/reminders";
@@ -168,6 +170,8 @@ function Onboarding() {
   const [email, setEmail] = useState("");
   const [pw, setPw] = useState("");
   const [age, setAge] = useState("");
+  const parent = useAskParent(age);
+  const under13 = isUnder13(age) || (typeof window !== "undefined" && step === "profile" && markedUnder13());
   const [busy, setBusy] = useState(false);
   const [lit, setLit] = useState(false);
   const [heat, setHeat] = useState(0);
@@ -278,11 +282,11 @@ function Onboarding() {
 
   const createProfile = async () => {
     if (!name.trim() || !/^\S+@\S+\.\S+$/.test(email.trim()) || pw.length < 6) return toast("Add your name, a real email, and a password with 6+ characters.");
-    if (locked.current) return;
+    if (under13 || locked.current) return;
     locked.current = true;
     setBusy(true);
     const em = email.trim().toLowerCase();
-    await studySignUp({ data: { email: em, password: pw } }).catch(() => null);
+    await studySignUp({ data: { email: em, password: pw, age: Number(age) } }).catch(() => null);
     let r = await supabase.auth.signInWithPassword({ email: em, password: pw });
     if (r.error) { await new Promise((ok) => setTimeout(ok, 1200)); r = await supabase.auth.signInWithPassword({ email: em, password: pw }); }
     setBusy(false);
@@ -402,9 +406,17 @@ function Onboarding() {
       break;
     case "age":
       body = (<><Lamby text="How old are you?" /><div className="ob-form"><input aria-label="Age" placeholder="Age" inputMode="numeric" value={age} onChange={(e) => setAge(e.target.value.replace(/\D/g, "").slice(0, 3))} /></div><div className="ob-fine">We'll use this to tune your study plan to your level. It's never shown to other users.</div></>);
-      foot = <Btn label="CONTINUE" onClick={next} disabled={!age || Number(age) < 5} />;
+      foot = <Btn label="CONTINUE" onClick={() => { if (isUnder13(age)) markUnder13(); next(); }} disabled={!age || Number(age) < 5} />;
       break;
     case "profile":
+      if (under13) {
+        const sent = parent.state === "sent";
+        body = sent
+          ? <div className="ob-center"><Lamby text="Go get your grown-up!" /><div className="ob-sub">We emailed them. When they say yes, they'll make your account.</div></div>
+          : (<><Lamby text="Ask a grown-up to help!" /><div className="ob-form"><input aria-label="Parent's email" placeholder="Parent's email" type="email" inputMode="email" autoCapitalize="none" autoCorrect="off" spellCheck={false} value={parent.email} onChange={(e) => parent.setEmail(e.target.value)} /></div><div className="ob-fine">{parent.state === "failed" ? "We couldn't send the email. Please try again later." : "You're under 13, so a parent or guardian has to say yes first. We'll only use this email to ask them."}</div></>);
+        foot = (<>{!sent && <Btn label={parent.state === "sending" ? "SENDING..." : "ASK MY PARENT"} onClick={parent.send} disabled={!parent.valid || parent.state === "sending"} />}<div className="ob-fine"><Link to="/privacy">Privacy Policy</Link>. <Link to="/auth">I already have an account</Link></div></>);
+        break;
+      }
       body = (<><Lamby text="Let's make it official!" /><div className="ob-form"><input aria-label="Name" placeholder="First name" autoComplete="given-name" value={name} onChange={(e) => setName(e.target.value)} /><input aria-label="Email" placeholder="Email" type="email" inputMode="email" autoCapitalize="none" autoCorrect="off" spellCheck={false} autoComplete="email" value={email} onChange={(e) => setEmail(e.target.value)} /><input aria-label="Password" placeholder="Create a password" type="password" autoComplete="new-password" value={pw} onChange={(e) => setPw(e.target.value)} /></div></>);
       foot = (<><Btn label={busy ? "CREATING..." : "CREATE PROFILE"} onClick={createProfile} disabled={busy} /><div className="ob-fine">By continuing you agree to our <Link to="/terms">Terms</Link> and <Link to="/privacy">Privacy Policy</Link>. <Link to="/auth">I already have an account</Link></div></>);
       break;
