@@ -48,6 +48,7 @@ jobs:
           dependencies {
               implementation 'com.github.GoMarketMe:gomarketme-kotlin:6.0.2'
               implementation 'org.jetbrains.kotlinx:kotlinx-coroutines-android:1.10.2'
+              implementation 'com.android.billingclient:billing-ktx:8.3.0'
           }
           kotlin { jvmToolchain(21) }
           GOMARKETME
