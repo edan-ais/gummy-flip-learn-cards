@@ -40,7 +40,7 @@ const linkFor = (hash: string, type: string) =>
 const Email = z.object({ email: z.string().trim().toLowerCase().email().max(254) });
 
 export const studySignUp = createServerFn({ method: "POST" })
-  .inputValidator((d) => Email.extend({ password: z.string().min(6).max(200) }).parse(d))
+  .inputValidator((d) => Email.extend({ password: z.string().min(6).max(200), age: z.number().int().min(13).max(999) }).parse(d))
   .handler(async ({ data }) => {
     const ip = requestIp();
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
@@ -52,7 +52,7 @@ export const studySignUp = createServerFn({ method: "POST" })
       const { count } = await supabaseAdmin.from("auth_mail_throttle").select("id", { count: "exact", head: true }).eq("key", ipKey).gte("created_at", since);
       if ((count ?? 0) >= 40) return GENERIC;
       await supabaseAdmin.from("auth_mail_throttle").insert({ key: ipKey });
-      const created = await supabaseAdmin.auth.admin.createUser({ email: data.email, password: data.password, email_confirm: true });
+      const created = await supabaseAdmin.auth.admin.createUser({ email: data.email, password: data.password, email_confirm: true, user_metadata: { age: data.age } });
       if (created.error) {
         console.error("studylamb signup create failed", created.error.message);
         return GENERIC;
