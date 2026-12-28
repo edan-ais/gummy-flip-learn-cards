@@ -118,7 +118,7 @@ export function MktFooter() {
   );
 }
 
-/** Google Play is live; the iPhone badge stays a plain "coming soon" label until the App Store listing opens. */
+/** Google Play and App Store badges. APP_STORE_LIVE switches the iPhone badge between a link and a "coming soon" label. */
 export function StoreBadges() {
   return (
     <div className="wl-stores">
