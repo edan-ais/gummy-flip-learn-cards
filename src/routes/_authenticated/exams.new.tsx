@@ -39,14 +39,9 @@ export const Route = createFileRoute("/_authenticated/exams/new")({
   component: NewExam,
 });
 
-import { shrinkImage } from "@/lib/shrink-image";
+import { hashFile, prepareFile, readLocally } from "@/lib/prepare-upload";
 
 type Item = { id: string; file?: File; text?: string; name: string; kind: "pdf" | "image" | "doc" | "text"; hash?: string };
-
-async function hashFile(f: File) {
-  const d = await crypto.subtle.digest("SHA-256", await f.arrayBuffer());
-  return [...new Uint8Array(d)].map((b) => b.toString(16).padStart(2, "0")).join("");
-}
 
 const kindOf = (f: File): Item["kind"] | null => {
   if (f.type === "application/pdf") return "pdf";
@@ -82,6 +77,9 @@ function NewExam() {
   const createdExam = useRef<string | null>(null);
   const createdCourse = useRef<string | null>(null);
   const savedItems = useRef<Set<string>>(new Set());
+  // Files the AI still has to read (scans, photos), by item, with their size. Kept across retries.
+  const aiReads = useRef<Map<string, number>>(new Map());
+  const readChars = useRef<Map<string, number>>(new Map());
   const submitting = useRef(false);
 
   const knownHashes = async () => {
@@ -102,8 +100,8 @@ function NewExam() {
     const known = await knownHashes();
     const picked = Array.from(files ?? []);
     const prep = picked.some((x) => x.type.startsWith("image/")) ? toast.loading("Getting your photos ready…") : null;
-    for (let f of picked) {
-      if (f.type.startsWith("image/")) f = await shrinkImage(f);
+    for (const raw of picked) {
+      const { file: f, hash } = await prepareFile(raw);
       const k = kindOf(f);
       if (!k) {
         toast.error(`${f.name}: use PDF, photos, Word (.docx) or text files.`);
@@ -113,7 +111,6 @@ function NewExam() {
         toast.error(`${f.name} is over 25 MB.`);
         continue;
       }
-      const hash = await hashFile(f);
       if (known.has(hash) || items.some((x) => x.hash === hash) || next.some((x) => x.hash === hash)) {
         toast(`${f.name} is already uploaded — skipping the copy.`);
         continue;
@@ -188,13 +185,12 @@ function NewExam() {
         let text = it.text ?? "";
         let path: string | null = null;
         let mime = it.file?.type || "text/plain";
-        if (it.file && it.kind === "doc") {
-          const mammoth = await import("mammoth");
-          text = (await mammoth.extractRawText({ arrayBuffer: await it.file.arrayBuffer() })).value;
-          mime = "application/vnd.openxmlformats-officedocument.wordprocessingml.document";
-        } else if (it.file && it.kind === "text") {
-          text = await it.file.text();
-        }
+        // Files handed over from onboarding arrive without a fingerprint.
+        const hash = it.file ? (it.hash ?? (await hashFile(it.file))) : null;
+        if (it.file && hash) text = await readLocally(it.file, hash);
+        if (it.kind === "doc") mime = "application/vnd.openxmlformats-officedocument.wordprocessingml.document";
+        if (it.file && !text && (it.kind === "pdf" || it.kind === "image")) aiReads.current.set(it.id, it.file.size);
+        readChars.current.set(it.id, text.length);
         if (it.file) {
           path = `${user.id}/${id}/${it.id}-${it.file.name.replace(/[^\w.-]/g, "_")}`;
           const { error } = await supabase.storage.from("materials").upload(path, it.file, { contentType: it.file.type || undefined });
@@ -202,20 +198,20 @@ function NewExam() {
         }
         const { error } = await supabase
           .from("materials")
-          .insert({ exam_id: id, name: it.name, mime, storage_path: path, extracted_text: text, file_hash: it.hash ?? null });
+          .insert({ exam_id: id, name: it.name, mime, storage_path: path, extracted_text: text, file_hash: hash });
         if (error) throw error;
         savedItems.current.add(it.id);
         uploaded++;
         setBusy({ label: `Uploading your materials (${uploaded}/${uploadTotal})`, startedAt: uploadStart, est: uploadEst, floor: uploaded / uploadTotal });
       }
-      const estFiles = items.filter((it) => it.file && it.kind !== "text" && it.kind !== "doc").map((it) => it.file!.size);
+      const estFiles = items.flatMap((it) => (aiReads.current.has(it.id) ? [aiReads.current.get(it.id)!] : []));
       setBusy(null);
       // The up-front charge is exact: base step plus reading each file. The
       // organize steps are charged after reading, once the real text length is
       // known, so there is no per-file character guess to under-price PDFs.
       const quoted = GEM_COST.parseBase + filesCost(estFiles);
       if (!(await confirmSpend(quoted))) return;
-      const chars = items.reduce((n, it) => n + (it.text?.length ?? 0), 0);
+      const chars = items.reduce((n, it) => n + (readChars.current.get(it.id) ?? it.text?.length ?? 0), 0);
       setBusy({ label: "Reading and organizing", startedAt: Date.now(), est: studySetSeconds(estFiles, chars), floor: 0, cost: processCost(chars, estFiles) });
       const r = await process({ data: { examId: id } });
       await qc.invalidateQueries();

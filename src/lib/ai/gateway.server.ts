@@ -1,12 +1,30 @@
-import { createOpenAI } from "@ai-sdk/openai";
-import { streamText, Output, type ModelMessage } from "ai";
+import { GatewayError, streamResponse } from "@lovable.dev/ai-gateway";
+import { zodSchema } from "ai";
 import type { z } from "zod";
-import { createLovableAiGatewayRunIdFetch } from "./run-id";
 
 const BASE = "https://ai.gateway.lovable.dev/v1";
-export const TEXT_MODEL = "openai/gpt-6-astra";
 const TTS_MODEL = "google/gemini-3.1-flash-tts-preview";
 const STT_MODEL = "openai/gpt-transcribe";
+
+/**
+ * One setting per kind of text work, so a job can move to another model without touching the rest.
+ * Paid jobs stay on the model they were tuned on until a side-by-side comparison is approved.
+ */
+export const TEXT_TASKS = {
+  transcribe: "openai/gpt-6-astra", // copy a scan, photo or handwriting word for word
+  organize: "openai/gpt-6-astra", // sections, flashcards and practice questions
+  script: "openai/gpt-6-astra", // podcast episode script
+  syllabus: "openai/gpt-6-astra", // classes and exam dates from a syllabus
+  quickScan: "openai/gpt-6-astra", // free first quiz from a scanned PDF
+  quick: "openai/gpt-6-luna", // free first quiz from text or a photo
+} as const;
+export type TextTask = keyof typeof TEXT_TASKS;
+
+export type AiPart =
+  | { type: "text"; text: string }
+  | { type: "file"; filename: string; data: string; mediaType: string }
+  | { type: "image"; image: URL };
+export type AiMessage = { role: "user"; content: string | AiPart[] };
 
 function key() {
   const k = process.env.LOVABLE_API_KEY;
@@ -30,60 +48,86 @@ function friendly(status: number, fallback: string) {
   return fallback;
 }
 
-function provider() {
-  const k = key();
-  const run = createLovableAiGatewayRunIdFetch();
-  return createOpenAI({
-    baseURL: BASE,
-    apiKey: k,
-    headers: { "Lovable-API-Key": k, "X-Lovable-AIG-SDK": "vercel-ai-sdk" },
-    fetch: run.fetch,
-  });
-}
-
-const opts = {
-  openai: {
-    store: false,
-    forceReasoning: true,
-    reasoningEffort: "low",
-    reasoningSummary: "auto",
-    include: ["reasoning.encrypted_content"],
-  },
-} as const;
-
 function wrap(e: unknown): never {
-  const status = (e as { statusCode?: number })?.statusCode ?? 500;
+  if (e instanceof AiError) throw e;
+  const status = e instanceof GatewayError ? (e.httpStatus ?? 500) : 500;
   console.error("AI error", e);
   throw new AiError(friendly(status, "The AI could not finish this. Try again."), status);
 }
 
-export async function aiText(instructions: string, messages: ModelMessage[]) {
+type InPart =
+  | { type: "input_text"; text: string }
+  | { type: "input_file"; filename: string; file_data: string }
+  | { type: "input_image"; image_url: string; detail: "auto" };
+
+function toPart(p: AiPart): InPart {
+  if (p.type === "text") return { type: "input_text", text: p.text };
+  if (p.type === "file") return { type: "input_file", filename: p.filename, file_data: `data:${p.mediaType};base64,${p.data}` };
+  return { type: "input_image", image_url: p.image.href, detail: "auto" };
+}
+
+const toInput = (messages: AiMessage[]): { role: "user"; content: InPart[] }[] =>
+  messages.map((m) => ({
+    role: m.role,
+    content: typeof m.content === "string" ? [{ type: "input_text", text: m.content }] : m.content.map(toPart),
+  }));
+
+/**
+ * The request fields shared by every text job. Prompts here are never repeated, so nothing is
+ * saved for reuse: saving is billed at a higher rate than plain reading and was never read back.
+ */
+export function textRequest(instructions: string, messages: AiMessage[], schema?: z.ZodType<unknown>) {
+  return {
+    instructions,
+    input: toInput(messages),
+    prompt_cache_options: { mode: "explicit" as const },
+    ...(schema
+      ? { text: { format: { type: "json_schema" as const, name: "response", strict: true, schema: zodSchema(schema).jsonSchema as Record<string, unknown> } } }
+      : {}),
+  };
+}
+
+type TextEvent = { type: string; delta?: unknown; response?: { incomplete_details?: { reason?: string } | null } };
+
+async function run(task: TextTask, instructions: string, messages: AiMessage[], schema?: z.ZodType<unknown>) {
+  const body = textRequest(instructions, messages, schema);
+  // Each model keeps its own literal name so its request fields are checked against that model.
+  const stream: AsyncIterable<TextEvent> =
+    TEXT_TASKS[task] === "openai/gpt-6-luna"
+      ? await streamResponse({ ...body, model: "openai/gpt-6-luna", reasoning: { effort: "none" } })
+      : await streamResponse({ ...body, model: "openai/gpt-6-astra", reasoning: { effort: "low" } });
+  let text = "";
+  let done = false;
+  for await (const ev of stream) {
+    if (ev.type === "response.output_text.delta" && typeof ev.delta === "string") text += ev.delta;
+    else if (ev.type === "response.completed") done = true;
+    else if (ev.type === "response.incomplete")
+      throw new AiError(
+        ev.response?.incomplete_details?.reason === "content_filter" ? "The AI could not read this material." : "The AI stopped before it finished. Try again.",
+        422,
+      );
+  }
+  if (!done) throw new AiError("The AI stopped before it finished. Try again.", 502);
+  return text;
+}
+
+export async function aiText(instructions: string, messages: AiMessage[], task: TextTask = "organize") {
   try {
-    const r = streamText({ model: provider().responses(TEXT_MODEL), instructions, messages, providerOptions: opts });
-    const text = await r.text;
+    const text = await run(task, instructions, messages);
     if (!text.trim()) throw new AiError("The AI returned nothing for this file.", 422);
     return text;
   } catch (e) {
-    if (e instanceof AiError) throw e;
     wrap(e);
   }
 }
 
-export async function aiObject<T>(instructions: string, messages: ModelMessage[], schema: z.ZodType<T>) {
+export async function aiObject<T>(instructions: string, messages: AiMessage[], schema: z.ZodType<T>, task: TextTask = "organize") {
   try {
-    const r = streamText({
-      model: provider().responses(TEXT_MODEL),
-      instructions,
-      messages,
-      providerOptions: opts,
-      output: Output.object({ schema }),
-    });
-    return (await r.output) as T;
+    return schema.parse(JSON.parse(await run(task, instructions, messages, schema)));
   } catch (e) {
     wrap(e);
   }
 }
-
 /** Returns a complete WAV file for the text. */
 export async function speech(text: string) {
   const res = await fetch(`${BASE}/audio/speech`, {

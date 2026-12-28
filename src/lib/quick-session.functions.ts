@@ -56,13 +56,18 @@ export const quickSession = createServerFn({ method: "POST" })
           "You write quick recall questions for a student's first study session, using ONLY facts stated in the student's own material. Write 4 short multiple choice questions (2 or 3 options each, one correct). Keep each question under 110 characters and each option under 60. 'why' is one friendly sentence under 90 characters, in the voice of a kind study buddy, saying why the answer is right. Never invent facts that are not in the material.",
           [{ role: "user", content: [part, { type: "text", text: "Write the questions." }] }],
           schema,
+          data.b64 && data.mime === "application/pdf" ? "quickScan" : "quick",
         ),
         new Promise<never>((_, rej) => setTimeout(() => rej(new Error("timeout")), 40_000)),
       ]);
       const questions = out.questions
         .filter((q) => q.correctIndex < q.options.length)
         .slice(0, 4)
-        .map((q) => ({ q: q.question, a: q.options, c: q.correctIndex, ok: q.why }));
+        .map((q) => {
+          // Mix the choices so the right answer is not always in the same spot.
+          const order = q.options.map((_, i) => i).sort(() => Math.random() - 0.5);
+          return { q: q.question, a: order.map((i) => q.options[i]!), c: order.indexOf(q.correctIndex), ok: q.why };
+        });
       return questions.length >= 3 ? { ok: true as const, questions } : none;
     } catch {
       return none;

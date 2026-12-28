@@ -23,16 +23,20 @@ export function SyllabusUpload({ onDone, compact = false }: { onDone: () => Prom
     const ok = f.type === "application/pdf" || f.type.startsWith("image/") || f.name.endsWith(".docx") || f.type.startsWith("text/");
     if (!ok) return toast.error("Use a PDF, photo, Word (.docx) or text file.");
     if (f.size > 25 * 1024 * 1024) return toast.error("That file is over 25 MB.");
-    const needsRead = !f.name.endsWith(".docx") && !f.type.startsWith("text/");
+    // A PDF that already holds its words is read here, on the device, at no AI cost.
+    const pdfText = f.type === "application/pdf" ? await (await import("@/lib/pdf-text")).extractPdfText(f) : null;
+    const needsRead = !pdfText && !f.name.endsWith(".docx") && !f.type.startsWith("text/");
     const quoted = GEM_COST.parseBase + (needsRead ? filesCost([f.size]) : 0);
     if (!(await spend.confirmSpend(quoted))) return;
     setBusy({ startedAt: Date.now(), est: syllabusSeconds(f.size), cost: quoted });
     try {
       const { data: u } = await supabase.auth.getUser();
       if (!u.user) throw new Error("Please sign in to add your syllabus.");
-      let text = "";
+      let text = pdfText ?? "";
       let path: string | undefined;
-      if (f.name.endsWith(".docx")) {
+      if (pdfText) {
+        // already read
+      } else if (f.name.endsWith(".docx")) {
         const mammoth = await import("mammoth");
         text = (await mammoth.extractRawText({ arrayBuffer: await f.arrayBuffer() })).value;
       } else if (f.type.startsWith("text/")) {

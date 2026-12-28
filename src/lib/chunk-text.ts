@@ -13,6 +13,21 @@ export function chunkText(text: string, max = 900) {
   return out;
 }
 
+/**
+ * What a saved voice clip is filed under. Text that sounds the same (extra spaces, curly or straight
+ * quotes, long or short dashes) shares one clip; punctuation that changes how a line is read stays.
+ */
+export function voiceKey(text: string) {
+  return text
+    .normalize("NFC")
+    .replace(/[\u2018\u2019\u201B\u2032]/g, "'")
+    .replace(/[\u201C\u201D\u2033]/g, '"')
+    .replace(/[\u2013\u2014]/g, "-")
+    .replace(/\u2026/g, "...")
+    .replace(/\s+/g, " ")
+    .trim();
+}
+
 /** The words spoken in each clip. When the saved clips don't match a fresh split, the words are shared out evenly. */
 export function clipTexts(text: string, max: number, clips: number) {
   const chunks = chunkText(text, max);

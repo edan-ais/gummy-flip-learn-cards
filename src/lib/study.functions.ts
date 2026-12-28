@@ -188,6 +188,7 @@ export const processExam = createServerFn({ method: "POST" })
           aiText(
             "Transcribe this study material exactly as written, keeping headings, lists and paragraph breaks. Output plain text only. For handwriting, transcribe faithfully. Do not summarize or add anything.",
             [{ role: "user", content: [part, { type: "text", text: "Transcribe this." }] }],
+            "transcribe",
           ),
           AI_TIMEOUT_MS.transcribeFile,
           `Reading ${m.name} took too long. Try re-uploading it as a smaller or clearer PDF.`,
@@ -316,7 +317,7 @@ export const episodeAudio = createServerFn({ method: "POST" })
       const facts = (cards ?? []).map((c) => `Q: ${c.q}\nA: ${c.a}`).join("\n");
       const script = await withTimeout(aiText(
         `Write a short, fun, memorable audio lesson (about 500 words) that a narrator reads aloud. Teach the facts below in a vivid way: a story or scene, analogies, a mnemonic, and 2 quick "pause and recall" questions with the answers given after. Warm, friendly, simple words. Plain text only, no stage directions, no markdown. Use only these facts.`,
-        [{ role: "user", content: `Topic: ${p.title}\n${p.detail}\n\n${facts}` }],
+        [{ role: "user", content: `Topic: ${p.title}\n${p.detail}\n\n${facts}` }], "script",
       ), AI_TIMEOUT_MS.script, "Writing the episode took too long. Your BrainBucks were returned; try again.");
       const chunks = chunkText(script);
       extra = extraEpisodeCost(chunks.length);
@@ -355,11 +356,12 @@ export const speak = createServerFn({ method: "POST" })
   .inputValidator((d: { text: string; quoteOnly?: boolean }) => ({ text: String(d.text), quoteOnly: !!d.quoteOnly }))
   .handler(async ({ data, context }) => {
     const { speech, chunkText } = await import("./ai/gateway.server");
+    const { voiceKey } = await import("./chunk-text");
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
     const chunks = chunkText(data.text, 1200);
     const missing = new Set<string>();
     const paths = await mapLimit(chunks, 6, async (c) => {
-      const name = `${await sha(c)}.wav`;
+      const name = `${await sha(voiceKey(c))}.wav`;
       const path = `tts/${name}`;
       const { data: hits, error } = await supabaseAdmin.storage.from("audio").list("tts", { search: name, limit: 1 });
       if (error) throw error;
@@ -420,13 +422,14 @@ export const processSyllabus = createServerFn({ method: "POST" })
             : { type: "image" as const, image: new URL(`data:${data.mime};base64,${b64}`) };
         text = await aiText("Transcribe this syllabus exactly as written. Plain text only.", [
           { role: "user", content: [part, { type: "text", text: "Transcribe this." }] },
-          ]);
+          ], "transcribe");
       }
       if (!text.trim()) throw new Error("No readable text found in that syllabus.");
       const parsed = await aiObject(
         `Read this school syllabus and list the class and its major exams (tests, quizzes, midterms, finals — not homework or readings). Return one class per syllabus. Exam titles short and clear, dates as YYYY-MM-DD when stated, else null.`,
         [{ role: "user", content: text }],
         SyllabusSchema,
+        "syllabus",
       );
       const created: { courseId: string; exams: number }[] = [];
       for (const c of parsed.classes.slice(0, 8)) {

@@ -130,7 +130,10 @@ async function makeQuestions(files: File[], topic: string): Promise<typeof LESSO
       if (f.size > 3_500_000) continue;
       const lower = f.name.toLowerCase();
       let input: { name: string; mime: string; b64?: string; text?: string } | null = null;
-      if (f.type === "application/pdf" || f.type.startsWith("image/")) {
+      const pdfText = f.type === "application/pdf" ? await (await import("@/lib/pdf-text")).extractPdfText(f) : null;
+      if (pdfText) {
+        input = { name: f.name, mime: "text/plain", text: pdfText.slice(0, 60_000) };
+      } else if (f.type === "application/pdf" || f.type.startsWith("image/")) {
         const buf = new Uint8Array(await f.arrayBuffer());
         let bin = "";
         for (let k = 0; k < buf.length; k += 0x8000) bin += String.fromCharCode(...buf.subarray(k, k + 0x8000));

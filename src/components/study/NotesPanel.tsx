@@ -11,6 +11,7 @@ import { GEM_COST, filesCost } from "@/lib/gems";
 import { supabase } from "@/integrations/supabase/client";
 import { type Material } from "@/lib/exam-data";
 import { processExam, transcribeNote } from "@/lib/study.functions";
+import { prepareFile, readLocally } from "@/lib/prepare-upload";
 import { ReadAloud } from "@/lib/read-aloud";
 import { DeleteDialog } from "@/components/study/DeleteDialog";
 
@@ -79,20 +80,13 @@ function AddMaterials({ examId, courseId }: { examId: string; courseId?: string 
       );
       let added = 0;
       const addedSizes: number[] = [];
-      for (const f of list) {
-        const d = await crypto.subtle.digest("SHA-256", await f.arrayBuffer());
-        const hash = [...new Uint8Array(d)].map((b) => b.toString(16).padStart(2, "0")).join("");
+      for (const raw of list) {
+        const { file: f, hash } = await prepareFile(raw);
         if (known.has(hash)) {
           toast(`${f.name} is already uploaded — skipping the copy.`);
           continue;
         }
-        let text = "";
-        if (f.name.endsWith(".docx")) {
-          const mammoth = await import("mammoth");
-          text = (await mammoth.extractRawText({ arrayBuffer: await f.arrayBuffer() })).value;
-        } else if (f.type.startsWith("text/")) {
-          text = await f.text();
-        }
+        const text = await readLocally(f, hash);
         const path = `${u.user!.id}/${examId}/${crypto.randomUUID()}-${f.name.replace(/[^\w.-]/g, "_")}`;
         const { error } = await supabase.storage.from("materials").upload(path, f, { contentType: f.type || undefined });
         if (error) throw error;

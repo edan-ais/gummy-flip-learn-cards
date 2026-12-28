@@ -1,1 +1,4 @@
 - Sitemaps derive static URLs from explicit route decisions, exclude the authenticated subtree, and omit unverified lastmod values. Why: public discovery stays current without exposing private study screens.
+- Text AI calls go through `ai/gateway.server.ts` with `@lovable.dev/ai-gateway`, one model setting per task in `TEXT_TASKS`, and explicit prompt-cache mode. Why: a job can change model alone, and unused cache writes are billed above plain input.
+- Uploads are prepared by `prepare-upload.ts` (shrink photos, fingerprint, read text on the device, reuse the student's earlier read); only files left without text go to the AI reader and count toward the BrainBucks quote. Why: AI is paid only for scans and photos, and every upload screen matches duplicates the same way.
+- Voice clips are filed under `voiceKey(text)`. Why: text that sounds the same must not be voiced and billed twice.
