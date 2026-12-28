@@ -16,6 +16,7 @@ import { Route as AuthRouteImport } from './routes/auth'
 import { Route as DeleteAccountRouteImport } from './routes/delete-account'
 import { Route as DownloadRouteImport } from './routes/download'
 import { Route as OnboardingRouteImport } from './routes/onboarding'
+import { Route as ParentConsentRouteImport } from './routes/parent-consent'
 import { Route as PrivacyRouteImport } from './routes/privacy'
 import { Route as SitemapDotxmlRouteImport } from './routes/sitemap[.]xml'
 import { Route as SupportRouteImport } from './routes/support'
@@ -76,6 +77,11 @@ const DownloadRoute = DownloadRouteImport.update({
 const OnboardingRoute = OnboardingRouteImport.update({
   id: '/onboarding',
   path: '/onboarding',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ParentConsentRoute = ParentConsentRouteImport.update({
+  id: '/parent-consent',
+  path: '/parent-consent',
   getParentRoute: () => rootRouteImport,
 } as any)
 const PrivacyRoute = PrivacyRouteImport.update({
@@ -229,6 +235,7 @@ export interface FileRoutesByFullPath {
   '/delete-account': typeof DeleteAccountRoute
   '/download': typeof DownloadRoute
   '/onboarding': typeof OnboardingRoute
+  '/parent-consent': typeof ParentConsentRoute
   '/privacy': typeof PrivacyRoute
   '/sitemap.xml': typeof SitemapDotxmlRoute
   '/support': typeof SupportRoute
@@ -264,6 +271,7 @@ export interface FileRoutesByTo {
   '/delete-account': typeof DeleteAccountRoute
   '/download': typeof DownloadRoute
   '/onboarding': typeof OnboardingRoute
+  '/parent-consent': typeof ParentConsentRoute
   '/privacy': typeof PrivacyRoute
   '/sitemap.xml': typeof SitemapDotxmlRoute
   '/support': typeof SupportRoute
@@ -300,6 +308,7 @@ export interface FileRoutesById {
   '/delete-account': typeof DeleteAccountRoute
   '/download': typeof DownloadRoute
   '/onboarding': typeof OnboardingRoute
+  '/parent-consent': typeof ParentConsentRoute
   '/privacy': typeof PrivacyRoute
   '/sitemap.xml': typeof SitemapDotxmlRoute
   '/support': typeof SupportRoute
@@ -337,6 +346,7 @@ export interface FileRouteTypes {
     | '/delete-account'
     | '/download'
     | '/onboarding'
+    | '/parent-consent'
     | '/privacy'
     | '/sitemap.xml'
     | '/support'
@@ -372,6 +382,7 @@ export interface FileRouteTypes {
     | '/delete-account'
     | '/download'
     | '/onboarding'
+    | '/parent-consent'
     | '/privacy'
     | '/sitemap.xml'
     | '/support'
@@ -407,6 +418,7 @@ export interface FileRouteTypes {
     | '/delete-account'
     | '/download'
     | '/onboarding'
+    | '/parent-consent'
     | '/privacy'
     | '/sitemap.xml'
     | '/support'
@@ -444,6 +456,7 @@ export interface RootRouteChildren {
   DeleteAccountRoute: typeof DeleteAccountRoute
   DownloadRoute: typeof DownloadRoute
   OnboardingRoute: typeof OnboardingRoute
+  ParentConsentRoute: typeof ParentConsentRoute
   PrivacyRoute: typeof PrivacyRoute
   SitemapDotxmlRoute: typeof SitemapDotxmlRoute
   SupportRoute: typeof SupportRoute
@@ -502,6 +515,13 @@ declare module '@tanstack/react-router' {
       path: '/onboarding'
       fullPath: '/onboarding'
       preLoaderRoute: typeof OnboardingRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/parent-consent': {
+      id: '/parent-consent'
+      path: '/parent-consent'
+      fullPath: '/parent-consent'
+      preLoaderRoute: typeof ParentConsentRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/privacy': {
@@ -766,6 +786,7 @@ const rootRouteChildren: RootRouteChildren = {
   DeleteAccountRoute: DeleteAccountRoute,
   DownloadRoute: DownloadRoute,
   OnboardingRoute: OnboardingRoute,
+  ParentConsentRoute: ParentConsentRoute,
   PrivacyRoute: PrivacyRoute,
   SitemapDotxmlRoute: SitemapDotxmlRoute,
   SupportRoute: SupportRoute,
