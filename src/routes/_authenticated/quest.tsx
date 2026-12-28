@@ -8,6 +8,7 @@ import { claimQuest, getQuests } from "@/lib/quests.functions";
 import { ClipboardCheck, FileText, Flame, Gift, Headphones, Layers, PartyPopper, PenLine, Play, Plus, SlidersHorizontal, Target, Trophy, Users, type LucideIcon } from "lucide-react";
 import { toast } from "sonner";
 import { useSettings } from "@/lib/settings";
+import { LEVELS } from "@/lib/levels";
 import { useTodayReviews } from "@/lib/streak";
 
 export const Route = createFileRoute("/_authenticated/quest")({
@@ -36,8 +37,7 @@ function Quests() {
   const claim = useServerFn(claimQuest);
   const [busy, setBusy] = useState<string | null>(null);
   const qs = useQuery({ queryKey: ["quests"], staleTime: 15_000, queryFn: () => load() });
-  const rows = (qs.data ?? QUESTS.map((q) => ({ id: q.id, value: 0, claimed: false })))
-    .map((r) => ({ ...r, ...QUESTS.find((q) => q.id === r.id)! }))
+  const rows = (qs.data ?? QUESTS.map((q) => ({ ...q, value: 0, claimed: false })))
     .filter((r) => !r.claimed)
     .sort((a, b) => Number(b.value >= b.goal) - Number(a.value >= a.goal));
   const take = async (id: QuestId) => {
@@ -51,7 +51,7 @@ function Quests() {
     } catch (e) { toast.error(e instanceof Error ? e.message : "Couldn't claim that. Try again."); }
     finally { setBusy(null); }
   };
-  const { s, set } = useSettings();
+  const { s, set, level } = useSettings();
   const today = useTodayReviews();
   const goal = Math.max(1, s.dailyGoal);
   const pct = Math.min(1, today / goal);
@@ -74,7 +74,7 @@ function Quests() {
       <div className="gummy-card plan-goal">
         <span className="plan-goal-label"><SlidersHorizontal size={20} aria-hidden /> Daily goal</span>
         <div className="plan-goal-row">
-          {[10, 20, 40].map((n) => (
+          {LEVELS[level].goalOptions.map((n) => (
             <button key={n} type="button" className="plan-goal-btn" data-on={s.dailyGoal === n} aria-pressed={s.dailyGoal === n} onClick={() => set({ dailyGoal: n })}>{n}</button>
           ))}
         </div>

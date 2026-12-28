@@ -10,6 +10,7 @@ import { DeleteDialog } from "@/components/study/DeleteDialog";
 import { deleteMyAccount } from "@/lib/iap.functions";
 import { Accessibility, ChevronLeft, FileText, LifeBuoy, LogOut, ShieldCheck, Trash2 } from "lucide-react";
 import { useSettings, type Settings } from "@/lib/settings";
+import { LEVELS } from "@/lib/levels";
 
 export const Route = createFileRoute("/_authenticated/settings")({
   staticData: { sitemap: false },
@@ -23,7 +24,7 @@ export const Route = createFileRoute("/_authenticated/settings")({
 });
 
 function SettingsPage() {
-  const { s, set } = useSettings();
+  const { s, set, level } = useSettings();
   const router = useRouter();
   const deleteAccount = useServerFn(deleteMyAccount);
   const [confirmDelete, setConfirmDelete] = useState(false);
@@ -62,7 +63,7 @@ function SettingsPage() {
       <div className="settings-qs">
         <Ask q="Do you have trouble reading small text?" yes={!!(s.fontScale > 1)} onYes={() => set({ fontScale: 1.25, letterSpacing: 0.05, lineHeight: 1.9 })} onNo={() => set({ fontScale: 1, letterSpacing: 0, lineHeight: 1.6 })} />
         <Ask q="Do letters and words sometimes get jumbled when you read?" yes={s.dyslexia} onYes={() => set({ dyslexia: true })} onNo={() => set({ dyslexia: false })} />
-        <Ask q="Is it hard to stay focused for a long time?" yes={s.adhd} onYes={() => set({ adhd: true, chunkSize: 4 })} onNo={() => set({ adhd: false, chunkSize: 5 })} />
+        <Ask q="Is it hard to stay focused for a long time?" yes={s.adhd} onYes={() => set({ adhd: true, chunkSize: Math.min(4, LEVELS[level].chunkSize) })} onNo={() => set({ adhd: false, chunkSize: LEVELS[level].chunkSize })} />
         <Ask q="Should cards you find hard come back more often?" yes={s.spaced} onYes={() => set({ spaced: true })} onNo={() => set({ spaced: false })} />
         <Ask q="Would you like gentle sound effects?" yes={s.soundCues} onYes={() => set({ soundCues: true })} onNo={() => set({ soundCues: false })} note="For opening StudyLamb and celebrating progress. This does not change read-aloud or podcasts." />
         <Ask q="Would you like to see a study timer?" yes={s.timers} onYes={() => set({ timers: true })} onNo={() => set({ timers: false })} />
