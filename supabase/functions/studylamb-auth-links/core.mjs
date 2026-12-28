@@ -54,6 +54,16 @@ export const COPY={
  invite:{subject:'You\u2019re invited to StudyLamb',preheader:'Someone invited you to join StudyLamb.',heading:'You\u2019re invited to StudyLamb',intro:'Someone invited you to join StudyLamb. Tap the button below to accept and set up your account.',cta:'Accept the invitation',note:`This link works once and expires soon. ${IGNORE}`},
 };
 
+// Parent permission emails for under-13s (sent by src/lib/consent.functions.ts, not by the auth hook).
+export const PARENT_COPY={
+ studylamb_parent_consent:{subject:'Your child wants to use StudyLamb: your permission is needed',preheader:'No account is created unless you say yes.',heading:'Your permission is needed',intro:'A child who told us they are under 13 entered your email to ask for a StudyLamb account. StudyLamb is a study app from wAIwiser. If you agree, we collect your email, their age, an optional first name, the notes and files they add, their study activity and any purchases, to run the app. AI and speech providers process notes to make study material. We do not sell data or show ads. Read the full notice and decide on the next page. Privacy policy: https://studylamb.com/privacy',cta:'Review and decide',note:'This link stops working after 48 hours. If you do nothing, no account is created.'},
+ studylamb_parent_consent_done:{subject:'You approved your child\u2019s StudyLamb account',preheader:'How to review, delete or withdraw permission.',heading:'Account created with your permission',intro:'A StudyLamb account for your child was just created with this email after consent was given. You can review or delete their data, or take back permission, by deleting the account in Settings or writing to us from this email.',cta:'Sign in',note:'If this was not you, sign in with a password reset and delete the account, or write to us.'},
+};
+export function parentTemplateSource(name){
+ const c=PARENT_COPY[name];
+ return {name,subject:c.subject,html:renderCard({...c,href:'{{action_url}}'}),description:'StudyLamb parent consent email. Variables: action_url.',default_variables:{}};
+}
+
 // Template source stored in HUBLMail (placeholders, no real values).
 export function templateSource(type){
  const c=COPY[type];
