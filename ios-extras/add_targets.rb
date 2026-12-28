@@ -13,18 +13,21 @@ app.source_build_phase.add_file_reference(intents)
 growth = appgrp.new_file('StudyLambGrowthPlugin.swift')
 app.source_build_phase.add_file_reference(growth)
 
-# GoMarketMe (creator codes), added as a Swift package next to the CocoaPods dependencies.
-pkg = proj.new(Xcodeproj::Project::Object::XCRemoteSwiftPackageReference)
-pkg.repositoryURL = 'https://github.com/GoMarketMe/gomarketme-swift.git'
-pkg.requirement = { 'kind' => 'exactVersion', 'version' => '6.0.2' }
-proj.root_object.package_references << pkg
-dep = proj.new(Xcodeproj::Project::Object::XCSwiftPackageProductDependency)
-dep.package = pkg
-dep.product_name = 'GoMarketMe'
-app.package_product_dependencies << dep
-linked = proj.new(Xcodeproj::Project::Object::PBXBuildFile)
-linked.product_ref = dep
-app.frameworks_build_phase.files << linked
+# Creator tracking SDKs, added as Swift packages next to the CocoaPods dependencies.
+[['https://github.com/GoMarketMe/gomarketme-swift.git', '6.0.2', 'GoMarketMe'],
+ ['https://github.com/SideShiftApp/sideshift-ios-sdk.git', '0.1.0', 'SideShift']].each do |url, version, product|
+  pkg = proj.new(Xcodeproj::Project::Object::XCRemoteSwiftPackageReference)
+  pkg.repositoryURL = url
+  pkg.requirement = { 'kind' => 'exactVersion', 'version' => version }
+  proj.root_object.package_references << pkg
+  dep = proj.new(Xcodeproj::Project::Object::XCSwiftPackageProductDependency)
+  dep.package = pkg
+  dep.product_name = product
+  app.package_product_dependencies << dep
+  linked = proj.new(Xcodeproj::Project::Object::PBXBuildFile)
+  linked.product_ref = dep
+  app.frameworks_build_phase.files << linked
+end
 
 appgrp.new_file('App.entitlements')
 app.build_configurations.each { |c| c.build_settings['CODE_SIGN_ENTITLEMENTS'] = 'App/App.entitlements' }

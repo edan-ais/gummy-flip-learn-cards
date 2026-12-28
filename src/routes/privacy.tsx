@@ -26,6 +26,7 @@ function PrivacyPage() {
           <li><strong>Name and age.</strong> The first name and age you give when you create a profile, used to personalize StudyLamb and tailor tips. Never shown to other users.</li>
           <li><strong>Phone number (optional).</strong> If you add one, we store it with your account to help friends find you and for study reminders. We do not sell it or use it for marketing. StudyLamb does not upload or store your contacts. If you invite friends from your contacts, your phone's picker gives the app only the people you choose, so it can start a text message to them.</li>
           <li><strong>Creator codes (ages 13 and up, iPhone and Android apps).</strong> If you use a creator code, our affiliate partner GoMarketMe receives the code, an identifier for your app install, and records of purchases made in the app, so the creator can be credited.</li>
+          <li><strong>Creator campaign measurement (ages 13 and up, iPhone app).</strong> Our campaign partner SideShift receives a random install ID, app open events, any creator code you enter, and Apple's record of purchases made in the app. We do not send it your name, email or phone number.</li>
           <li><strong>Study activity.</strong> Which cards you have seen and your due dates, so StudyLamb can pace your review.</li>
         </ul>
       </LegalSection>
@@ -39,7 +40,7 @@ function PrivacyPage() {
       </LegalSection>
 
       <LegalSection heading="Who we share data with">
-        <p>Only service providers that host the app, store data, process AI and audio requests, and handle purchases (Apple and Google for in-app purchases) or credit creators for purchases (GoMarketMe). We do not sell or rent personal information. We may disclose information if the law requires it.</p>
+        <p>Only service providers that host the app, store data, process AI and audio requests, and handle purchases (Apple and Google for in-app purchases) or credit creators for purchases (GoMarketMe and SideShift). We do not sell or rent personal information. We may disclose information if the law requires it.</p>
       </LegalSection>
 
       <LegalSection heading="Deleting your account and data">

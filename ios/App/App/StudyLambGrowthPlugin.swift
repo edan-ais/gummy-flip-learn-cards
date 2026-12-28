@@ -3,8 +3,10 @@ import UIKit
 import Capacitor
 import ContactsUI
 import GoMarketMe
+import SideShift
+import StoreKit
 
-/// GoMarketMe creator codes, plus the system contact picker (which needs no Contacts permission:
+/// GoMarketMe and SideShift creator tracking, plus the system contact picker (which needs no Contacts permission:
 /// the app only ever receives the people the user taps).
 @objc(StudyLambGrowthPlugin)
 public class StudyLambGrowthPlugin: CAPPlugin, CAPBridgedPlugin, CNContactPickerDelegate {
@@ -22,7 +24,20 @@ public class StudyLambGrowthPlugin: CAPPlugin, CAPBridgedPlugin, CNContactPicker
         (Bundle.main.object(forInfoDictionaryKey: "GoMarketMeAPIKey") as? String) ?? ""
     }
 
+    static var sideShiftKey: String {
+        (Bundle.main.object(forInfoDictionaryKey: "SideShiftAppKey") as? String) ?? ""
+    }
+
+    /// Creator codes only: no pasteboard read (no "Allow Paste" prompt) and no identify() call, so no
+    /// email or phone is sent and no tracking permission is needed.
+    private static let startSideShift: Void = {
+        let key = sideShiftKey
+        guard !key.isEmpty else { return }
+        SideShift.configure(appKey: key, options: SideShift.Options(readsPasteboardOnInstall: false))
+    }()
+
     @objc func start(_ call: CAPPluginCall) {
+        _ = Self.startSideShift
         let key = Self.apiKey
         guard !key.isEmpty else { call.resolve(["started": false]); return }
         Task {
@@ -33,12 +48,14 @@ public class StudyLambGrowthPlugin: CAPPlugin, CAPBridgedPlugin, CNContactPicker
 
     @objc func redeemCode(_ call: CAPPluginCall) {
         let code = call.getString("code") ?? ""
+        let savedBySideShift = !Self.sideShiftKey.isEmpty && SideShift.applyCode(code)
         Task {
             do {
                 _ = try await GoMarketMe.shared.redeemReferralCode(code)
-                call.resolve()
+                call.resolve(["confirmed": true])
             } catch {
-                call.reject("Code not accepted")
+                // SideShift checks codes on its server and gives no answer back.
+                if savedBySideShift { call.resolve(["confirmed": false]) } else { call.reject("Code not accepted") }
             }
         }
     }
@@ -46,6 +63,11 @@ public class StudyLambGrowthPlugin: CAPPlugin, CAPBridgedPlugin, CNContactPicker
     @objc func syncPurchases(_ call: CAPPluginCall) {
         Task {
             _ = await GoMarketMe.shared.syncAllTransactions()
+            if !Self.sideShiftKey.isEmpty {
+                // Both SDKs ignore purchases they have already sent.
+                for await result in Transaction.all { SideShift.track(result) }
+                SideShift.flush()
+            }
             call.resolve()
         }
     }
