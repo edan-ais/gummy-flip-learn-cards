@@ -9,7 +9,7 @@
 - [ ] Mixed PDFs: send only the picture pages to AI (today one picture page sends the whole file to AI).
 - [ ] Organize only newly added material and keep existing cards, history, sample exams and episodes. Waits on the owner's choice: always add on top, or ask "add" vs "rebuild".
 - [ ] Side-by-side text model comparison report, then switch only approved jobs. Waits on which uploads may be used for the test.
-- [ ] Lamby voice listening test (current vs newer cheaper model), then switch only if approved.
+- [ ] Lamby voice: ten-line recordings of the current and two cheaper models are in Files ("Lamby voice test"). Waits on the owner's choice after listening; in the test the cheaper ones cost about a fifth and a seventh of the current one and came back faster.
 - [ ] Recheck BrainBucks prices against measured cost per action. A large scanned-file read cost about 5 credits while charging 2 BrainBucks per 5 MB, so scan reading is likely under-priced. Any price change goes to the owner first.
 - Note: the "thinking" step cannot be turned off on the current text model, and the logs show it was not being billed, so there was nothing to save there.
 
