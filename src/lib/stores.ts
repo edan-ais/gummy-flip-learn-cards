@@ -2,6 +2,6 @@
 // Android is live on Google Play.
 export const GOOGLE_PLAY_URL =
   "https://play.google.com/store/apps/details?id=com.waiwiser.studylamb&pcampaignid=web_share";
-// Set to true the day the App Store listing is live; the iPhone badge then becomes a real link.
-export const APP_STORE_LIVE = false;
+// The App Store listing is live, so the iPhone badge is a real link.
+export const APP_STORE_LIVE = true;
 export const APP_STORE_URL = "https://apps.apple.com/app/id6841794726";
