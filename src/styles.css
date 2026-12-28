@@ -3439,7 +3439,7 @@ html.is-native { --banner-h: 0px; }
 .streak-day { position: relative; width: 100%; max-width: 56px; justify-self: center; aspect-ratio: 1; display: grid; place-items: center; border-radius: 999px; font-size: 13px; font-weight: 700; opacity: .6; }
 .streak-day[data-on="true"] { background: var(--primary); color: var(--primary-foreground); opacity: 1; }
 .streak-day[data-snack="true"] { background: color-mix(in srgb, var(--primary) 12%, white); color: inherit; opacity: 1; }
-.streak-day img { width: 86%; height: 86%; object-fit: contain; }
+.streak-day img { position: absolute; inset: 7%; width: 86%; height: 86%; object-fit: contain; }
 .streak-day small { position: absolute; right: -2px; bottom: -3px; min-width: 18px; padding: 0 3px; border-radius: 999px; background: var(--card); box-shadow: 0 1px 3px rgba(27, 21, 64, .25); font-size: 10px; line-height: 16px; font-weight: 700; color: var(--foreground); }
 
 /* Class home: Today card */
@@ -3608,4 +3608,5 @@ html.is-native { --banner-h: 0px; }
 
 /* Feed Lamby week row: the snack she got that day sits in the circle */
 .checkin-days li[data-snack="true"] { background: color-mix(in srgb, var(--primary) 12%, white); }
-.checkin-days li img { width: 82%; height: 82%; object-fit: contain; }
+.checkin-days li[data-snack="true"] { position: relative; }
+.checkin-days li img { position: absolute; inset: 9%; width: 82%; height: 82%; object-fit: contain; }
