@@ -77,7 +77,7 @@ function GetAppBanner() {
   return (
     <div className="get-app-banner" role="region" aria-label="Get the StudyLamb app">
       <img src="/apple-touch-icon.png" alt="" width={28} height={28} />
-      <span>StudyLamb is now on Google Play</span>
+      <span>StudyLamb is now on the App Store and Google Play</span>
       <a href="/download">Get the app</a>
     </div>
   );

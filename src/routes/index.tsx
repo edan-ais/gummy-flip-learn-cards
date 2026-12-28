@@ -82,7 +82,7 @@ function WebLanding() {
           </section>
           <section className="wl-any">
             <h2>Study anytime, anywhere</h2>
-            <p>StudyLamb is on Google Play now. The iPhone app is coming soon.</p>
+            <p>StudyLamb is on the App Store and Google Play now.</p>
             <StoreBadges />
           </section>
         </div>
