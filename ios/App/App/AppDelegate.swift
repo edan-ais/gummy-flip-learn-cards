@@ -12,7 +12,12 @@ class AppDelegate: UIResponder, UIApplicationDelegate {
         // Only set in simulator test builds, so GoMarketMe can detect the app. Store builds start it
         // from the web app, after it knows the user is 13 or older.
         if Bundle.main.object(forInfoDictionaryKey: "GoMarketMeStartAtLaunch") as? Bool == true {
-            GoMarketMe.shared.initialize(apiKey: StudyLambGrowthPlugin.apiKey)
+            Task {
+                _ = await GoMarketMe.shared.initialize(apiKey: StudyLambGrowthPlugin.apiKey)
+                NSLog("GMPROBE initialized=\(GoMarketMe.shared.isInitialized) mode=\(GoMarketMe.shared.attributionMode ?? "nil")")
+                do { _ = try await GoMarketMe.shared.referralCodeSettings(); NSLog("GMPROBE settings ok") } catch { NSLog("GMPROBE settings failed \(error.localizedDescription)") }
+                do { _ = try await GoMarketMe.shared.redeemReferralCode("TESTCHECK") } catch { NSLog("GMPROBE redeem answered: \(error.localizedDescription)") }
+            }
         }
         return true
     }

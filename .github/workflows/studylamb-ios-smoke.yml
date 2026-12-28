@@ -61,6 +61,8 @@ jobs:
             xcrun simctl spawn "$ID" launchctl list | grep -i UIKitApplication || echo "NOT RUNNING"
             xcrun simctl io "$ID" screenshot "$RUNNER_TEMP/shot.png"
             python3 -c "import hashlib;print('screenshot bytes',len(open('$RUNNER_TEMP/shot.png','rb').read()))"
+            echo "--- GoMarketMe"
+            xcrun simctl spawn "$ID" log show --last 3m --style compact --predicate 'eventMessage CONTAINS "GMPROBE"' | tail -8
             echo "--- crash reports"
             for f in ~/Library/Logs/DiagnosticReports/App-*.ips; do
               [ -f "$f" ] && python3 - "$f" <<'PY'
