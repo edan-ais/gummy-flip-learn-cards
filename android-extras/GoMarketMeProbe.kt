@@ -13,6 +13,8 @@ import kotlinx.coroutines.withTimeoutOrNull
 object GoMarketMeProbe {
     fun run(activity: Activity) {
         CoroutineScope(Dispatchers.Main).launch {
+            // Emulator networking comes up a while after the first launch.
+            delay(25_000)
             GoMarketMe.initialize(activity, activity.getString(R.string.gomarketme_api_key))
             withTimeoutOrNull(30_000) { while (!GoMarketMe.isInitialized) delay(300) }
             Log.i("GMPROBE", "initialized=${GoMarketMe.isInitialized} mode=${GoMarketMe.attributionMode}")
