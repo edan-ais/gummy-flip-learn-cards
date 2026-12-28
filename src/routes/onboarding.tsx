@@ -401,7 +401,7 @@ function Onboarding() {
       foot = <Btn label="CLAIM" onClick={() => next()} />;
       break;
     case "age":
-      body = (<><Lamby text="How old are you?" /><div className="ob-form"><input aria-label="Age" placeholder="Age" inputMode="numeric" value={age} onChange={(e) => setAge(e.target.value.replace(/\D/g, "").slice(0, 3))} /></div><div className="ob-fine">Only used to tailor tips. It is never shown to anyone.</div></>);
+      body = (<><Lamby text="How old are you?" /><div className="ob-form"><input aria-label="Age" placeholder="Age" inputMode="numeric" value={age} onChange={(e) => setAge(e.target.value.replace(/\D/g, "").slice(0, 3))} /></div><div className="ob-fine">We'll use this to turn on creator codes if you're 13 or older. It's never shown to other users.</div></>);
       foot = <Btn label="CONTINUE" onClick={next} disabled={!age || Number(age) < 5} />;
       break;
     case "profile":
