@@ -130,14 +130,14 @@ async function makeQuestions(files: File[], topic: string): Promise<typeof LESSO
       if (f.size > 3_500_000) continue;
       const lower = f.name.toLowerCase();
       let input: { name: string; mime: string; b64?: string; text?: string } | null = null;
-      const pdfText = f.type === "application/pdf" ? await (await import("@/lib/pdf-text")).extractPdfText(f) : null;
-      if (pdfText) {
-        input = { name: f.name, mime: "text/plain", text: pdfText.slice(0, 60_000) };
+      const pdf = f.type === "application/pdf" ? await (await import("@/lib/pdf-text")).splitPdfForReading(f) : null;
+      if (pdf && !pdf.readFile) {
+        input = { name: f.name, mime: "text/plain", text: pdf.text.slice(0, 60_000) };
       } else if (f.type === "application/pdf" || f.type.startsWith("image/")) {
-        const buf = new Uint8Array(await f.arrayBuffer());
+        const buf = new Uint8Array(await (pdf?.readFile ?? f).arrayBuffer());
         let bin = "";
         for (let k = 0; k < buf.length; k += 0x8000) bin += String.fromCharCode(...buf.subarray(k, k + 0x8000));
-        input = { name: f.name, mime: f.type, b64: btoa(bin) };
+        input = { name: f.name, mime: f.type, b64: btoa(bin), ...(pdf?.pages ? { text: pdf.pages.filter(p => p !== null).join("\n\n").slice(0, 60_000) } : {}) };
       } else if (lower.endsWith(".docx")) {
         const mammoth = await import("mammoth");
         input = { name: f.name, mime: "text/plain", text: (await mammoth.extractRawText({ arrayBuffer: await f.arrayBuffer() })).value };

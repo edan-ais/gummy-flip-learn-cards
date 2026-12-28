@@ -8,6 +8,7 @@ import { syllabusSeconds } from "@/lib/progress-estimate";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
 import { processSyllabus } from "@/lib/study.functions";
+import { prepareFile, prepareReading } from "@/lib/prepare-upload";
 import { Button } from "@/components/ui/button";
 
 /** Upload a syllabus; AI reads it and creates the class with its major exams. */
@@ -23,30 +24,22 @@ export function SyllabusUpload({ onDone, compact = false }: { onDone: () => Prom
     const ok = f.type === "application/pdf" || f.type.startsWith("image/") || f.name.endsWith(".docx") || f.type.startsWith("text/");
     if (!ok) return toast.error("Use a PDF, photo, Word (.docx) or text file.");
     if (f.size > 25 * 1024 * 1024) return toast.error("That file is over 25 MB.");
-    // A PDF that already holds its words is read here, on the device, at no AI cost.
-    const pdfText = f.type === "application/pdf" ? await (await import("@/lib/pdf-text")).extractPdfText(f) : null;
-    const needsRead = !pdfText && !f.name.endsWith(".docx") && !f.type.startsWith("text/");
-    const quoted = GEM_COST.parseBase + (needsRead ? filesCost([f.size]) : 0);
+    const { file, hash } = await prepareFile(f);
+    const reading = await prepareReading(file, hash);
+    const quoted = GEM_COST.parseBase + (reading.readFile ? filesCost([reading.readFile.size]) : 0);
     if (!(await spend.confirmSpend(quoted))) return;
     setBusy({ startedAt: Date.now(), est: syllabusSeconds(f.size), cost: quoted });
     try {
       const { data: u } = await supabase.auth.getUser();
       if (!u.user) throw new Error("Please sign in to add your syllabus.");
-      let text = pdfText ?? "";
+      const text = reading.text;
       let path: string | undefined;
-      if (pdfText) {
-        // already read
-      } else if (f.name.endsWith(".docx")) {
-        const mammoth = await import("mammoth");
-        text = (await mammoth.extractRawText({ arrayBuffer: await f.arrayBuffer() })).value;
-      } else if (f.type.startsWith("text/")) {
-        text = await f.text();
-      } else {
+      if (reading.readFile) {
         path = `${u.user.id}/syllabus/${crypto.randomUUID()}-${f.name.replace(/[^\w.-]/g, "_")}`;
-        const { error } = await supabase.storage.from("materials").upload(path, f, { contentType: f.type || undefined });
+        const { error } = await supabase.storage.from("materials").upload(path, reading.readFile, { contentType: reading.readFile.type || undefined });
         if (error) throw error;
       }
-      const r = await run({ data: { name: f.name, mime: f.type || "text/plain", text: text || undefined, path } });
+      const r = await run({ data: { name: f.name, mime: f.type || "text/plain", text: text || undefined, path, pages: reading.pages } });
       toast.success(`Added ${r.created.length} class${r.created.length === 1 ? "" : "es"} with ${r.created.reduce((n, c) => n + c.exams, 0)} exams from your syllabus.`);
       await onDone();
     } catch (e) {

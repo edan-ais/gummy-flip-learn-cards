@@ -3,9 +3,12 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 const mocks = vi.hoisted(() => ({ rows: [] as { extracted_text: string }[], pdf: vi.fn<() => Promise<string | null>>(), asked: [] as string[] }));
 vi.mock("@/integrations/supabase/client", () => ({
   supabase: {
-    from: () => ({
-      select: () => ({ eq: (_c: string, hash: string) => ({ neq: () => ({ limit: async () => { mocks.asked.push(hash); return { data: mocks.rows }; } }) }) }),
-    }),
+    auth: { getUser: async () => ({ data: { user: { id: 'student-one' } } }) },
+    from: () => ({ select: () => {
+      const query = { eq: (c: string, value: string) => { if (c === 'file_hash') mocks.asked.push(value); return query; },
+        neq: () => query, limit: async () => ({ data: mocks.rows }) };
+      return query;
+    } }),
   },
 }));
 vi.mock("./pdf-text", () => ({ extractPdfText: mocks.pdf }));

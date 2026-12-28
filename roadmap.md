@@ -6,11 +6,13 @@
 - [x] Free first quiz reads PDFs on the device and uses a small model; answer order is mixed.
 - [x] One shared file preparation step on every upload screen; a scan or photo the same student uploaded before reuses its text.
 - [x] Saved voice clips match through spacing and quote-style differences.
-- [ ] Mixed PDFs: send only the picture pages to AI (today one picture page sends the whole file to AI).
-- [ ] Organize only newly added material and keep existing cards, history, sample exams and episodes. Waits on the owner's choice: always add on top, or ask "add" vs "rebuild".
-- [ ] Side-by-side text model comparison report, then switch only approved jobs. Waits on which uploads may be used for the test.
-- [ ] Lamby voice: ten-line recordings of the current and two cheaper models are in Files ("Lamby voice test"). Waits on the owner's choice after listening; in the test the cheaper ones cost about a fifth and a seventh of the current one and came back faster.
-- [ ] Recheck BrainBucks prices against measured cost per action. A large scanned-file read cost about 5 credits while charging 2 BrainBucks per 5 MB, so scan reading is likely under-priced. Any price change goes to the owner first.
+- [x] Mixed PDFs keep original files and page order; only picture/scan pages go to AI. Verified a real two-page mixed upload, text and scanned content retained.
+- [x] Always add on top: pending-input markers, owner claims, trusted-server idempotent charges and atomic append/refund. Real upload checks kept card IDs, review progress, finished sample-exam questions and saved episode audio; repeated file skipped.
+- [x] Side-by-side text report saved in Files using only Edan’s readable script: cards/questions and podcast script, measured timing/cost. Broader class-note/scan/syllabus quality is unverified because suitable uploads are not available in that account.
+- [ ] Paid text-model switch waits on the Text model card; current models remain unchanged.
+- [x] Approved voice C (Gemini 3.8 Flash-Lite, Kore) now handles new narration; shared saved keys untouched. New episode and saved replay checked through Listen, including after another file was added.
+- [x] Price recheck saved in Files: measured action spend, revenue/overhead math and scan-unit risk. No prices changed.
+- [ ] Price-table changes wait on verified workspace-credit funding conversion, actual payment/store proceeds and representative scan costs, then owner approval; current estimates do not prove margins.
 - Note: the "thinking" step cannot be turned off on the current text model, and the logs show it was not being billed, so there was nothing to save there.
 
 - [x] Lesson plan driven by due date, kind and daily count (ring, due, known, order, reminders, due-day encouragement); Listen cleanup; tappable streak calendar with due dates; snacks in the Feed Lamby row; Memorize rebuilt on the flashcard look with in-app keyboard, typed-word audio and flip to next; Materials rename; Q&A / Memorization choice; new Add menu. Verified signed-in on phone and laptop sizes.
@@ -61,7 +63,7 @@
 - [ ] Gems (done except checkout; user will connect payments later): every AI action costs gems; buy gems (payments); price above AI cost
 - [x] Memorize: instant missed-word feedback, keyboard shake, correct word in red
 - [x] Drawing on cards semi-transparent
-- [x] Notes page: upload + camera buttons add pages to a chapter and rebuild the study set
+- [x] Materials upload/camera append new pages while preserving the existing study set
 - [x] Source of truth: chapter material beats student notes; contradictions dropped; repeated notes prioritized
 - [x] Gems renamed BrainBucks (dollar-bill icon); low-balance + 95%-spend warnings; -3 grace buffer then pause; duplicate uploads skipped
 - [x] Powered by waiwiser on signup + settings; Home is first tab; back button on new exam page

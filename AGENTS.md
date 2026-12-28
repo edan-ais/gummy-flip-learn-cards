@@ -32,3 +32,6 @@
 - `/auth/confirm` spends the emailed token only on button press; Lamby's snack per day is stored via `withSnack` and shown on the streak calendar. Why: mail scanners must not use up links; the calendar never guesses.
 - Class home is the Today card for Q&A and Memorization sets. Why: uncluttered home.
 - Read-along, topic and word jumps use `clipTexts`/`topics`/`locateWord` (chunk-text.ts) + player `part`/`seekPart`; numbers use `NumberTicker`; `--accent-foreground` stays light. Why: words match the clip; no dropdowns; readable hover.
+
+- Study material additions use study-build.server.ts with owner-claimed study_builds, idempotent charges and atomic append/mark/refund RPCs; extracted text is not an organized marker. Why: retries preserve IDs, history and saved episodes without duplicate billing.
+- Mixed PDF reading uses browser-only pdf-lib page copies and pdf_pages order alongside original uploads; narration and transcription use the AI Gateway SDK. Why: retain original page quality and safe model-specific requests.

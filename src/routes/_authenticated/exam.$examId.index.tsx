@@ -1,15 +1,15 @@
 import { createFileRoute, Link, useRouter } from "@tanstack/react-router";
-import { useSuspenseQuery, useQueryClient } from "@tanstack/react-query";
+import { useSuspenseQuery, useQueryClient, useMutation } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
 import { useState } from "react";
 import { ClipboardCheck, RefreshCw, Target, AlertCircle, Pencil, ChevronDown, ChevronRight, MoreHorizontal, NotebookText } from "lucide-react";
 import { toast } from "sonner";
 import { TaskProgress } from "@/components/study/TaskProgress";
 import { studySetSeconds } from "@/lib/progress-estimate";
-import { actionError } from "@/lib/gems-client";
+import { actionError, useSpendGuard } from "@/lib/gems-client";
 import { examQuery, useLessonPlan } from "@/lib/exam-data";
 import { useSettings } from "@/lib/settings";
-import { processExam } from "@/lib/study.functions";
+import { processExam, quoteStudyBuild } from "@/lib/study.functions";
 import { LowBalanceNudge } from "@/lib/gems-client";
 import { type PlanKind } from "@/lib/pacing";
 import { refreshPlanReminders } from "@/lib/smart-reminders";
@@ -45,7 +45,11 @@ function ExamHome() {
   const { s, set } = useSettings();
   const qc = useQueryClient();
   const router = useRouter();
-  const retry = useServerFn(processExam);
+  const retryFn = useServerFn(processExam);
+  const quoteFn = useServerFn(quoteStudyBuild);
+  const { mutateAsync: retry } = useMutation({ mutationFn: retryFn });
+  const { mutateAsync: quote } = useMutation({ mutationFn: quoteFn });
+  const spend = useSpendGuard();
   const [busy, setBusy] = useState(false);
   const [panel, setPanel] = useState<null | "plan" | "notes" | "more">(null);
   // One lesson plan decides every number here: due date, kind of work and the daily card count all feed it.
@@ -60,6 +64,7 @@ function ExamHome() {
   if (data.exam.status !== "ready")
     return (
       <main className="page">
+        {spend.dialog}
         <div className="gummy-card flex flex-col items-center gap-3 py-10 text-center">
           {data.exam.status === "failed" ? <AlertCircle className="text-destructive" size={36} /> : null}
           <h1 className="text-lg font-extrabold">{data.exam.status === "failed" ? "We couldn't build this study set" : "Building your study set"}</h1>
@@ -83,11 +88,15 @@ function ExamHome() {
             disabled={busy}
             onClick={async () => {
               setBusy(true);
-              const r = await retry({ data: { examId } });
-              setBusy(false);
-              if (!r.ok) actionError(r.error, "We couldn't build this study set.");
-              qc.invalidateQueries({ queryKey: ["exam", examId] });
-              router.invalidate();
+              try {
+                const q = await quote({ data: { examId } });
+                if (!(await spend.confirmSpend(q.initial + (q.organizing ?? 0)))) return;
+                const r = await retry({ data: { examId } });
+                if (!r.ok) actionError(r.error, "We couldn't build this study set.");
+                await qc.invalidateQueries({ queryKey: ["exam", examId] });
+                await router.invalidate();
+              } catch (e) { actionError(e, "We couldn't add those materials."); }
+              finally { setBusy(false); }
             }}
           >
             <RefreshCw size={16} /> {busy ? "Working…" : "Try again"}

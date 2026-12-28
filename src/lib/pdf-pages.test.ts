@@ -16,12 +16,22 @@ describe("reading PDFs without AI", () => {
   it("sends a page with a gibberish text layer to the AI reader", () => {
     expect(pageReadsAsText({ text: "□□□ ▯▯▯ ~~~ ||| ··· □□□ ▯▯▯ ~~~ ||| ··· □□□ ▯▯▯ ~~~ ||| ···", bigImage: false })).toBe(false);
   });
-  it("keeps a text page that also has a picture", () => {
-    expect(pageReadsAsText({ text: para, bigImage: true })).toBe(true);
+  it("sends a text page with a sizeable picture to AI so diagram information is not dropped", () => {
+    expect(pageReadsAsText({ text: para, bigImage: true })).toBe(false);
   });
   it("uses the library text only when every page reads as text", () => {
-    expect(pdfAsText([{ text: para, bigImage: false }, { text: "", bigImage: false }, { text: para, bigImage: true }])).toContain("Mitosis");
+    expect(pdfAsText([{ text: para, bigImage: false }, { text: "", bigImage: false }, { text: para, bigImage: false }])).toContain("Mitosis");
     expect(pdfAsText([{ text: para, bigImage: false }, { text: "", bigImage: true }])).toBeNull();
     expect(pdfAsText([])).toBeNull();
+  });
+});
+
+import { combinePdfPages } from './pdf-pages';
+describe('mixed PDF order', () => {
+  it('keeps library text and inserts only the scanned pages in their original positions', () => {
+    expect(combinePdfPages(['Text one', null, 'Text three', null], ['Scan two', 'Scan four'])).toBe('Text one\n\nScan two\n\nText three\n\nScan four');
+  });
+  it('does not silently accept a missing scanned page', () => {
+    expect(() => combinePdfPages(['Text one', null, null], ['Only one scan'])).toThrow('Some PDF pages');
   });
 });

@@ -1,4 +1,4 @@
-import { queryOptions, useQuery, useQueryClient } from "@tanstack/react-query";
+import { queryOptions, useQuery, useQueryClient, useMutation } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
 import { useEffect, useRef, useState } from "react";
 import { Link } from "@tanstack/react-router";
@@ -7,11 +7,11 @@ import { TaskProgress } from "@/components/study/TaskProgress";
 import { studySetSeconds } from "@/lib/progress-estimate";
 import { toast } from "sonner";
 import { actionError, useSpendGuard } from "@/lib/gems-client";
-import { GEM_COST, filesCost } from "@/lib/gems";
+
 import { supabase } from "@/integrations/supabase/client";
 import { type Material } from "@/lib/exam-data";
-import { processExam, transcribeNote } from "@/lib/study.functions";
-import { prepareFile, readLocally } from "@/lib/prepare-upload";
+import { processExam, quoteStudyBuild, transcribeNote } from "@/lib/study.functions";
+import { prepareFile, prepareReading, saveReadingCopy } from "@/lib/prepare-upload";
 import { ReadAloud } from "@/lib/read-aloud";
 import { DeleteDialog } from "@/components/study/DeleteDialog";
 
@@ -52,14 +52,17 @@ export function NotesPanel({ examId, courseId, materials }: { examId: string; co
   );
 }
 
-/** Upload or photograph more chapter material; rebuilds the study set. */
+/** Upload or photograph more chapter material; appends to the study set. */
 function AddMaterials({ examId, courseId }: { examId: string; courseId?: string | undefined }) {
   const qc = useQueryClient();
-  const process = useServerFn(processExam);
+  const processFn = useServerFn(processExam);
+  const quoteFn = useServerFn(quoteStudyBuild);
+  const { mutateAsync: process } = useMutation({ mutationFn: processFn });
+  const { mutateAsync: quote } = useMutation({ mutationFn: quoteFn });
   const { confirmSpend, dialog } = useSpendGuard();
   const [busy, setBusy] = useState(false);
   const fileRef = useRef<HTMLInputElement>(null);
-  const [task, setTask] = useState<{ startedAt: number; est: number; cost: number } | null>(null);
+  const [task, setTask] = useState<{ startedAt: number; est: number; cost: number; unknownOrganizing?: boolean } | null>(null);
   const camRef = useRef<HTMLInputElement>(null);
 
   const add = async (files: FileList | null) => {
@@ -79,29 +82,30 @@ function AddMaterials({ examId, courseId }: { examId: string; courseId?: string 
         ),
       );
       let added = 0;
-      const addedSizes: number[] = [];
       for (const raw of list) {
         const { file: f, hash } = await prepareFile(raw);
         if (known.has(hash)) {
           toast(`${f.name} is already uploaded — skipping the copy.`);
           continue;
         }
-        const text = await readLocally(f, hash);
+        const reading = await prepareReading(f, hash);
+        const text = reading.text;
         const path = `${u.user!.id}/${examId}/${crypto.randomUUID()}-${f.name.replace(/[^\w.-]/g, "_")}`;
         const { error } = await supabase.storage.from("materials").upload(path, f, { contentType: f.type || undefined });
         if (error) throw error;
+        const readPlan = await saveReadingCopy(reading, path);
         const { error: e2 } = await supabase
           .from("materials")
-          .insert({ exam_id: examId, name: f.name, mime: f.type || "text/plain", storage_path: path, extracted_text: text, file_hash: hash });
+          .insert({ exam_id: examId, name: f.name, mime: f.type || "text/plain", storage_path: path, extracted_text: text, file_hash: hash, ...readPlan });
         if (e2) throw e2;
         known.add(hash);
         added++;
-        if (!text) addedSizes.push(f.size);
+
       }
-      if (!added) return;
-      const quoted = GEM_COST.parseBase + filesCost(addedSizes);
-      if (!(await confirmSpend(quoted))) return;
-      setTask({ startedAt: Date.now(), est: studySetSeconds(addedSizes), cost: quoted });
+      const quoted = await quote({ data: { examId } });
+      if (!quoted.initial) { if (!added) toast("These materials are already in your study set."); return; }
+      if (!(await confirmSpend(quoted.initial + (quoted.organizing ?? 0)))) return;
+      setTask({ startedAt: Date.now(), est: studySetSeconds(quoted.sizes), cost: quoted.initial + (quoted.organizing ?? 0), unknownOrganizing: quoted.unread });
       const r = await process({ data: { examId } });
       if (!r.ok) actionError(r.error, "We couldn't add those pages.");
       else toast.success("Added! Your study set now includes the new pages.");
@@ -133,7 +137,7 @@ function AddMaterials({ examId, courseId }: { examId: string; courseId?: string 
         </Link>
       )}
       {task && (
-        <div className="mt-3"><TaskProgress compact label="Reading your new pages" startedAt={task.startedAt} estSeconds={task.est} cost={task.cost} /></div>
+        <div className="mt-3"><TaskProgress compact label="Reading your new pages" startedAt={task.startedAt} estSeconds={task.est} cost={task.cost} unknownOrganizing={task.unknownOrganizing} /></div>
       )}
       <input ref={fileRef} type="file" hidden multiple accept=".pdf,image/*,.docx,.txt,.md,text/plain" onChange={(e) => add(e.target.files)} />
       <input ref={camRef} type="file" hidden accept="image/*" capture="environment" onChange={(e) => add(e.target.files)} />

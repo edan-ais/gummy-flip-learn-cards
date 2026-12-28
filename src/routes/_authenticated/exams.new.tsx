@@ -1,5 +1,5 @@
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
-import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { useQuery, useQueryClient, useMutation } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
 import { useEffect, useRef, useState } from "react";
 import { FileText, Image as ImageIcon, ClipboardType, X, Upload, Camera, ChevronLeft, MessagesSquare, ScrollText } from "lucide-react";
@@ -9,9 +9,9 @@ import { TaskProgress } from "@/components/study/TaskProgress";
 import { studySetSeconds } from "@/lib/progress-estimate";
 import { toast } from "sonner";
 import { actionError, useSpendGuard } from "@/lib/gems-client";
-import { GEM_COST, filesCost, processCost } from "@/lib/gems";
+
 import { supabase } from "@/integrations/supabase/client";
-import { processExam } from "@/lib/study.functions";
+import { processExam, quoteStudyBuild } from "@/lib/study.functions";
 import { restorePendingUpload, persistPendingUpload } from "@/lib/pending-upload";
 import { Page } from "@/components/study/Shell";
 
@@ -39,7 +39,7 @@ export const Route = createFileRoute("/_authenticated/exams/new")({
   component: NewExam,
 });
 
-import { hashFile, prepareFile, readLocally } from "@/lib/prepare-upload";
+import { hashFile, prepareFile, prepareReading, saveReadingCopy } from "@/lib/prepare-upload";
 
 type Item = { id: string; file?: File; text?: string; name: string; kind: "pdf" | "image" | "doc" | "text"; hash?: string };
 
@@ -62,13 +62,16 @@ function NewExam() {
   const { user } = Route.useRouteContext();
   const nav = useNavigate();
   const qc = useQueryClient();
-  const process = useServerFn(processExam);
+  const processFn = useServerFn(processExam);
+  const quoteFn = useServerFn(quoteStudyBuild);
+  const { mutateAsync: process } = useMutation({ mutationFn: processFn });
+  const { mutateAsync: quote } = useMutation({ mutationFn: quoteFn });
   const [title, setTitle] = useState("");
   const [items, setItems] = useState<Item[]>([]);
   const [paste, setPaste] = useState("");
   const [showPaste, setShowPaste] = useState(false);
   const [courseName, setCourseName] = useState(course ?? "");
-  const [busy, setBusy] = useState<{ label: string; startedAt: number; est: number; floor: number; cost?: number } | null>(null);
+  const [busy, setBusy] = useState<{ label: string; startedAt: number; est: number; floor: number; cost?: number; unknownOrganizing?: boolean } | null>(null);
   const fileRef = useRef<HTMLInputElement>(null);
   const camRef = useRef<HTMLInputElement>(null);
   const { confirmSpend, dialog } = useSpendGuard();
@@ -187,7 +190,8 @@ function NewExam() {
         let mime = it.file?.type || "text/plain";
         // Files handed over from onboarding arrive without a fingerprint.
         const hash = it.file ? (it.hash ?? (await hashFile(it.file))) : null;
-        if (it.file && hash) text = await readLocally(it.file, hash);
+        const reading = it.file && hash ? await prepareReading(it.file, hash) : null;
+        if (reading) text = reading.text;
         if (it.kind === "doc") mime = "application/vnd.openxmlformats-officedocument.wordprocessingml.document";
         if (it.file && !text && (it.kind === "pdf" || it.kind === "image")) aiReads.current.set(it.id, it.file.size);
         readChars.current.set(it.id, text.length);
@@ -196,23 +200,20 @@ function NewExam() {
           const { error } = await supabase.storage.from("materials").upload(path, it.file, { contentType: it.file.type || undefined });
           if (error) throw error;
         }
+        const readPlan = reading && path ? await saveReadingCopy(reading, path) : { read_path: null, pdf_pages: null };
         const { error } = await supabase
           .from("materials")
-          .insert({ exam_id: id, name: it.name, mime, storage_path: path, extracted_text: text, file_hash: hash });
+          .insert({ exam_id: id, name: it.name, mime, storage_path: path, extracted_text: text, file_hash: hash, ...readPlan });
         if (error) throw error;
         savedItems.current.add(it.id);
         uploaded++;
         setBusy({ label: `Uploading your materials (${uploaded}/${uploadTotal})`, startedAt: uploadStart, est: uploadEst, floor: uploaded / uploadTotal });
       }
-      const estFiles = items.flatMap((it) => (aiReads.current.has(it.id) ? [aiReads.current.get(it.id)!] : []));
       setBusy(null);
-      // The up-front charge is exact: base step plus reading each file. The
-      // organize steps are charged after reading, once the real text length is
-      // known, so there is no per-file character guess to under-price PDFs.
-      const quoted = GEM_COST.parseBase + filesCost(estFiles);
-      if (!(await confirmSpend(quoted))) return;
+      const quoted = await quote({ data: { examId: id } });
+      if (quoted.initial && !(await confirmSpend(quoted.initial + (quoted.organizing ?? 0)))) return;
       const chars = items.reduce((n, it) => n + (readChars.current.get(it.id) ?? it.text?.length ?? 0), 0);
-      setBusy({ label: "Reading and organizing", startedAt: Date.now(), est: studySetSeconds(estFiles, chars), floor: 0, cost: processCost(chars, estFiles) });
+      setBusy({ label: "Reading and organizing", startedAt: Date.now(), est: studySetSeconds(quoted.sizes, chars), floor: 0, cost: quoted.initial + (quoted.organizing ?? 0), unknownOrganizing: quoted.unread });
       const r = await process({ data: { examId: id } });
       await qc.invalidateQueries();
       if (!r.ok) actionError(r.error, "We couldn't build this study set.");
@@ -235,7 +236,7 @@ function NewExam() {
     return (
       <Page title="Building your study set">
         <div className="gummy-card flex flex-col items-center gap-4 px-5 py-10 text-center animate-pop">
-          <TaskProgress label={busy.label} startedAt={busy.startedAt} estSeconds={busy.est} floor={busy.floor} cost={busy.cost} />
+          <TaskProgress label={busy.label} startedAt={busy.startedAt} estSeconds={busy.est} floor={busy.floor} cost={busy.cost} unknownOrganizing={busy.unknownOrganizing} />
           <p className="text-sm text-muted-foreground">We're splitting it into sections, flashcards and practice questions.</p>
         </div>
       </Page>

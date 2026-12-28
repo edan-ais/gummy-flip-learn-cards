@@ -1,10 +1,8 @@
-import { GatewayError, streamResponse } from "@lovable.dev/ai-gateway";
+import { GatewayError, streamResponse, generateSpeech, transcribeAudio } from "@lovable.dev/ai-gateway";
 import { zodSchema } from "ai";
 import type { z } from "zod";
 
-const BASE = "https://ai.gateway.lovable.dev/v1";
-const TTS_MODEL = "google/gemini-3.1-flash-tts-preview";
-const STT_MODEL = "openai/gpt-transcribe";
+
 
 /**
  * One setting per kind of text work, so a job can move to another model without touching the rest.
@@ -25,12 +23,6 @@ export type AiPart =
   | { type: "file"; filename: string; data: string; mediaType: string }
   | { type: "image"; image: URL };
 export type AiMessage = { role: "user"; content: string | AiPart[] };
-
-function key() {
-  const k = process.env.LOVABLE_API_KEY;
-  if (!k) throw new Error("AI is not configured.");
-  return k;
-}
 
 export class AiError extends Error {
   constructor(
@@ -128,45 +120,26 @@ export async function aiObject<T>(instructions: string, messages: AiMessage[], s
     wrap(e);
   }
 }
-/** Returns a complete WAV file for the text. */
+/** Uses the exact model/voice approved in recording C. Saved audio keys stay unchanged. */
 export async function speech(text: string) {
-  const res = await fetch(`${BASE}/audio/speech`, {
-    method: "POST",
-    headers: { Authorization: `Bearer ${key()}`, "Content-Type": "application/json" },
-    body: JSON.stringify({
-      model: TTS_MODEL,
+  try {
+    const audio = await generateSpeech({
+      model: "google/gemini-3.8-flash-lite-tts",
       contents: [{ role: "user", parts: [{ text }] }],
-      generationConfig: {
-        responseModalities: ["AUDIO"],
-        speechConfig: { voiceConfig: { prebuiltVoiceConfig: { voiceName: "Kore" } } },
-      },
+      generationConfig: { responseModalities: ["AUDIO"], speechConfig: { voiceConfig: { prebuiltVoiceConfig: { voiceName: "Kore" } } } },
       stream_format: "audio",
-    }),
-    signal: AbortSignal.timeout(80_000),
-  });
-  if (!res.ok) {
-    console.error("TTS", res.status, await res.text());
-    throw new AiError(friendly(res.status, "Could not create audio. Try again."), res.status);
-  }
-  return new Uint8Array(await res.arrayBuffer());
+    });
+    return new Uint8Array(await audio.arrayBuffer());
+  } catch (e) { wrap(e); }
 }
 
 export async function transcribe(bytes: Uint8Array, mime: string) {
-  const fd = new FormData();
-  const ext = mime.includes("mp4") ? "m4a" : mime.includes("wav") ? "wav" : "webm";
-  fd.append("file", new Blob([bytes as Uint8Array<ArrayBuffer>], { type: mime }), `note.${ext}`);
-  fd.append("model", STT_MODEL);
-  const res = await fetch(`${BASE}/audio/transcriptions`, {
-    method: "POST",
-    headers: { Authorization: `Bearer ${key()}` },
-    body: fd,
-  });
-  if (!res.ok) {
-    console.error("STT", res.status, await res.text());
-    throw new AiError(friendly(res.status, "Could not understand the recording. Try again."), res.status);
-  }
-  const j = (await res.json()) as { text?: string };
-  return j.text ?? "";
+  if (bytes.byteLength < 1024) throw new AiError("That recording is too short. Please record again.", 400);
+  try {
+    const ext = mime.includes("mp4") ? "m4a" : mime.includes("wav") ? "wav" : "webm";
+    const result = await transcribeAudio({ model: "openai/gpt-transcribe", file: new File([bytes as Uint8Array<ArrayBuffer>], `note.${ext}`, { type: mime }) });
+    return typeof result === "string" ? result : result.text;
+  } catch (e) { wrap(e); }
 }
 
 export function toBase64(bytes: Uint8Array) {

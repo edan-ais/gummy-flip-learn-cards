@@ -11,10 +11,11 @@ type Props = {
   /** Estimated BrainBucks this task uses. */
   cost?: number;
   compact?: boolean;
+  unknownOrganizing?: boolean;
 };
 
 /** Progress bar with percent, time left and BrainBucks estimate, used instead of spinners for long work. */
-export function TaskProgress({ label, startedAt, estSeconds, floor = 0, cost, compact = false }: Props) {
+export function TaskProgress({ label, startedAt, estSeconds, floor = 0, cost, compact = false, unknownOrganizing = false }: Props) {
   const [now, setNow] = useState(() => Date.now());
   useEffect(() => {
     const t = setInterval(() => setNow(Date.now()), 500);
@@ -32,9 +33,10 @@ export function TaskProgress({ label, startedAt, estSeconds, floor = 0, cost, co
       <div className="task-progress-meta">
         <span>{formatRemaining(elapsed, estSeconds)}</span>
         {cost != null && cost > 0 && (
-          <span className="task-progress-cost"><Banknote size={14} aria-hidden /> About {cost} BrainBucks</span>
+          <span className="task-progress-cost"><Banknote size={14} aria-hidden /> {unknownOrganizing ? "Starts at" : "About"} {cost} BrainBucks</span>
         )}
       </div>
+      {unknownOrganizing && <p className="text-xs text-muted-foreground">Organizing costs extra after the pages are read; the amount depends on how much text they contain.</p>}
     </div>
   );
 }

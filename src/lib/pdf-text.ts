@@ -62,3 +62,27 @@ export async function extractPdfText(file: Blob): Promise<string | null> {
     return null;
   }
 }
+
+/** Original page text in order, plus a PDF holding only pages that need AI reading. */
+export async function splitPdfForReading(file: File): Promise<{ text: string; readFile: File | null; pages: (string | null)[] | null }> {
+  try {
+    const [lib, worker, { PDFDocument }] = await Promise.all([import('pdfjs-dist'), import('pdfjs-dist/build/pdf.worker.min.mjs?url'), import('pdf-lib')]);
+    lib.GlobalWorkerOptions.workerSrc = worker.default;
+    const bytes = new Uint8Array(await file.arrayBuffer());
+    const found = await readPdfPages(lib as unknown as PdfLib, bytes.slice());
+    const { pageReadsAsText } = await import('./pdf-pages');
+    const pages = found.map(p => pageReadsAsText(p) ? p.text : null);
+    const missing = pages.flatMap((t, i) => t === null ? [i] : []);
+    if (!missing.length) return { text: pages.join('\n\n'), readFile: null, pages: null };
+    // A wholly scanned PDF needs no derived copy. Preserve its original vector quality.
+    if (missing.length === pages.length) return { text: '', readFile: file, pages: null };
+    const source = await PDFDocument.load(bytes);
+    const selected = await PDFDocument.create();
+    for (const page of await selected.copyPages(source, missing)) selected.addPage(page);
+    const subset = await selected.save();
+    return { text: '', readFile: new File([subset as Uint8Array<ArrayBuffer>], file.name, { type: 'application/pdf' }), pages };
+  } catch {
+    // Unsupported PDFs stay whole; never silently drop pages.
+    return { text: '', readFile: file, pages: null };
+  }
+}

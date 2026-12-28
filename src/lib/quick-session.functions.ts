@@ -51,15 +51,12 @@ export const quickSession = createServerFn({ method: "POST" })
         : data.text && data.text.trim().length > 80
           ? { type: "text" as const, text: data.text.slice(0, 40_000) }
           : { type: "text" as const, text: `No notes were uploaded. The student is studying: ${data.topic!.trim()}. Write 4 sensible, accurate, beginner-to-intermediate questions on core ideas every student in this subject must know. Each must have one clearly correct answer and plausible wrong options. No trick questions.` };
-      const out = await Promise.race([
-        aiObject(
+      const out = await aiObject(
           "You write quick recall questions for a student's first study session, using ONLY facts stated in the student's own material. Write 4 short multiple choice questions (2 or 3 options each, one correct). Keep each question under 110 characters and each option under 60. 'why' is one friendly sentence under 90 characters, in the voice of a kind study buddy, saying why the answer is right. Never invent facts that are not in the material.",
-          [{ role: "user", content: [part, { type: "text", text: "Write the questions." }] }],
+          [{ role: "user", content: [part, ...(data.b64 && data.text ? [{ type: "text" as const, text: `Additional pages read from the same original PDF:\n${data.text}` }] : []), { type: "text", text: "Write the questions." }] }],
           schema,
           data.b64 && data.mime === "application/pdf" ? "quickScan" : "quick",
-        ),
-        new Promise<never>((_, rej) => setTimeout(() => rej(new Error("timeout")), 40_000)),
-      ]);
+        );
       const questions = out.questions
         .filter((q) => q.correctIndex < q.options.length)
         .slice(0, 4)

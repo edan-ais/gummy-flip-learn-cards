@@ -283,6 +283,9 @@ export type Database = {
           id: string
           mime: string
           name: string
+          organized_hash: string | null
+          pdf_pages: Json | null
+          read_path: string | null
           storage_path: string | null
         }
         ComputedFields: never
@@ -294,6 +297,9 @@ export type Database = {
           id?: string
           mime?: string
           name: string
+          organized_hash?: string | null
+          pdf_pages?: Json | null
+          read_path?: string | null
           storage_path?: string | null
         }
         Update: {
@@ -304,6 +310,9 @@ export type Database = {
           id?: string
           mime?: string
           name?: string
+          organized_hash?: string | null
+          pdf_pages?: Json | null
+          read_path?: string | null
           storage_path?: string | null
         }
         Relationships: [
@@ -322,6 +331,7 @@ export type Database = {
           created_at: string
           exam_id: string
           id: string
+          organized_hash: string | null
           source: string
           user_id: string
         }
@@ -331,6 +341,7 @@ export type Database = {
           created_at?: string
           exam_id: string
           id?: string
+          organized_hash?: string | null
           source?: string
           user_id: string
         }
@@ -339,6 +350,7 @@ export type Database = {
           created_at?: string
           exam_id?: string
           id?: string
+          organized_hash?: string | null
           source?: string
           user_id?: string
         }
@@ -553,6 +565,48 @@ export type Database = {
           },
         ]
       }
+      study_builds: {
+        Row: {
+          charges: NonNullable<Json>
+          cost: number
+          created_at: string
+          exam_id: string
+          id: string
+          inputs: NonNullable<Json>
+          owner_id: string
+          status: string
+        }
+        ComputedFields: never
+        Insert: {
+          charges?: NonNullable<Json>
+          cost?: number
+          created_at?: string
+          exam_id: string
+          id?: string
+          inputs: NonNullable<Json>
+          owner_id: string
+          status?: string
+        }
+        Update: {
+          charges?: NonNullable<Json>
+          cost?: number
+          created_at?: string
+          exam_id?: string
+          id?: string
+          inputs?: NonNullable<Json>
+          owner_id?: string
+          status?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "study_builds_exam_id_fkey"
+            columns: ["exam_id"]
+            isOneToOne: false
+            referencedRelation: "exams"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       study_events: {
         Row: {
           created_at: string
@@ -597,13 +651,27 @@ export type Database = {
       can_read_exam: { Args: { _exam: string }; Returns: boolean }
       can_write_course: { Args: { _course: string }; Returns: boolean }
       can_write_exam: { Args: { _exam: string }; Returns: boolean }
+      charge_study_build: {
+        Args: { _build: string; _cost: number; _step: string }
+        Returns: undefined
+      }
+      claim_study_build: { Args: { _exam: string }; Returns: Json }
       credit_gems: {
         Args: { _amount: number; _reason: string; _ref: string; _user: string }
         Returns: undefined
       }
       ensure_wallet: { Args: Record<PropertyKey, never>; Returns: number }
+      fail_study_build: {
+        Args: { _build: string; _error: string }
+        Returns: boolean
+      }
+      finish_study_build: {
+        Args: { _build: string; _sections: Json; _texts: Json }
+        Returns: number
+      }
       refund_gems: { Args: { _cost: number; _reason: string }; Returns: number }
       spend_gems: { Args: { _cost: number; _reason: string }; Returns: number }
+      study_build_inputs: { Args: { _exam: string }; Returns: Json }
     }
     Enums: {
       [_ in never]: never

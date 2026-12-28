@@ -45,12 +45,6 @@ async function refund(userId: string, cost: number, reason: string, ref?: string
   return false;
 }
 
-/**
- * Fail an AI call that runs too long instead of hanging the whole build in
- * "processing" forever. A timed-out build lands in the catch below, which
- * refunds the charge and marks the exam failed so the student can retry.
- */
-const AI_TIMEOUT_MS = { transcribeFile: 3 * 60_000, organize: 5 * 60_000, script: 3 * 60_000, clip: 90_000 } as const;
 /** Run work for each item with a few in flight at once, keeping result order. */
 async function mapLimit<T, R>(items: T[], limit: number, fn: (item: T, i: number) => Promise<R>): Promise<R[]> {
   const out = new Array<R>(items.length);
@@ -61,218 +55,31 @@ async function mapLimit<T, R>(items: T[], limit: number, fn: (item: T, i: number
       out[i] = await fn(items[i], i);
     }
   });
-  await Promise.all(workers);
+  const results = await Promise.allSettled(workers);
+  const failure = results.find(r => r.status === "rejected");
+  if (failure?.status === "rejected") throw failure.reason;
   return out;
 }
 
-async function withTimeout<T>(work: Promise<T>, ms: number, message: string): Promise<T> {
-  let timer: ReturnType<typeof setTimeout> | undefined;
-  const timeout = new Promise<never>((_, reject) => {
-    timer = setTimeout(() => reject(new Error(message)), ms);
+export const quoteStudyBuild = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((d) => z.object({ examId: z.string().uuid() }).parse(d))
+  .handler(async ({ data, context }) => {
+    const { quoteBuild } = await import("./study-build.server");
+    return quoteBuild(context.supabase, data.examId);
   });
-  try {
-    return await Promise.race([work, timeout]);
-  } finally {
-    clearTimeout(timer);
-  }
-}
-
-const ParseSchema = z.object({
-  sections: z.array(
-    z.object({
-      title: z.string(),
-      summary: z.string(),
-      cards: z.array(z.object({ q: z.string(), a: z.string() })),
-      questions: z.array(z.object({ q: z.string(), a: z.string() })),
-    }),
-  ),
-});
-
-const PARSE_PROMPT = `You build study materials for students (often kids and teens, some with dyslexia or ADHD) from their uploaded class materials.
-Split the material into its natural sections (chapters, units or topics, 2-10 sections, in the order they appear). Title each like "Ch 4 · Development" when chapters exist.
-For every section write:
-- summary: one plain sentence.
-- cards: 6-20 flashcards covering every key idea, definition, person, stage, and example. Questions are short and specific. Answers are 1-4 short, clear sentences in plain words, faithful to the material. Never invent facts.
-- questions: 3-10 exam-style practice questions (explain, compare, apply to an example) with model answers.
-Use only facts from the material.
-Source-of-truth rules:
-- Each block is labeled CHAPTER MATERIAL (textbook, slides, teacher handouts) or STUDENT NOTES (the student's own typed, pasted or spoken notes).
-- Chapter material is the source of truth. When student notes contradict it, keep only the version the chapter material supports; never put a contradicted claim in the study guide.
-- When the same fact appears in many of the student's notes, treat it as high priority: make sure it is covered by cards and questions, and cover it early.`;
-
-const ORGANIZE_PIECE_CHARS = 30_000;
-
-// Same rules as PARSE_PROMPT, but each call sees only one piece of a larger upload.
-const PARSE_PROMPT_PIECE = PARSE_PROMPT.replace(
-  "Split the material into its natural sections (chapters, units or topics, 2-10 sections, in the order they appear).",
-  "This is one piece of a larger upload. Split this piece into its natural sections (chapters, units or topics, 1-5 sections, in the order they appear).",
-);
-
-/** Splits the combined material into pieces of about 30k characters at paragraph breaks, keeping every file. */
-function splitForOrganizing(all: string): string[] {
-  if (all.length <= ORGANIZE_PIECE_CHARS) return [all];
-  const pieces: string[] = [];
-  for (const block of all.split(/\n\n(?=### )/)) {
-    if (block.length <= ORGANIZE_PIECE_CHARS) {
-      pieces.push(block);
-      continue;
-    }
-    const header = block.split("\n", 1)[0];
-    const count = Math.ceil(block.length / ORGANIZE_PIECE_CHARS);
-    const target = Math.ceil(block.length / count);
-    let rest = block;
-    let part = 1;
-    while (rest.length > target * 1.25) {
-      let cut = rest.lastIndexOf("\n\n", target);
-      if (cut < target * 0.5) cut = rest.lastIndexOf("\n", target);
-      if (cut < target * 0.5) cut = target;
-      pieces.push(part === 1 ? rest.slice(0, cut) : `${header} (continued)\n${rest.slice(0, cut)}`);
-      rest = rest.slice(cut).trimStart();
-      part++;
-    }
-    pieces.push(part === 1 ? rest : `${header} (continued)\n${rest}`);
-  }
-  // Merge tiny neighbors (e.g. short notes) so we don't make a call per snippet.
-  const merged: string[] = [];
-  for (const p of pieces) {
-    const last = merged[merged.length - 1];
-    if (last !== undefined && last.length + p.length + 2 <= ORGANIZE_PIECE_CHARS) merged[merged.length - 1] = `${last}\n\n${p}`;
-    else merged.push(p);
-  }
-  return merged;
-}
 
 export const processExam = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
-  .inputValidator((d: { examId: string }) => d)
+  .inputValidator((d) => z.object({ examId: z.string().uuid() }).parse(d))
   .handler(async ({ data, context }) => {
-    const { supabase } = context;
-    const { aiText, aiObject, toBase64 } = await import("./ai/gateway.server");
-    const { data: exam } = await supabase.from("exams").select("id, owner_id").eq("id", data.examId).single();
-    if (!exam || exam.owner_id !== context.userId) throw new Error("Exam not found");
-    const { data: mats } = await supabase.from("materials").select("*").eq("exam_id", exam.id).order("created_at");
-    if (mats?.some((m) => m.mime === SCRIPT_MIME)) return { ok: false as const, error: "Edit your script from Home to preserve its exact words." };
-    // Open files first so bigger files cost more (no AI work yet).
-    const blobs = new Map<string, Blob>();
-    for (const m of mats ?? []) {
-      if (m.extracted_text || !m.storage_path) continue;
-      const { data: blob, error } = await supabase.storage.from("materials").download(m.storage_path);
-      if (error || !blob) return { ok: false as const, error: `Could not open ${m.name}` };
-      blobs.set(m.id, blob);
-    }
-    const sizes = [...blobs.values()].map((b) => b.size);
-    const buildId = crypto.randomUUID();
-    // Charge only what is known exactly up front: the base step plus reading
-    // each file. Text length (and so the organize cost) is only known after
-    // the files are read, and is charged exactly below - no per-file
-    // character guesses, which under-priced dense PDFs.
-    let cost = GEM_COST.parseBase + filesCost(sizes);
-    try {
-      await charge(supabase, cost, "Build study set");
-    } catch (e) {
-      const msg = e instanceof Error ? e.message : "Something went wrong.";
-      await supabase.from("exams").update({ status: "failed", error: msg }).eq("id", exam.id);
-      return { ok: false as const, error: msg };
-    }
-    await supabase.from("exams").update({ status: "processing", error: null }).eq("id", exam.id);
-    try {
-      for (const m of mats ?? []) {
-        if (m.extracted_text || !m.storage_path) continue;
-        const blob = blobs.get(m.id)!;
-        const b64 = toBase64(new Uint8Array(await blob.arrayBuffer()));
-        const part =
-          m.mime === "application/pdf"
-            ? { type: "file" as const, filename: m.name, data: b64, mediaType: "application/pdf" }
-            : { type: "image" as const, image: new URL(`data:${m.mime};base64,${b64}`) };
-        const text = await withTimeout(
-          aiText(
-            "Transcribe this study material exactly as written, keeping headings, lists and paragraph breaks. Output plain text only. For handwriting, transcribe faithfully. Do not summarize or add anything.",
-            [{ role: "user", content: [part, { type: "text", text: "Transcribe this." }] }],
-            "transcribe",
-          ),
-          AI_TIMEOUT_MS.transcribeFile,
-          `Reading ${m.name} took too long. Try re-uploading it as a smaller or clearer PDF.`,
-        );
-        await supabase.from("materials").update({ extracted_text: text }).eq("id", m.id);
-        m.extracted_text = text;
-      }
-      const isStudentNotes = (m: { name: string; mime: string }) =>
-        m.mime.startsWith("text/") || m.name.startsWith("Pasted notes");
-      const { data: myNotes } = await supabase
-        .from("personal_notes")
-        .select("body")
-        .eq("exam_id", exam.id)
-        .order("created_at");
-      const all =
-        (mats ?? [])
-          .map((m) => `### ${isStudentNotes(m) ? "STUDENT NOTES" : "CHAPTER MATERIAL"}: ${m.name}\n${m.extracted_text}`)
-          .concat((myNotes ?? []).map((n, i) => `### STUDENT NOTES: personal note ${i + 1}\n${n.body}`))
-          .join("\n\n");
-      if (!all.trim()) throw new Error("No readable text found in the uploads.");
-      // Charge the organize steps now that the real text length is known.
-      const organizeCost = GEM_COST.parsePer30k * parseSteps(all.length);
-      await charge(supabase, organizeCost, "Build study set (organizing)");
-      cost += organizeCost;
-      // One giant structured answer for ~100k characters can outlive the server
-      // request and die silently, so organize in ~30k-character pieces, in
-      // parallel (same 30k unit the organize cost is priced in), and merge the
-      // sections back in the order the material appears. Small uploads stay one call.
-      const pieces = splitForOrganizing(all);
-      const results = await Promise.all(
-        pieces.map((piece) =>
-          withTimeout(
-            aiObject(pieces.length > 1 ? PARSE_PROMPT_PIECE : PARSE_PROMPT, [{ role: "user", content: piece }], ParseSchema),
-            AI_TIMEOUT_MS.organize,
-            "Organizing your study set took too long. Please try again.",
-          ),
-        ),
-      );
-      const parsed = { sections: results.flatMap((r) => r.sections) };
-      if (!parsed.sections.length) throw new Error("The AI could not organize this material. Please try again.");
-
-      // Replace previously generated content
-      await supabase.from("podcasts").delete().eq("exam_id", exam.id);
-      await supabase.from("cards").delete().eq("exam_id", exam.id);
-      await supabase.from("questions").delete().eq("exam_id", exam.id);
-      await supabase.from("sections").delete().eq("exam_id", exam.id);
-      let cp = 0,
-        qp = 0;
-      for (const [i, s] of parsed.sections.entries()) {
-        const { data: sec, error } = await supabase
-          .from("sections")
-          .insert({ exam_id: exam.id, position: i, title: s.title, summary: s.summary })
-          .select("id")
-          .single();
-        if (error || !sec) throw error ?? new Error("save failed");
-        if (s.cards.length)
-          await supabase
-            .from("cards")
-            .insert(s.cards.map((c) => ({ exam_id: exam.id, section_id: sec.id, position: cp++, q: c.q, a: c.a })));
-        if (s.questions.length)
-          await supabase
-            .from("questions")
-            .insert(s.questions.map((c) => ({ exam_id: exam.id, section_id: sec.id, position: qp++, q: c.q, a: c.a })));
-        await supabase
-          .from("podcasts")
-          .insert({ exam_id: exam.id, section_id: sec.id, position: i, title: s.title, detail: s.summary });
-      }
-      await supabase.from("exams").update({ status: "ready" }).eq("id", exam.id);
-      // Push: cards ready. Inert until the APNs sender is configured.
+    const { runBuild } = await import("./study-build.server");
+    const result = await runBuild(context.supabase, data.examId);
+    if (result.ok && result.added) {
       void import("@/lib/push.server").then(({ sendPushToUser }) =>
-        sendPushToUser(context.userId, "StudyLamb", `Your notes just became ${cp} flashcards. Take a look?`)).catch(() => undefined);
-      return { ok: true as const };
-    } catch (e) {
-      const msg = e instanceof Error ? e.message : "Something went wrong.";
-      const refunded = await refund(context.userId, cost, "Build study set", `build:${exam.id}:${buildId}`);
-      await supabase
-        .from("exams")
-        .update({
-          status: "failed",
-          error: refunded ? msg : `${msg} (We also couldn't return the BrainBucks for this failed build - please contact support.)`,
-        })
-        .eq("id", exam.id);
-      return { ok: false as const, error: msg };
+        sendPushToUser(context.userId, "StudyLamb", `Your notes just became ${result.added} flashcards. Take a look?`)).catch(() => undefined);
     }
+    return result;
   });
 
 async function signed(paths: string[]) {
@@ -315,15 +122,15 @@ export const episodeAudio = createServerFn({ method: "POST" })
       if (!p.section_id) throw new Error("This episode needs a chapter first.");
       const { data: cards } = await supabase.from("cards").select("q,a").eq("section_id", p.section_id).order("position");
       const facts = (cards ?? []).map((c) => `Q: ${c.q}\nA: ${c.a}`).join("\n");
-      const script = await withTimeout(aiText(
+      const script = await aiText(
         `Write a short, fun, memorable audio lesson (about 500 words) that a narrator reads aloud. Teach the facts below in a vivid way: a story or scene, analogies, a mnemonic, and 2 quick "pause and recall" questions with the answers given after. Warm, friendly, simple words. Plain text only, no stage directions, no markdown. Use only these facts.`,
         [{ role: "user", content: `Topic: ${p.title}\n${p.detail}\n\n${facts}` }], "script",
-      ), AI_TIMEOUT_MS.script, "Writing the episode took too long. Your BrainBucks were returned; try again.");
+      );
       const chunks = chunkText(script);
       extra = extraEpisodeCost(chunks.length);
       if (extra) await charge(supabase, extra, "Abstract episode (longer)");
       const paths = await mapLimit(chunks, 4, async (c, i) => {
-        const wav = await withTimeout(speech(c), AI_TIMEOUT_MS.clip, "Voicing the episode took too long. Your BrainBucks were returned; try again.");
+        const wav = await speech(c);
         const path = `episodes/${p.exam_id}/${p.id}/${i}.wav`;
         const { error } = await supabaseAdmin.storage.from("audio").upload(path, wav, { contentType: "audio/wav", upsert: true });
         if (error) throw error;
@@ -376,7 +183,7 @@ export const speak = createServerFn({ method: "POST" })
       await mapLimit(chunks, 4, async (c, i) => {
         const path = paths[i];
         if (!missing.has(path)) return;
-        const wav = await withTimeout(speech(c), AI_TIMEOUT_MS.clip, "Reading aloud took too long. Your BrainBucks were returned; try again.");
+        const wav = await speech(c);
         const { error } = await supabaseAdmin.storage.from("audio").upload(path, wav, { contentType: "audio/wav", upsert: true });
         if (error) throw error;
       });
@@ -399,7 +206,7 @@ const SyllabusSchema = z.object({
 /** Read a syllabus and create the classes and major exams it lists. */
 export const processSyllabus = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
-  .inputValidator((d: { name: string; mime: string; text?: string; path?: string }) => d)
+  .inputValidator((d) => z.object({ name: z.string(), mime: z.string(), text: z.string().optional(), path: z.string().optional(), pages: z.array(z.string().nullable()).nullable().optional() }).parse(d))
   .handler(async ({ data, context }) => {
     const { supabase } = context;
     const { aiText, aiObject, toBase64 } = await import("./ai/gateway.server");
@@ -414,15 +221,9 @@ export const processSyllabus = createServerFn({ method: "POST" })
     await charge(supabase, cost, "Read syllabus");
     try {
       let text = data.text ?? "";
-      if (blob) {
-        const b64 = toBase64(new Uint8Array(await blob.arrayBuffer()));
-        const part =
-          data.mime === "application/pdf"
-            ? { type: "file" as const, filename: data.name, data: b64, mediaType: "application/pdf" }
-            : { type: "image" as const, image: new URL(`data:${data.mime};base64,${b64}`) };
-        text = await aiText("Transcribe this syllabus exactly as written. Plain text only.", [
-          { role: "user", content: [part, { type: "text", text: "Transcribe this." }] },
-          ], "transcribe");
+      if (blob && data.path) {
+        const { readUpload } = await import('./read-upload.server');
+        text = await readUpload(supabase, { name: data.name, mime: data.mime, path: data.path, pages: data.pages });
       }
       if (!text.trim()) throw new Error("No readable text found in that syllabus.");
       const parsed = await aiObject(

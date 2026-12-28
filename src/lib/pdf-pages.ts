@@ -14,7 +14,7 @@ export function pageReadsAsText(p: PdfPage) {
   if (s.length < 40) return false;
   const wordish = (s.match(/[\p{L}\p{N}]/gu) ?? []).length;
   if (wordish / s.length < 0.6) return false;
-  if (p.bigImage && s.length < 250) return false;
+  if (p.bigImage) return false; // large diagrams can carry facts absent from even a rich text layer
   return true;
 }
 
@@ -23,4 +23,11 @@ export function pdfAsText(pages: PdfPage[]) {
   if (!pages.length || !pages.every(pageReadsAsText)) return null;
   const text = pages.map((p) => p.text.trim()).filter(Boolean).join("\n\n");
   return text.length ? text : null;
+}
+
+/** Restore library-read and AI-read pages in the original order; reject missing output. */
+export function combinePdfPages(pages: (string | null)[], transcribed: string[]) {
+  if (transcribed.length !== pages.filter(p => p === null).length) throw new Error('Some PDF pages could not be read. Try again.');
+  let at = 0;
+  return pages.map(p => p === null ? transcribed[at++] : p).join('\n\n');
 }
