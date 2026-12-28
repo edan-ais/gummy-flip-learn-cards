@@ -11,16 +11,30 @@ const Inputs = z.object({
 });
 type Client = SupabaseClient<Database>;
 
+const isScanType = (mime: string) => mime === 'application/pdf' || mime.startsWith('image/');
+
+/**
+ * `ai`: bytes the AI reader still has to read. `billed`: original size of every pending PDF or photo.
+ * A PDF or photo pays the reading price whether the device, an earlier read or the AI supplies its words.
+ */
 async function readingSizes(client: Client, inputs: BuildInputs) {
-  const sizes: number[] = [];
+  const ai: number[] = [];
+  const billed: number[] = [];
+  const size = async (path: string, name: string) => {
+    const { data, error } = await client.storage.from('materials').info(path);
+    if (error || !data) throw new Error(`Could not open ${name}.`);
+    if (typeof data.size !== "number") throw new Error(`Could not measure ${name}.`);
+    return data.size;
+  };
   for (const m of inputs.materials) {
-    if (m.extracted_text || !m.storage_path) continue;
-    const { data, error } = await client.storage.from('materials').info(m.read_path ?? m.storage_path);
-    if (error || !data) throw new Error(`Could not open ${m.name}.`);
-    if (typeof data.size !== "number") throw new Error(`Could not measure ${m.name}.`);
-    sizes.push(data.size);
+    if (!m.storage_path) continue;
+    const unread = !m.extracted_text;
+    if (!unread && !isScanType(m.mime)) continue;
+    const original = await size(m.storage_path, m.name);
+    if (unread) ai.push(m.read_path ? await size(m.read_path, m.name) : original);
+    if (unread || isScanType(m.mime)) billed.push(original);
   }
-  return sizes;
+  return { ai, billed };
 }
 
 export async function quoteBuild(client: Client, examId: string) {
@@ -28,9 +42,9 @@ export async function quoteBuild(client: Client, examId: string) {
   if (error) throw new Error(error.message);
   const inputs = Inputs.parse(data);
   if (!inputs.materials.length && !inputs.notes.length) return { initial: 0, organizing: 0, unread: false, sizes: [] as number[] };
-  const sizes = await readingSizes(client, inputs);
+  const { ai: sizes, billed } = await readingSizes(client, inputs);
   const requests = organizeRequests(inputs);
-  return { initial: GEM_COST.parseBase + filesCost(sizes), organizing: sizes.length ? null : organizePrice(requests), unread: !!sizes.length, sizes };
+  return { initial: GEM_COST.parseBase + filesCost(billed), organizing: sizes.length ? null : organizePrice(requests), unread: !!sizes.length, sizes };
 }
 
 export const organizePrice = (requests: { content: string }[]) => requests.reduce((n, r) => n + GEM_COST.parsePer30k * parseSteps(r.content.length), 0);
@@ -47,8 +61,8 @@ export async function runBuild(client: Client, examId: string) {
   const { supabaseAdmin } = await import('@/integrations/supabase/client.server');
   try {
     const { aiObject } = await import('./ai/gateway.server');
-    const sizes = await readingSizes(client, inputs);
-    const { error: chargeError } = await supabaseAdmin.rpc('charge_study_build', { _build: buildId, _step: 'reading', _cost: GEM_COST.parseBase + filesCost(sizes) });
+    const { billed } = await readingSizes(client, inputs);
+    const { error: chargeError } = await supabaseAdmin.rpc('charge_study_build', { _build: buildId, _step: 'reading', _cost: GEM_COST.parseBase + filesCost(billed) });
     if (chargeError) throw new Error(chargeError.message);
     // Read one file at a time: never retain every file's bytes in the Worker.
     for (const m of inputs.materials) {

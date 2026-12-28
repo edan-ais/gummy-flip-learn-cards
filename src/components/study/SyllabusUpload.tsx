@@ -26,7 +26,8 @@ export function SyllabusUpload({ onDone, compact = false }: { onDone: () => Prom
     if (f.size > 25 * 1024 * 1024) return toast.error("That file is over 25 MB.");
     const { file, hash } = await prepareFile(f);
     const reading = await prepareReading(file, hash);
-    const quoted = GEM_COST.parseBase + (reading.readFile ? filesCost([reading.readFile.size]) : 0);
+    const scanType = file.type === "application/pdf" || file.type.startsWith("image/");
+    const quoted = GEM_COST.parseBase + (scanType || reading.readFile ? filesCost([file.size]) : 0);
     if (!(await spend.confirmSpend(quoted))) return;
     setBusy({ startedAt: Date.now(), est: syllabusSeconds(f.size), cost: quoted });
     try {
@@ -39,7 +40,7 @@ export function SyllabusUpload({ onDone, compact = false }: { onDone: () => Prom
         const { error } = await supabase.storage.from("materials").upload(path, reading.readFile, { contentType: reading.readFile.type || undefined });
         if (error) throw error;
       }
-      const r = await run({ data: { name: f.name, mime: f.type || "text/plain", text: text || undefined, path, pages: reading.pages } });
+      const r = await run({ data: { name: f.name, mime: f.type || "text/plain", text: text || undefined, path, pages: reading.pages, fileBytes: file.size } });
       toast.success(`Added ${r.created.length} class${r.created.length === 1 ? "" : "es"} with ${r.created.reduce((n, c) => n + c.exams, 0)} exams from your syllabus.`);
       await onDone();
     } catch (e) {

@@ -25,6 +25,12 @@ describe('incremental build safeguards', () => {
     const rpc = vi.fn().mockResolvedValue({ data: inputs, error: null });
     expect(await quoteBuild(fakeClient(rpc), 'exam')).toMatchObject({ initial: 2, organizing: 4, unread: false });
   });
+  it('charges the reading price for a PDF the device read, without marking it as an AI read', async () => {
+    const pdf = { materials: [{ id: 'p', name: 'Chapter.pdf', mime: 'application/pdf', extracted_text: 'Water evaporates.', storage_path: 'u/chapter.pdf' }], notes: [], context: [] };
+    const rpc = vi.fn().mockResolvedValue({ data: pdf, error: null });
+    const client = { rpc, storage: { from: () => ({ info: async () => ({ data: { size: 12 * 1024 * 1024 }, error: null }) }) } } as unknown as SupabaseClient<Database>;
+    expect(await quoteBuild(client, 'exam')).toEqual({ initial: 2 + 2 * 3, organizing: 4, unread: false, sizes: [] });
+  });
   it('saves new content with one atomic append and never deletes old content', async () => {
     const rpc = vi.fn().mockResolvedValueOnce({ data: { id: 'build', inputs }, error: null }).mockResolvedValue({ error: null });
     const sections = [{ title: 'Water', summary: 'Water changes state.', cards: [{ q: 'What evaporates?', a: 'Water.' }], questions: [] }];

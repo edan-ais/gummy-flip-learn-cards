@@ -206,7 +206,7 @@ const SyllabusSchema = z.object({
 /** Read a syllabus and create the classes and major exams it lists. */
 export const processSyllabus = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
-  .inputValidator((d) => z.object({ name: z.string(), mime: z.string(), text: z.string().optional(), path: z.string().optional(), pages: z.array(z.string().nullable()).nullable().optional() }).parse(d))
+  .inputValidator((d) => z.object({ name: z.string(), mime: z.string(), text: z.string().optional(), path: z.string().optional(), pages: z.array(z.string().nullable()).nullable().optional(), fileBytes: z.number().int().nonnegative().optional() }).parse(d))
   .handler(async ({ data, context }) => {
     const { supabase } = context;
     const { aiText, aiObject, toBase64 } = await import("./ai/gateway.server");
@@ -217,7 +217,10 @@ export const processSyllabus = createServerFn({ method: "POST" })
       if (r.error || !r.data) throw new Error("Could not open that file.");
       blob = r.data;
     }
-    const cost = GEM_COST.parseBase + GEM_COST.parsePer30k * Math.max(0, parseSteps((data.text ?? "").length) - 1) + (blob ? filesCost([blob.size]) : 0);
+    // A PDF or photo pays the reading price even when its words were read on the device (at least one step).
+    const scanType = data.mime === "application/pdf" || data.mime.startsWith("image/");
+    const billedBytes = scanType ? Math.max(1, blob?.size ?? 0, data.fileBytes ?? 0) : (blob?.size ?? 0);
+    const cost = GEM_COST.parseBase + GEM_COST.parsePer30k * Math.max(0, parseSteps((data.text ?? "").length) - 1) + (billedBytes ? filesCost([billedBytes]) : 0);
     await charge(supabase, cost, "Read syllabus");
     try {
       let text = data.text ?? "";
