@@ -44,14 +44,15 @@ jobs:
         env:
           BUILD_NUMBER: ${{ inputs.build_number }}
           GOMARKETME_API_KEY: ${{ secrets.GOMARKETME_API_KEY }}
-          SIDESHIFT_APP_KEY: ${{ secrets.SIDESHIFT_APP_KEY }}
+          # Public SDK key, meant to ship inside the app.
+          SIDESHIFT_APP_KEY: ss_pixel_8jgm8wOtGcfKrYvASTVFM4qZa8GNf9hm
         run: |
           set -euo pipefail
           [[ "$BUILD_NUMBER" =~ ^[1-9][0-9]*$ ]]
           npx cap sync ios
           test -n "$GOMARKETME_API_KEY" || { echo "GOMARKETME_API_KEY secret is missing"; exit 1; }
           /usr/libexec/PlistBuddy -c "Add :GoMarketMeAPIKey string $GOMARKETME_API_KEY" ios/App/App/Info.plist
-          test -n "$SIDESHIFT_APP_KEY" || { echo "SIDESHIFT_APP_KEY secret is missing"; exit 1; }
+          test -n "$SIDESHIFT_APP_KEY" || { echo "SIDESHIFT_APP_KEY is missing"; exit 1; }
           /usr/libexec/PlistBuddy -c "Add :SideShiftAppKey string $SIDESHIFT_APP_KEY" ios/App/App/Info.plist
           sed -i '' -E 's/IPHONEOS_DEPLOYMENT_TARGET = 1[0-4]\.0/IPHONEOS_DEPLOYMENT_TARGET = 15.0/g' ios/App/App.xcodeproj/project.pbxproj ios/App/Pods/Pods.xcodeproj/project.pbxproj
           # The app only talks HTTPS to Apple and its own server: standard exempt encryption.
