@@ -1,3 +1,5 @@
+import { LEVELS, type Level } from "./levels";
+
 /** Starter quests: one-time goals with a small BrainBucks prize. Progress is counted on the server from real activity. */
 export type QuestId =
   | "class" | "set" | "notes" | "reviews10" | "reviews50" | "podcast" | "exam" | "note" | "streak3" | "streak7";
@@ -16,3 +18,12 @@ export const QUESTS: { id: QuestId; name: string; goal: number }[] = [
   { id: "streak3", name: "Study 3 days in a row", goal: 3 },
   { id: "streak7", name: "Study 7 days in a row", goal: 7 },
 ];
+
+/** The same quests with the review targets set for the student's level. */
+export function questsFor(level: Level) {
+  const [first, second] = LEVELS[level].reviews;
+  return QUESTS.map((q) => {
+    const goal = q.id === "reviews10" ? first : q.id === "reviews50" ? second : null;
+    return goal === null ? q : { ...q, goal, name: `Review ${goal} cards` };
+  });
+}

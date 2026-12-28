@@ -4,6 +4,7 @@
 // reschedules, so nothing here can go stale while the app is closed.
 // Events that can happen while the app is closed (cards or audio finishing
 // server-side, friend and class activity) are NOT here: those need real push.
+import { LEVELS, levelFor } from "./levels";
 import { supabase } from "@/integrations/supabase/client";
 import { ALL_FOODS } from "@/lib/foods";
 import { type CheckinState } from "@/lib/checkin";
@@ -165,7 +166,7 @@ export async function gatherSmartInput(now = new Date()): Promise<SmartInput | n
   const examList = (exams ?? []) as ExamRow[];
   const examTitle = new Map(examList.map((e) => [e.id, e.title]));
   const settings = (profile?.settings ?? {}) as { dailyGoal?: number; checkin?: CheckinState };
-  const dailyGoal = Math.max(1, settings.dailyGoal ?? 20);
+  const dailyGoal = Math.max(1, settings.dailyGoal ?? LEVELS[levelFor(u.user.user_metadata?.age)].dailyGoal);
 
   // An app open is itself today's check-in (any app action counts), and this refresh only
   // runs on an open. Counting it here avoids racing the separate check-in write: without

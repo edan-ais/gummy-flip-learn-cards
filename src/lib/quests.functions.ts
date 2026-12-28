@@ -1,7 +1,8 @@
 import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
-import { QUESTS, QUEST_PRIZE, type QuestId } from "./quests";
+import { QUESTS, QUEST_PRIZE, questsFor, type QuestId } from "./quests";
+import { levelFor } from "./levels";
 
 const dayKey = (d: Date) => `${d.getUTCFullYear()}-${d.getUTCMonth()}-${d.getUTCDate()}`;
 
@@ -40,9 +41,15 @@ async function claimed(userId: string): Promise<string[]> {
   return Array.isArray(q.claimed) ? q.claimed : [];
 }
 
+async function questList(userId: string) {
+  const { supabaseAdmin: db } = await import("@/integrations/supabase/client.server");
+  const { data } = await db.auth.admin.getUserById(userId);
+  return questsFor(levelFor(data.user?.user_metadata?.age));
+}
+
 const view = async (userId: string) => {
-  const [p, c] = await Promise.all([progress(userId), claimed(userId)]);
-  return QUESTS.map((q) => ({ id: q.id, value: Math.min(p[q.id], q.goal), claimed: c.includes(q.id) }));
+  const [list, p, c] = await Promise.all([questList(userId), progress(userId), claimed(userId)]);
+  return list.map((q) => ({ id: q.id, name: q.name, goal: q.goal, value: Math.min(p[q.id], q.goal), claimed: c.includes(q.id) }));
 };
 
 export const getQuests = createServerFn({ method: "POST" })
@@ -54,7 +61,7 @@ export const claimQuest = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
   .inputValidator((d) => z.object({ id: z.enum(QUESTS.map((q) => q.id) as [QuestId, ...QuestId[]]) }).parse(d))
   .handler(async ({ data, context }) => {
-    const quest = QUESTS.find((q) => q.id === data.id)!;
+    const quest = (await questList(context.userId)).find((q) => q.id === data.id)!;
     const p = await progress(context.userId);
     if (p[quest.id] < quest.goal) throw new Error("That quest isn't finished yet.");
     const { supabaseAdmin: db } = await import("@/integrations/supabase/client.server");

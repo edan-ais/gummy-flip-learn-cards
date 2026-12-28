@@ -1,5 +1,6 @@
 import { createContext, useContext, useEffect, useRef, useState, type ReactNode } from "react";
 import { supabase } from "@/integrations/supabase/client";
+import { LEVELS, levelFor, type Level } from "@/lib/levels";
 
 export type Settings = {
   spaced: boolean;
@@ -35,8 +36,8 @@ export const DEFAULTS: Settings = {
   chunkSize: 5,
 };
 
-type Ctx = { s: Settings; set: (p: Partial<Settings>) => void; ready: boolean };
-const SettingsCtx = createContext<Ctx>({ s: DEFAULTS, set: () => {}, ready: false });
+type Ctx = { s: Settings; set: (p: Partial<Settings>) => void; ready: boolean; level: Level };
+const SettingsCtx = createContext<Ctx>({ s: DEFAULTS, set: () => {}, ready: false, level: "college" });
 export const useSettings = () => useContext(SettingsCtx);
 
 export function applySettings(s: Settings) {
@@ -52,11 +53,15 @@ export function SettingsProvider({ children }: { children: ReactNode }) {
   const [s, setS] = useState<Settings>(DEFAULTS);
   const [ready, setReady] = useState(false);
   const [uid, setUid] = useState<string | null>(null);
+  const [level, setLevel] = useState<Level>("college");
+  const loads = useRef(0);
   const saves = useRef<Promise<void>>(Promise.resolve());
   const queued = useRef<Settings | null>(null);
 
   useEffect(() => {
-    const load = async (id: string | null) => {
+    const load = async (user: { id: string; user_metadata?: Record<string, unknown> } | null) => {
+      const run = ++loads.current;
+      const id = user?.id ?? null;
       setUid(id);
       if (!id) return setReady(true);
       const { data } = await supabase
@@ -64,17 +69,25 @@ export function SettingsProvider({ children }: { children: ReactNode }) {
         .select("settings")
         .eq("id", id)
         .maybeSingle();
+      // A newer load (the age is saved just after sign-up) wins over a slower older one.
+      if (run !== loads.current) return;
+      const mine = levelFor(user?.user_metadata?.age);
+      const { dailyGoal, chunkSize } = LEVELS[mine];
+      setLevel(mine);
+      // Level sets the starting point; anything the student has chosen themselves stays.
       setS({
         ...DEFAULTS,
+        dailyGoal,
+        chunkSize,
         ...((data?.settings as Partial<Settings>) ?? {}),
         readAloud: true,
         font: "lexend",
       });
       setReady(true);
     };
-    supabase.auth.getSession().then(({ data }) => load(data.session?.user.id ?? null));
+    supabase.auth.getSession().then(({ data }) => load(data.session?.user ?? null));
     const { data: sub } = supabase.auth.onAuthStateChange((e, session) => {
-      if (e === "SIGNED_IN" || e === "SIGNED_OUT") load(session?.user.id ?? null);
+      if (e === "SIGNED_IN" || e === "SIGNED_OUT" || e === "USER_UPDATED") load(session?.user ?? null);
     });
     return () => sub.subscription.unsubscribe();
   }, []);
@@ -112,5 +125,5 @@ export function SettingsProvider({ children }: { children: ReactNode }) {
       return next;
     });
   };
-  return <SettingsCtx.Provider value={{ s, set, ready }}>{children}</SettingsCtx.Provider>;
+  return <SettingsCtx.Provider value={{ s, set, ready, level }}>{children}</SettingsCtx.Provider>;
 }
