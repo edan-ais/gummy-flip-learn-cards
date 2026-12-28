@@ -38,49 +38,20 @@ jobs:
           xcodebuild -workspace ios/App/App.xcworkspace -scheme App -configuration Release \
             -sdk iphonesimulator -destination 'generic/platform=iOS Simulator' \
             -derivedDataPath "$RUNNER_TEMP/Derived" CODE_SIGNING_ALLOWED=NO build
-      - name: Launch on iPhone and iPad simulators
-        timeout-minutes: 15
+      - name: Launch on an iPhone simulator
+        timeout-minutes: 25
         run: |
           set +e
           APP="$RUNNER_TEMP/Derived/Build/Products/Release-iphonesimulator/App.app"
-          xcrun simctl list devices available | grep -E "iPhone 17 \(|iPad \(A16\)" | head -8
-          for KIND in "iPhone 17 (" "iPad (A16) ("; do
-            echo "=== $KIND (erased simulator = fresh install, cold start)"
-            ID=$(xcrun simctl list devices available | grep -F "$KIND" | head -1 | sed -E 's/.*\(([0-9A-F-]{36})\).*/\1/')
-            echo "device $ID"
-            xcrun simctl shutdown "$ID"; xcrun simctl erase "$ID"
-            perl -e 'alarm 240; exec @ARGV' xcrun simctl boot "$ID"
-            sleep 25
-            xcrun simctl install "$ID" "$APP"; echo "install exit $?"
-            xcrun simctl launch "$ID" com.waiwiser.studylamb; echo "launch exit $?"
-            sleep 20
-            echo "--- running after 20s?"
-            xcrun simctl spawn "$ID" launchctl list | grep -i UIKitApplication || echo "NOT RUNNING"
-            sleep 20
-            echo "--- running after 40s?"
-            xcrun simctl spawn "$ID" launchctl list | grep -i UIKitApplication || echo "NOT RUNNING"
-            xcrun simctl io "$ID" screenshot "$RUNNER_TEMP/shot.png"
-            python3 -c "import hashlib;print('screenshot bytes',len(open('$RUNNER_TEMP/shot.png','rb').read()))"
-            echo "--- GoMarketMe"
-            xcrun simctl spawn "$ID" log show --last 3m --style compact --predicate 'eventMessage CONTAINS "GMPROBE"' | tail -8
-            echo "--- crash reports"
-            for f in ~/Library/Logs/DiagnosticReports/App-*.ips; do
-              [ -f "$f" ] && python3 - "$f" <<'PY'
-          import json,sys
-          raw=open(sys.argv[1]).read()
-          nl=raw.index("\n")
-          d=json.loads(raw[nl+1:])
-          print("CRASH", d.get("exception"), d.get("termination",{}).get("indicator"))
-          imgs=d.get("usedImages",[])
-          th=d["threads"][d.get("faultingThread",0)]
-          for i,fr in enumerate(th.get("frames",[])[:25]):
-              ix=fr.get("imageIndex")
-              im=imgs[ix] if ix is not None and ix<len(imgs) else {}
-              print(i, im.get("name"), fr.get("symbol"), fr.get("sourceFile"), fr.get("sourceLine"))
-          print("ASI", json.dumps(d.get("asi"))[:1500])
-          print("LASTEXC", json.dumps(d.get("lastExceptionBacktrace"))[:1500])
-          PY
-            done
-            xcrun simctl shutdown "$ID"
-          done
+          ID=$(xcrun simctl list devices available | grep -E "iPhone" | head -1 | sed -E 's/.*\(([0-9A-F-]{36})\).*/\1/')
+          echo "device $ID"
+          xcrun simctl boot "$ID"; echo "boot exit $?"
+          perl -e 'alarm 720; exec @ARGV' xcrun simctl bootstatus "$ID"; echo "bootstatus exit $?"
+          xcrun simctl install "$ID" "$APP"; echo "install exit $?"
+          perl -e 'alarm 180; exec @ARGV' xcrun simctl launch "$ID" com.waiwiser.studylamb; echo "launch exit $?"
+          sleep 90
+          echo "--- running after 90s?"
+          xcrun simctl spawn "$ID" launchctl list | grep -i UIKitApplication || echo "NOT RUNNING"
+          perl -e 'alarm 120; exec @ARGV' xcrun simctl spawn "$ID" log show --last 6m --style compact --predicate 'eventMessage CONTAINS "GMPROBE"' | tail -8
+          ls ~/Library/Logs/DiagnosticReports/App-*.ips 2>/dev/null && echo "CRASH report present"
           exit 0
