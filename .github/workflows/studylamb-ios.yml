@@ -108,6 +108,12 @@ jobs:
             CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO archive
           # An unsigned archive carries no entitlements. Stamp them with an ad-hoc signature; the export step re-signs for Apple.
           APP="$RUNNER_TEMP/StudyLamb.xcarchive/Products/Applications/App.app"
+          # Binary SDK frameworks (GoMarketMe) arrive with their vendor's signature, which Apple rejects on upload.
+          # Replace it here so the export step signs every framework with our distribution certificate.
+          for fw in "$APP"/Frameworks/*; do
+            [ -e "$fw" ] || continue
+            codesign --force --sign - "$fw"
+          done
           for pair in "$APP/AppClips/StudyLambClip.app:ios-extras/Clip/Clip.entitlements" "$APP/PlugIns/StudyLambWidgets.appex:ios-extras/Widgets/Widgets.entitlements" "$APP:ios/App/App/App.entitlements"; do
             bundle="${pair%%:*}"; ent="${pair##*:}"
             sed "s/\$(AppIdentifierPrefix)/$TEAM_ID./g" "$ent" > "$RUNNER_TEMP/ent.plist"
@@ -152,6 +158,10 @@ jobs:
           echo "main executable sdk: $EXESDK"
           [ -n "$EXESDK" ] && [ "${EXESDK%%.*}" -ge 27 ] || { echo "Executable SDK $EXESDK is older than 27"; exit 1; }
           codesign --verify --deep --strict "$SIGNED_APP"
+          for fw in "$SIGNED_APP"/Frameworks/*; do
+            [ -e "$fw" ] || continue
+            codesign -dvv "$fw" 2>&1 | grep -q '^Authority=Apple' || { echo "Not signed for distribution: $(basename "$fw")"; codesign -dvv "$fw" || true; exit 1; }
+          done
           DIGEST=$(shasum -a 256 "$IPA" | awk '{print $1}')
           echo "verified ipa sha256: $DIGEST"
           # Upload that same verified file, digest-rechecked so only these bits can ship.
