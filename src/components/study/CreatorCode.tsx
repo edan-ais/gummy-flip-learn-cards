@@ -19,8 +19,8 @@ export function CreatorCode() {
   const apply = async () => {
     setBusy(true);
     try {
-      await redeemCreatorCode(code, age);
-      toast.success("Creator code added.");
+      const confirmed = await redeemCreatorCode(code, age);
+      toast.success(confirmed ? "Creator code added." : "Creator code saved.");
       setOpen(false);
     } catch {
       toast.error("That code didn't work. Check it and try again.");

@@ -43,7 +43,7 @@ class StudyLambGrowthPlugin : Plugin() {
         scope.launch {
             try {
                 GoMarketMe.redeemReferralCode(code)
-                call.resolve()
+                call.resolve(JSObject().put("confirmed", true))
             } catch (e: Exception) {
                 call.reject("Code not accepted")
             }

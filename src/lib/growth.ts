@@ -1,12 +1,12 @@
 /**
- * Native-only extras in the iPhone and Android apps: GoMarketMe creator codes and the system contact picker.
+ * Native-only extras in the iPhone and Android apps: GoMarketMe and SideShift creator tracking and the system contact picker.
  * Older app versions do not have the plugin, so every call is guarded and safe on the web.
  */
 import { Capacitor, registerPlugin } from "@capacitor/core";
 
 type Growth = {
   start(): Promise<{ started: boolean }>;
-  redeemCode(o: { code: string }): Promise<void>;
+  redeemCode(o: { code: string }): Promise<{ confirmed: boolean }>;
   syncPurchases(): Promise<void>;
   pickContacts(): Promise<{ phones: string[] }>;
 };
@@ -26,9 +26,10 @@ export function startCreatorTracking(age: unknown): Promise<boolean> {
   return started;
 }
 
-export async function redeemCreatorCode(code: string, age: unknown): Promise<void> {
+/** False means the code was saved but could not be checked on the spot. */
+export async function redeemCreatorCode(code: string, age: unknown): Promise<boolean> {
   if (!(await startCreatorTracking(age))) throw new Error("Creator codes aren't available right now.");
-  await plugin.redeemCode({ code: code.trim() });
+  return (await plugin.redeemCode({ code: code.trim() })).confirmed;
 }
 
 /** Report a finished store purchase. Never blocks or fails the purchase itself. */
