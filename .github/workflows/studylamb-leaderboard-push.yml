@@ -3,13 +3,12 @@ name: StudyLamb leaderboard push
 # the scoped endpoint POST /api/leaderboard-push on the existing server.
 # Least privilege by design: the only secret here is LEADERBOARD_JOB_SECRET, a
 # single-purpose token that can trigger this one job and nothing else. No
-# database keys, no APNs keys in this repo. The job itself stays inert until
-# the server has the secret configured, and the schedule stays commented out
-# until Edan approves the cadence; run it by hand meanwhile.
+# database keys, no APNs keys in this repo. Runs hourly since the 1.0.1
+# App Store release; it can also be run by hand.
 on:
   workflow_dispatch:
-  # schedule:
-  #   - cron: "17 * * * *"
+  schedule:
+    - cron: "17 * * * *"
 permissions:
   contents: read
 jobs:
