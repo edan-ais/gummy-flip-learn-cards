@@ -3,6 +3,16 @@ export function studySetSeconds(fileBytes: number[], chars = 0) {
   const mb = fileBytes.reduce((a, b) => a + b, 0) / (1024 * 1024);
   return Math.round(25 + fileBytes.length * 6 + mb * 12 + (chars / 10_000) * 4);
 }
+/** Background build time: pages the AI has to read, then about one writing round per 120k characters. */
+export function expectedBuildSeconds(pagesToRead: number, chars: number) {
+  const read = pagesToRead > 0 ? 8 + pagesToRead * 4 : 0;
+  // Unread pages hold about 2,000 characters each.
+  const text = chars + pagesToRead * 2000;
+  const pieces = Math.max(1, Math.ceil(text / 30_000));
+  const biggest = Math.min(30_000, text);
+  return Math.round(10 + read + Math.ceil(pieces / 4) * (20 + (biggest / 1000) * 3));
+}
+
 export const EPISODE_SECONDS = 50;
 export const syllabusSeconds = (bytes: number) => Math.round(20 + (bytes / (1024 * 1024)) * 10);
 

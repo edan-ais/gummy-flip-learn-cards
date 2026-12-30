@@ -6,15 +6,16 @@ import { Button } from "@/components/ui/button";
 import { FIRST_OFFERS, GEM_PACKS } from "@/lib/gems";
 import { supabase } from "@/integrations/supabase/client";
 import { useGems, actionError } from "@/lib/gems-client";
+import { APP_STORE_URL, GOOGLE_PLAY_URL } from "@/lib/stores";
 import { restoreStorePurchases, buyAndRedeem, isStoreApp, loadApplePrices, storeName, type ApplePrice } from "@/lib/iap";
 import { redeemApplePurchase, redeemGooglePurchase } from "@/lib/iap.functions";
 import { CreatorCode } from "@/components/study/CreatorCode";
 
-/** In the iPhone and Android apps packs are in-app purchases; on the web purchases are not open yet. */
+/** In the iPhone and Android apps packs are in-app purchases; the web only points to the apps. */
 export function BrainBucksPacks({ only, onPurchased }: { only?: string; onPurchased?: () => void } = {}) {
   const [ios, setIos] = useState(false);
   useEffect(() => setIos(isStoreApp()), []);
-  return ios ? <ApplePacks only={only} onPurchased={onPurchased} /> : <WebPacks only={only} />;
+  return ios ? <ApplePacks only={only} onPurchased={onPurchased} /> : <WebPacks />;
 }
 
 function RestoreButton() {
@@ -36,14 +37,10 @@ function RestoreButton() {
   return <Button variant="ghost" className="brainbucks-restore" disabled={busy} onClick={() => void go()}>{busy ? <Loader2 className="animate-spin" size={16} /> : <RotateCcw size={16} />} Restore Purchases</Button>;
 }
 
-function WebPacks({ only }: { only?: string }) {
+/** The website sells nothing: BrainBucks are only sold inside the iPhone and Android apps. */
+function WebPacks() {
   return <div className="brainbucks-packs">
-    {GEM_PACKS.filter((p) => !only || p.id === only).map((pack) => <Button key={pack.id} variant="outline" className="brainbucks-pack" onClick={() => toast("Purchases aren't available yet. No payment was taken.")}>
-      <Banknote className="gem-icon" size={22} />
-      <span>{pack.gems} BrainBucks</span>
-      <strong>${pack.priceUsd.toFixed(2)}</strong>
-    </Button>)}
-    <p className="caption">Purchases coming soon</p>
+    <p className="caption">BrainBucks are sold in the StudyLamb app for <a className="underline" href={APP_STORE_URL}>iPhone</a> and <a className="underline" href={GOOGLE_PLAY_URL}>Android</a>.</p>
   </div>;
 }
 
@@ -95,7 +92,6 @@ export function OfferPacks({ onPurchased }: { onPurchased?: () => void }) {
   useEffect(() => { if (ios) loadApplePrices().then(setPrices).catch(() => setPrices({})); }, [ios]);
 
   const buy = async (id: string, gems: number) => {
-    if (!ios) return toast("Purchases aren't available yet. No payment was taken.");
     setBusy(id);
     try {
       const { data } = await supabase.auth.getUser();
@@ -112,14 +108,15 @@ export function OfferPacks({ onPurchased }: { onPurchased?: () => void }) {
     }
   };
 
+  if (!ios) return <WebPacks />;
   return <div className="brainbucks-packs">
-    {FIRST_OFFERS.map((o) => <Button key={o.id} variant="outline" className="brainbucks-pack" disabled={busy !== null || (ios && !prices?.[o.id])} onClick={() => void buy(o.id, o.gems)}>
+    {FIRST_OFFERS.map((o) => <Button key={o.id} variant="outline" className="brainbucks-pack" disabled={busy !== null || !prices?.[o.id]} onClick={() => void buy(o.id, o.gems)}>
       {busy === o.id ? <Loader2 className="animate-spin" size={22} /> : <Banknote className="gem-icon" size={22} />}
       <span><b>{o.name}</b><br />{o.gems} BrainBucks <small>({o.note})</small></span>
-      <strong>{ios ? prices?.[o.id] ?? "…" : `$${o.usd.toFixed(2)}`}</strong>
+      <strong>{prices?.[o.id] ?? "…"}</strong>
     </Button>)}
-    {ios && <CreatorCode />}
-    {ios && <RestoreButton />}
-    <p className="caption">{ios ? `One-time offers. Handled by ${storeName()} and added right away.` : "Purchases coming soon"}</p>
+    <CreatorCode />
+    <RestoreButton />
+    <p className="caption">{`One-time offers. Handled by ${storeName()} and added right away.`}</p>
   </div>;
 }

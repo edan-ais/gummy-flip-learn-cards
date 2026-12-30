@@ -1,9 +1,7 @@
 import { createServerFn } from "@tanstack/react-start";
 import { getRequest } from "@tanstack/react-start/server";
 import { z } from "zod";
-import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
-import { GEM_PACKS } from "./gems";
-import { CHECKOUT_ENABLED, PRIMARY_ORIGIN, chargeSucceeded, hublAction } from "./hubl";
+import { PRIMARY_ORIGIN, hublAction } from "./hubl";
 
 const GENERIC = { ok: true, message: "If that email can use StudyLamb, a message is on its way." };
 
@@ -83,29 +81,4 @@ export const studyPasswordReset = createServerFn({ method: "POST" })
       console.error("studylamb reset mail failed", e instanceof Error ? e.message : "unknown");
     }
     return GENERIC;
-  });
-
-export const buyBrainBucks = createServerFn({ method: "POST" })
-  .middleware([requireSupabaseAuth])
-  .inputValidator((d) => z.object({ packId: z.string(), paymentToken: z.string().min(8).max(500) }).parse(d))
-  .handler(async ({ data, context }) => {
-    if (!CHECKOUT_ENABLED) throw new Error("Purchases aren't available yet. No payment was taken.");
-    const pack = GEM_PACKS.find((p) => p.id === data.packId);
-    if (!pack) throw new Error("That pack isn't available.");
-    const orderId = crypto.randomUUID();
-    const res = await hublAction<{ ok?: boolean; status?: string; transaction_id?: string }>("charge_card", {
-      amount_cents: Math.round(pack.priceUsd * 100),
-      payment_token: data.paymentToken,
-      source_app: "storefront",
-      source_ref_id: `studylamb-${orderId}`,
-      source_ref_type: "studylamb_brainbucks",
-      customer_email: context.claims.email,
-    });
-    if (!chargeSucceeded(res)) throw new Error("Not yet. The card didn't go through, and no BrainBucks were used.");
-    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
-    const { error } = await supabaseAdmin.rpc("credit_gems", {
-      _user: context.userId, _amount: pack.gems, _reason: `Bought ${pack.gems} BrainBucks`, _ref: `hublpay:${res.transaction_id}`,
-    });
-    if (error) throw new Error("Payment went through but BrainBucks are delayed. We'll add them shortly.");
-    return { ok: true, gems: pack.gems };
   });

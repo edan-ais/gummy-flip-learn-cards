@@ -1,13 +1,12 @@
 import { createFileRoute, Link, useRouter } from "@tanstack/react-router";
-import { useSuspenseQuery, useQueryClient, useMutation } from "@tanstack/react-query";
+import { useSuspenseQuery, useQueryClient, useMutation, useQuery } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { ClipboardCheck, RefreshCw, Target, AlertCircle, Pencil, ChevronDown, ChevronRight, MoreHorizontal, NotebookText } from "lucide-react";
 import { toast } from "sonner";
-import { TaskProgress } from "@/components/study/TaskProgress";
-import { studySetSeconds } from "@/lib/progress-estimate";
+import { BuildProgress, type BuildStage } from "@/components/study/BuildProgress";
 import { actionError, useSpendGuard } from "@/lib/gems-client";
-import { examQuery, useLessonPlan } from "@/lib/exam-data";
+import { buildQuery, examQuery, useLessonPlan } from "@/lib/exam-data";
 import { useSettings } from "@/lib/settings";
 import { processExam, quoteStudyBuild } from "@/lib/study.functions";
 import { LowBalanceNudge } from "@/lib/gems-client";
@@ -58,21 +57,38 @@ function ExamHome() {
   const newCount = lp.fresh;
   const own = !data.exam.is_sample;
 
+  const { data: build } = useQuery({ ...buildQuery(examId), enabled: own });
+  const running = build?.status === "running" ? build : null;
+  // When the server finishes (or gives up), pull the new cards or the reason onto this screen.
+  const wasRunning = useRef(false);
+  useEffect(() => {
+    const stale = data.exam.status === "processing" && build && build.status !== "running";
+    if (build?.status === "running") wasRunning.current = true;
+    else if (build && (wasRunning.current || stale)) {
+      if (wasRunning.current && build.status === "completed") toast.success("Your study set is ready. Next: start with Cards.");
+      if (wasRunning.current && build.status === "failed" && data.cards.length > 0) toast.error("Lamby couldn't add those pages. Your BrainBucks were returned.");
+      wasRunning.current = false;
+      void qc.invalidateQueries({ queryKey: ["exam", examId] });
+      void qc.invalidateQueries({ queryKey: ["courses"] });
+      void qc.invalidateQueries({ queryKey: ["gems"] });
+    }
+  }, [build?.status, data.exam.status]);
+  const progress = running && (
+    <BuildProgress stage={running.phase as BuildStage} startedAt={new Date(running.created_at).getTime()} expectedSeconds={running.expected_seconds} compact={data.cards.length > 0} />
+  );
+
   // Memorization sets use the same home; only the study screen and the materials editor differ.
   const script = isScript(data.materials);
 
-  if (data.exam.status !== "ready")
+  // While more pages are added to a finished set, the cards stay usable below a small progress bar.
+  if (data.exam.status !== "ready" && !(data.exam.status === "processing" && data.cards.length > 0))
     return (
       <main className="page">
         {spend.dialog}
         <div className="gummy-card flex flex-col items-center gap-3 py-10 text-center">
           {data.exam.status === "failed" ? <AlertCircle className="text-destructive" size={36} /> : null}
-          <h1 className="text-lg font-extrabold">{data.exam.status === "failed" ? "We couldn't build this study set" : "Building your study set"}</h1>
-          {data.exam.status !== "failed" && (
-            <div className="w-full max-w-md px-4">
-              <TaskProgress label="Reading and organizing" startedAt={new Date(data.exam.created_at).getTime()} estSeconds={studySetSeconds(data.materials.map(() => 1024 * 1024))} />
-            </div>
-          )}
+          <h1 className="text-lg font-extrabold">{data.exam.status === "failed" ? "We couldn't build this study set" : running ? "Building your study set" : "Not built yet"}</h1>
+          {progress && <div className="w-full max-w-md px-4">{progress}</div>}
           {data.exam.error && (
             <p className="text-sm text-muted-foreground">
               {data.exam.error.includes("NOT_ENOUGH_GEMS") ? (
@@ -82,6 +98,7 @@ function ExamHome() {
               )}
             </p>
           )}
+          {!running && (
           <button
             className="gummy-btn"
             data-variant="primary"
@@ -93,14 +110,16 @@ function ExamHome() {
                 if (!(await spend.confirmSpend(q.initial + (q.organizing ?? 0)))) return;
                 const r = await retry({ data: { examId } });
                 if (!r.ok) actionError(r.error, "We couldn't build this study set.");
+                await qc.invalidateQueries({ queryKey: ["build", examId] });
                 await qc.invalidateQueries({ queryKey: ["exam", examId] });
                 await router.invalidate();
               } catch (e) { actionError(e, "We couldn't add those materials."); }
               finally { setBusy(false); }
             }}
           >
-            <RefreshCw size={16} /> {busy ? "Working…" : "Try again"}
+            <RefreshCw size={16} /> {busy ? "Starting…" : data.exam.status === "failed" ? "Try again" : "Build it"}
           </button>
+          )}
         </div>
         <ClassManager courseId={data.exam.course_id} examId={examId} />
       </main>
@@ -113,6 +132,7 @@ function ExamHome() {
   return (
     <main className="page today-home">
       <LowBalanceNudge />
+      {progress && <div className="gummy-card mb-3 p-3">{progress}</div>}
       <section className="today-card" aria-label="Today">
         <h1 className="page-title today-title">{data.exam.title}</h1>
         <span className="today-lamby"><ClassArtwork title={data.exam.course?.title ?? data.exam.title} sample={data.exam.is_sample} /></span>

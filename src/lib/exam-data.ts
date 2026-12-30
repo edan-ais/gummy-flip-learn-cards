@@ -129,3 +129,13 @@ export function useLessonPlan<T extends { id: string }>(data: ExamBundle, items:
   const { s } = useSettings();
   return lessonPlan(items, data.states, data.plan, s.dailyGoal, data.today);
 }
+
+/** The latest build for a study set; checks every few seconds only while one is running. */
+export const buildQuery = (examId: string) =>
+  queryOptions({
+    queryKey: ["build", examId],
+    queryFn: async () =>
+      (await supabase.from("study_builds").select("id,status,phase,expected_seconds,created_at").eq("exam_id", examId).order("created_at", { ascending: false }).limit(1).maybeSingle()).data,
+    staleTime: 0,
+    refetchInterval: (q) => (q.state.data?.status === "running" ? 3000 : false),
+  });

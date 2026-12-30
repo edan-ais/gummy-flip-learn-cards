@@ -34,6 +34,7 @@ import { Route as AuthenticatedStreakRouteImport } from './routes/_authenticated
 import { Route as AuthenticatedSubscriptionRouteImport } from './routes/_authenticated/subscription'
 import { Route as ApiFamilyTopupRouteImport } from './routes/api/family-topup'
 import { Route as ApiLeaderboardPushRouteImport } from './routes/api/leaderboard-push'
+import { Route as ApiStudyBuildRouteImport } from './routes/api/study-build'
 import { Route as AuthConfirmRouteImport } from './routes/auth_.confirm'
 import { Route as AuthenticatedExamExamIdRouteImport } from './routes/_authenticated/exam.$examId'
 import { Route as AuthenticatedExamsNewRouteImport } from './routes/_authenticated/exams.new'
@@ -171,6 +172,11 @@ const ApiLeaderboardPushRoute = ApiLeaderboardPushRouteImport.update({
   path: '/api/leaderboard-push',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ApiStudyBuildRoute = ApiStudyBuildRouteImport.update({
+  id: '/api/study-build',
+  path: '/api/study-build',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const AuthConfirmRoute = AuthConfirmRouteImport.update({
   id: '/auth_/confirm',
   path: '/auth/confirm',
@@ -253,6 +259,7 @@ export interface FileRoutesByFullPath {
   '/subscription': typeof AuthenticatedSubscriptionRoute
   '/api/family-topup': typeof ApiFamilyTopupRoute
   '/api/leaderboard-push': typeof ApiLeaderboardPushRoute
+  '/api/study-build': typeof ApiStudyBuildRoute
   '/auth/confirm': typeof AuthConfirmRoute
   '/exam/$examId': typeof AuthenticatedExamExamIdRouteWithChildren
   '/exams/new': typeof AuthenticatedExamsNewRoute
@@ -289,6 +296,7 @@ export interface FileRoutesByTo {
   '/subscription': typeof AuthenticatedSubscriptionRoute
   '/api/family-topup': typeof ApiFamilyTopupRoute
   '/api/leaderboard-push': typeof ApiLeaderboardPushRoute
+  '/api/study-build': typeof ApiStudyBuildRoute
   '/auth/confirm': typeof AuthConfirmRoute
   '/exams/new': typeof AuthenticatedExamsNewRoute
   '/scripts/new': typeof AuthenticatedScriptsNewRoute
@@ -326,6 +334,7 @@ export interface FileRoutesById {
   '/_authenticated/subscription': typeof AuthenticatedSubscriptionRoute
   '/api/family-topup': typeof ApiFamilyTopupRoute
   '/api/leaderboard-push': typeof ApiLeaderboardPushRoute
+  '/api/study-build': typeof ApiStudyBuildRoute
   '/auth_/confirm': typeof AuthConfirmRoute
   '/_authenticated/exam/$examId': typeof AuthenticatedExamExamIdRouteWithChildren
   '/_authenticated/exams/new': typeof AuthenticatedExamsNewRoute
@@ -364,6 +373,7 @@ export interface FileRouteTypes {
     | '/subscription'
     | '/api/family-topup'
     | '/api/leaderboard-push'
+    | '/api/study-build'
     | '/auth/confirm'
     | '/exam/$examId'
     | '/exams/new'
@@ -400,6 +410,7 @@ export interface FileRouteTypes {
     | '/subscription'
     | '/api/family-topup'
     | '/api/leaderboard-push'
+    | '/api/study-build'
     | '/auth/confirm'
     | '/exams/new'
     | '/scripts/new'
@@ -436,6 +447,7 @@ export interface FileRouteTypes {
     | '/_authenticated/subscription'
     | '/api/family-topup'
     | '/api/leaderboard-push'
+    | '/api/study-build'
     | '/auth_/confirm'
     | '/_authenticated/exam/$examId'
     | '/_authenticated/exams/new'
@@ -463,6 +475,7 @@ export interface RootRouteChildren {
   TermsRoute: typeof TermsRoute
   ApiFamilyTopupRoute: typeof ApiFamilyTopupRoute
   ApiLeaderboardPushRoute: typeof ApiLeaderboardPushRoute
+  ApiStudyBuildRoute: typeof ApiStudyBuildRoute
   AuthConfirmRoute: typeof AuthConfirmRoute
 }
 
@@ -643,6 +656,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiLeaderboardPushRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/study-build': {
+      id: '/api/study-build'
+      path: '/api/study-build'
+      fullPath: '/api/study-build'
+      preLoaderRoute: typeof ApiStudyBuildRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/auth_/confirm': {
       id: '/auth_/confirm'
       path: '/auth/confirm'
@@ -793,6 +813,7 @@ const rootRouteChildren: RootRouteChildren = {
   TermsRoute: TermsRoute,
   ApiFamilyTopupRoute: ApiFamilyTopupRoute,
   ApiLeaderboardPushRoute: ApiLeaderboardPushRoute,
+  ApiStudyBuildRoute: ApiStudyBuildRoute,
   AuthConfirmRoute: AuthConfirmRoute,
 }
 export const routeTree = rootRouteImport

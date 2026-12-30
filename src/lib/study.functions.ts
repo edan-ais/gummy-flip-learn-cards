@@ -69,17 +69,13 @@ export const quoteStudyBuild = createServerFn({ method: "POST" })
     return quoteBuild(context.supabase, data.examId);
   });
 
+/** Starts the background build and returns right away. Progress lives in study_builds. */
 export const processExam = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
   .inputValidator((d) => z.object({ examId: z.string().uuid() }).parse(d))
   .handler(async ({ data, context }) => {
-    const { runBuild } = await import("./study-build.server");
-    const result = await runBuild(context.supabase, data.examId);
-    if (result.ok && result.added) {
-      void import("@/lib/push.server").then(({ sendPushToUser }) =>
-        sendPushToUser(context.userId, "StudyLamb", `Your notes just became ${result.added} flashcards. Take a look?`)).catch(() => undefined);
-    }
-    return result;
+    const { startBuild } = await import("./study-build.server");
+    return startBuild(context.supabase, data.examId);
   });
 
 async function signed(paths: string[]) {

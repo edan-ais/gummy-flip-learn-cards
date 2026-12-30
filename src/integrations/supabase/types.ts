@@ -569,18 +569,32 @@ export type Database = {
         Row: {
           charges: NonNullable<Json>
           cost: number
+          attempts: number
           created_at: string
+          dispatch_token: string
+          dispatched_at: string | null
           exam_id: string
+          expected_seconds: number
+          finished_at: string | null
+          heartbeat_at: string | null
           id: string
           inputs: NonNullable<Json>
           owner_id: string
+          phase: string
           status: string
         }
         ComputedFields: never
         Insert: {
           charges?: NonNullable<Json>
           cost?: number
+          attempts?: number
           created_at?: string
+          dispatch_token?: string
+          dispatched_at?: string | null
+          expected_seconds?: number
+          finished_at?: string | null
+          heartbeat_at?: string | null
+          phase?: string
           exam_id: string
           id?: string
           inputs: NonNullable<Json>
@@ -590,7 +604,14 @@ export type Database = {
         Update: {
           charges?: NonNullable<Json>
           cost?: number
+          attempts?: number
           created_at?: string
+          dispatch_token?: string
+          dispatched_at?: string | null
+          expected_seconds?: number
+          finished_at?: string | null
+          heartbeat_at?: string | null
+          phase?: string
           exam_id?: string
           id?: string
           inputs?: NonNullable<Json>
@@ -651,6 +672,8 @@ export type Database = {
       can_read_exam: { Args: { _exam: string }; Returns: boolean }
       can_write_course: { Args: { _course: string }; Returns: boolean }
       can_write_exam: { Args: { _exam: string }; Returns: boolean }
+      dispatch_study_build: { Args: { _build: string }; Returns: undefined }
+      take_study_build: { Args: { _build: string; _token: string }; Returns: boolean }
       charge_study_build: {
         Args: { _build: string; _cost: number; _step: string }
         Returns: undefined

@@ -35,3 +35,5 @@
 
 - Study material additions use study-build.server.ts with owner-claimed study_builds, idempotent charges and atomic append/mark/refund RPCs; extracted text is not an organized marker. Why: retries preserve IDs, history and saved episodes without duplicate billing.
 - Mixed PDF reading uses browser-only pdf-lib page copies and pdf_pages order alongside original uploads; narration and transcription use the AI Gateway SDK. Why: retain original page quality and safe model-specific requests.
+- Study builds run server-side: processExam only claims and calls dispatch_study_build (pg_net -> /api/study-build), a heartbeat plus the watch_study_builds cron restarts or refunds quiet builds, and BuildProgress is the one loading screen. Why: closing the app must never kill or strand a paid build.
+- The website sells no BrainBucks and has no card checkout; only the store apps sell them. Why: owner removed web checkout.

@@ -3,12 +3,19 @@ export type PdfPage = { text: string; bigImage: boolean };
 
 const solid = (t: string) => t.replace(/\s+/g, "");
 
+/** Custom-font PDFs can yield shifted letters with control codes where the spaces belong. */
+export function looksGarbled(text: string | null) {
+  // eslint-disable-next-line no-control-regex
+  return (text?.match(/[\u0001-\u0008\u000E-\u001F\uFFFD]/g)?.length ?? 0) > 5;
+}
+
 /**
  * True when a page's own text can be trusted as the whole page, so no AI is needed to read it.
  * A page that is mostly a picture (a scan, a photo, a diagram with a few labels) or whose text
  * layer is gibberish goes to the AI reader instead, so nothing on it is lost.
  */
 export function pageReadsAsText(p: PdfPage) {
+  if (looksGarbled(p.text)) return false;
   const s = solid(p.text);
   if (!s.length) return !p.bigImage; // a blank page has nothing to read
   if (s.length < 40) return false;

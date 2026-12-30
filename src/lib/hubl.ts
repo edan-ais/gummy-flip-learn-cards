@@ -1,8 +1,6 @@
 // HUBLNet Bridge (Helping Unite Businesses org). Server-side callers only; no secrets here.
 export const HUBL_ORG = "04ca9689-9d94-4c69-87c4-5ade501c730c";
 export const HUBL_BASE = "https://adutlixdztoaprgcicrn.supabase.co/functions/v1/hubl-api/v1";
-/** Checkout stays off until the owner turns it on. No real charges while false. */
-export const CHECKOUT_ENABLED = false;
 export const SITE_ORIGINS = [
   "https://studylamb.com",
   // Kept: the HUBLNet backend still keys on this host (see x-hubl-host below).
@@ -25,10 +23,4 @@ export async function hublAction<T = Record<string, unknown>>(name: string, body
   const json = (await r.json().catch(() => ({}))) as T & { ok?: boolean };
   if (!r.ok || r.status >= 300) throw new Error(`hubl_${name}_failed_${r.status}`);
   return json;
-}
-
-/** A charge counts only when HUBLNet says ok and the status is a success. */
-export function chargeSucceeded(res: { ok?: unknown; status?: unknown; transaction_id?: unknown }) {
-  return res.ok === true && typeof res.transaction_id === "string" && res.transaction_id.length > 0 &&
-    ["approved", "success", "succeeded", "paid", "captured"].includes(String(res.status).toLowerCase());
 }

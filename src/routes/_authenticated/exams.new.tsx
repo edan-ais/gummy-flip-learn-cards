@@ -5,8 +5,7 @@ import { useEffect, useRef, useState } from "react";
 import { FileText, Image as ImageIcon, ClipboardType, X, Upload, Camera, ChevronLeft, MessagesSquare, ScrollText } from "lucide-react";
 import { coursesQuery } from "@/lib/courses";
 import { ScriptEditor } from "@/components/study/ScriptEditor";
-import { TaskProgress } from "@/components/study/TaskProgress";
-import { studySetSeconds } from "@/lib/progress-estimate";
+import { BuildProgress } from "@/components/study/BuildProgress";
 import { toast } from "sonner";
 import { actionError, useSpendGuard } from "@/lib/gems-client";
 
@@ -71,7 +70,8 @@ function NewExam() {
   const [paste, setPaste] = useState("");
   const [showPaste, setShowPaste] = useState(false);
   const [courseName, setCourseName] = useState(course ?? "");
-  const [busy, setBusy] = useState<{ label: string; startedAt: number; est: number; floor: number; cost?: number; unknownOrganizing?: boolean } | null>(null);
+  // Fraction of files sent while submitting; null when the form is showing.
+  const [busy, setBusy] = useState<number | null>(null);
   const fileRef = useRef<HTMLInputElement>(null);
   const camRef = useRef<HTMLInputElement>(null);
   const { confirmSpend, dialog } = useSpendGuard();
@@ -80,9 +80,6 @@ function NewExam() {
   const createdExam = useRef<string | null>(null);
   const createdCourse = useRef<string | null>(null);
   const savedItems = useRef<Set<string>>(new Set());
-  // Files the AI still has to read (scans, photos), by item, with their size. Kept across retries.
-  const aiReads = useRef<Map<string, number>>(new Map());
-  const readChars = useRef<Map<string, number>>(new Map());
   const submitting = useRef(false);
 
   const knownHashes = async () => {
@@ -168,10 +165,8 @@ function NewExam() {
         return toast.error("Pick a class first, then add your materials.");
       }
       const uploadTotal = items.length;
-      const uploadEst = Math.max(4, Math.round(items.reduce((n, it) => n + (it.file?.size ?? 0), 0) / (1024 * 1024) * 2 + uploadTotal));
-      const uploadStart = Date.now();
       let uploaded = 0;
-      setBusy({ label: "Uploading your materials", startedAt: uploadStart, est: uploadEst, floor: 0 });
+      setBusy(0);
       let id = examId ?? createdExam.current ?? undefined;
       if (!id) {
         const { data, error } = await supabase
@@ -193,8 +188,6 @@ function NewExam() {
         const reading = it.file && hash ? await prepareReading(it.file, hash) : null;
         if (reading) text = reading.text;
         if (it.kind === "doc") mime = "application/vnd.openxmlformats-officedocument.wordprocessingml.document";
-        if (it.file && !text && (it.kind === "pdf" || it.kind === "image")) aiReads.current.set(it.id, it.file.size);
-        readChars.current.set(it.id, text.length);
         if (it.file) {
           path = `${user.id}/${id}/${it.id}-${it.file.name.replace(/[^\w.-]/g, "_")}`;
           const { error } = await supabase.storage.from("materials").upload(path, it.file, { contentType: it.file.type || undefined });
@@ -207,20 +200,15 @@ function NewExam() {
         if (error) throw error;
         savedItems.current.add(it.id);
         uploaded++;
-        setBusy({ label: `Uploading your materials (${uploaded}/${uploadTotal})`, startedAt: uploadStart, est: uploadEst, floor: uploaded / uploadTotal });
+        setBusy(uploaded / uploadTotal);
       }
-      setBusy(null);
       const quoted = await quote({ data: { examId: id } });
-      if (quoted.initial && !(await confirmSpend(quoted.initial + (quoted.organizing ?? 0)))) return;
-      const chars = items.reduce((n, it) => n + (readChars.current.get(it.id) ?? it.text?.length ?? 0), 0);
-      setBusy({ label: "Reading and organizing", startedAt: Date.now(), est: studySetSeconds(quoted.sizes, chars), floor: 0, cost: quoted.initial + (quoted.organizing ?? 0), unknownOrganizing: quoted.unread });
+      if (quoted.initial && !(await confirmSpend(quoted.initial + (quoted.organizing ?? 0)))) { setBusy(null); return; }
+      setBusy(1);
       const r = await process({ data: { examId: id } });
-      await qc.invalidateQueries();
       if (!r.ok) actionError(r.error, "We couldn't build this study set.");
-      else {
-        if (pending) await persistPendingUpload(null);
-        toast.success("Your study set is ready. Next: start with Cards.");
-      }
+      else if (pending) await persistPendingUpload(null);
+      await qc.invalidateQueries();
       nav({ to: "/exam/$examId", params: { examId: id } });
     } catch (e) {
       actionError(e, "That upload didn't go through. Try again.");
@@ -232,12 +220,12 @@ function NewExam() {
 
   const Icon = { pdf: FileText, image: ImageIcon, doc: FileText, text: ClipboardType };
 
-  if (busy)
+  if (busy !== null)
     return (
       <Page title="Building your study set">
+        {dialog}
         <div className="gummy-card flex flex-col items-center gap-4 px-5 py-10 text-center animate-pop">
-          <TaskProgress label={busy.label} startedAt={busy.startedAt} estSeconds={busy.est} floor={busy.floor} cost={busy.cost} unknownOrganizing={busy.unknownOrganizing} />
-          <p className="text-sm text-muted-foreground">We're splitting it into sections, flashcards and practice questions.</p>
+          <BuildProgress stage="upload" uploaded={busy} />
         </div>
       </Page>
     );

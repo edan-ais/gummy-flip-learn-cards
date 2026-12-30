@@ -5,6 +5,7 @@ import { toast } from "sonner";
 import { shrinkImage } from "@/lib/shrink-image";
 import { X, Check, Bell, Flame, Sparkles, Upload, Layers, Headphones, ClipboardCheck } from "lucide-react";
 import { persistPendingUpload } from "@/lib/pending-upload";
+import { isStoreApp } from "@/lib/iap";
 import { supabase } from "@/integrations/supabase/client";
 import { studySignUp } from "@/lib/hubl.functions";
 import { isUnder13, markUnder13, markedUnder13 } from "@/lib/consent";
@@ -222,6 +223,8 @@ function Onboarding() {
   const target = (from: number) => {
     let t = from + 1;
     if (FLOW[t] === "age" && signed) t = FLOW.indexOf("boost");
+    // The website sells nothing, so it has no paywall screens.
+    if (!isStoreApp()) while (["boost", "pay1", "pay2"].includes(FLOW[t])) t += 1;
     // The second deal is skipped once the first was bought, and only ever shown one time.
     if (FLOW[t] === "pay2") { let seen = false; try { seen = localStorage.getItem("studylamb.offer2") === "1"; } catch { /* ignore */ } if (paid.current || seen) t += 1; }
     return Math.min(t, FLOW.length - 1);

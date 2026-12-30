@@ -85,6 +85,13 @@
       "when": 1798443619785,
       "tag": "0011_charge_builds_through_wallet_rpc",
       "breakpoints": true
+    },
+    {
+      "idx": 12,
+      "version": "7",
+      "when": 1798660000000,
+      "tag": "0012_background_study_builds",
+      "breakpoints": true
     }
   ]
 }
