@@ -567,9 +567,9 @@ export type Database = {
       }
       study_builds: {
         Row: {
+          attempts: number
           charges: NonNullable<Json>
           cost: number
-          attempts: number
           created_at: string
           dispatch_token: string
           dispatched_at: string | null
@@ -585,37 +585,37 @@ export type Database = {
         }
         ComputedFields: never
         Insert: {
+          attempts?: number
           charges?: NonNullable<Json>
           cost?: number
-          attempts?: number
           created_at?: string
           dispatch_token?: string
           dispatched_at?: string | null
+          exam_id: string
           expected_seconds?: number
           finished_at?: string | null
           heartbeat_at?: string | null
-          phase?: string
-          exam_id: string
           id?: string
           inputs: NonNullable<Json>
           owner_id: string
+          phase?: string
           status?: string
         }
         Update: {
+          attempts?: number
           charges?: NonNullable<Json>
           cost?: number
-          attempts?: number
           created_at?: string
           dispatch_token?: string
           dispatched_at?: string | null
+          exam_id?: string
           expected_seconds?: number
           finished_at?: string | null
           heartbeat_at?: string | null
-          phase?: string
-          exam_id?: string
           id?: string
           inputs?: NonNullable<Json>
           owner_id?: string
+          phase?: string
           status?: string
         }
         Relationships: [
@@ -672,8 +672,6 @@ export type Database = {
       can_read_exam: { Args: { _exam: string }; Returns: boolean }
       can_write_course: { Args: { _course: string }; Returns: boolean }
       can_write_exam: { Args: { _exam: string }; Returns: boolean }
-      dispatch_study_build: { Args: { _build: string }; Returns: undefined }
-      take_study_build: { Args: { _build: string; _token: string }; Returns: boolean }
       charge_study_build: {
         Args: { _build: string; _cost: number; _step: string }
         Returns: undefined
@@ -683,6 +681,7 @@ export type Database = {
         Args: { _amount: number; _reason: string; _ref: string; _user: string }
         Returns: undefined
       }
+      dispatch_study_build: { Args: { _build: string }; Returns: undefined }
       ensure_wallet: { Args: Record<PropertyKey, never>; Returns: number }
       fail_study_build: {
         Args: { _build: string; _error: string }
@@ -695,6 +694,14 @@ export type Database = {
       refund_gems: { Args: { _cost: number; _reason: string }; Returns: number }
       spend_gems: { Args: { _cost: number; _reason: string }; Returns: number }
       study_build_inputs: { Args: { _exam: string }; Returns: Json }
+      take_study_build: {
+        Args: { _build: string; _token: string }
+        Returns: boolean
+      }
+      watch_study_builds: {
+        Args: Record<PropertyKey, never>
+        Returns: undefined
+      }
     }
     Enums: {
       [_ in never]: never
