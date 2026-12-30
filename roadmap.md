@@ -1,5 +1,9 @@
 # Roadmap
 
+## Multiple-choice Practice (Dec 30)
+- [x] Replace self-grading with a question-count choice, one multiple-choice question at a time, automatic checking and missed-only retry rounds until all selected questions are correct.
+- [x] Verify scoring/retries in tests and the signed-in phone/laptop Practice flow without altering real study progress. Six rule tests pass; a five-question test with repeated misses and a ten-question phone test pass with review writes blocked.
+
 ## Lower AI cost (approved plan, Dec 28)
 - [x] PDFs that already hold their words are read on the device, not by AI (whole-file decision); AI still reads scans and photos. Verified with a real signed-in upload.
 - [x] Prompt-saving surcharge switched off on every text job (measured: 5,482 saved tokens before, 0 after).

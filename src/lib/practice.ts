@@ -1,0 +1,80 @@
+export type PracticeQuestion = { id: string; q: string; a: string; section_id: string | null };
+export type PracticeItem = PracticeQuestion & { choices: string[] };
+const normalize = (text: string) => text.trim().replace(/\s+/g, " ").toLowerCase();
+
+export function shuffleChoices<T>(items: T[], random = Math.random): T[] {
+  const result = [...items];
+  for (let i = result.length - 1; i > 0; i--) {
+    const j = Math.floor(random() * (i + 1));
+    const a = result[i];
+    const b = result[j];
+    if (a !== undefined && b !== undefined) { result[i] = b; result[j] = a; }
+  }
+  return result;
+}
+
+/** Reuse saved answers, never invent facts or spend AI credits to start a test. */
+export function practiceChoices(question: PracticeQuestion, pool: PracticeQuestion[], random = Math.random): string[] {
+  const seen = new Set([normalize(question.a)]);
+  const candidates = shuffleChoices(pool.filter(q => q.id !== question.id), random)
+    .sort((a, b) => Number(b.section_id === question.section_id) - Number(a.section_id === question.section_id));
+  const alternatives: string[] = [];
+  for (const candidate of candidates) {
+    const text = candidate.a.trim();
+    const key = normalize(text);
+    if (!key || seen.has(key)) continue;
+    seen.add(key);
+    alternatives.push(text);
+    if (alternatives.length === 3) break;
+  }
+  if (!alternatives.length) alternatives.push("None of these answers.");
+  return shuffleChoices([question.a.trim(), ...alternatives], random);
+}
+
+export type PracticeRun = {
+  items: PracticeItem[];
+  index: number;
+  round: number;
+  total: number;
+  mastered: string[];
+  results: Record<string, boolean>;
+  firstScore: number | null;
+};
+
+export function startPractice(items: PracticeItem[]): PracticeRun {
+  return { items, index: 0, round: 1, total: items.length, mastered: [], results: {}, firstScore: null };
+}
+
+export function answerPractice(run: PracticeRun, choice: string): PracticeRun {
+  const item = run.items[run.index];
+  if (!item || run.results[item.id] !== undefined || !item.choices.includes(choice)) return run;
+  const correct = choice === item.a.trim();
+  return {
+    ...run,
+    mastered: correct && !run.mastered.includes(item.id) ? [...run.mastered, item.id] : run.mastered,
+    results: { ...run.results, [item.id]: correct },
+  };
+}
+
+export const missedPractice = (run: PracticeRun) => run.items.filter(item => run.results[item.id] === false);
+export const roundFinished = (run: PracticeRun) => run.items.length > 0 && run.items.every(item => run.results[item.id] !== undefined);
+export const practiceComplete = (run: PracticeRun) => run.total > 0 && run.mastered.length === run.total;
+
+export function advancePractice(run: PracticeRun): PracticeRun {
+  const item = run.items[run.index];
+  if (!item || run.results[item.id] === undefined) return run;
+  if (run.index < run.items.length - 1) return { ...run, index: run.index + 1 };
+  return { ...run, firstScore: run.firstScore ?? Object.values(run.results).filter(Boolean).length };
+}
+
+export function retryPractice(run: PracticeRun, random = Math.random): PracticeRun {
+  if (!roundFinished(run) || practiceComplete(run)) return run;
+  return {
+    ...run,
+    items: missedPractice(run).map(item => ({ ...item, choices: shuffleChoices(item.choices, random) })),
+    index: 0,
+    round: run.round + 1,
+    results: {},
+    firstScore: run.firstScore ?? Object.values(run.results).filter(Boolean).length,
+  };
+}

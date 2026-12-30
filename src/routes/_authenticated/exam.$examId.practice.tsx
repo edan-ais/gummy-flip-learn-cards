@@ -1,108 +1,134 @@
 import { useAnswerSound } from "@/lib/sound-cues";
-import { createFileRoute, Link } from "@tanstack/react-router";
-import { useSuspenseQuery } from "@tanstack/react-query";
-import { useMemo, useState } from "react";
-import { ChevronDown, ClipboardCheck, Check, X } from "lucide-react";
+import { createFileRoute } from "@tanstack/react-router";
+import { useMutation, useSuspenseQuery } from "@tanstack/react-query";
+import { useState } from "react";
+import { ArrowRight, Check, ClipboardCheck, RotateCcw, Trophy } from "lucide-react";
+import { toast } from "sonner";
 import { Page, SectionPills } from "@/components/study/Shell";
 import { examQuery, useGrade } from "@/lib/exam-data";
-import { mastery } from "@/lib/srs";
-import { useSettings } from "@/lib/settings";
-import { lessonPlan, pacedOrder } from "@/lib/pacing";
+import { pickExam } from "@/lib/srs";
 import { ReadAloud } from "@/lib/read-aloud";
-import { chunks } from "@/lib/literacy";
-import { practiceAction } from "@/lib/study-feedback";
+import { answerPractice, advancePractice, missedPractice, practiceChoices, practiceComplete, retryPractice, roundFinished, startPractice, type PracticeRun } from "@/lib/practice";
 
 export const Route = createFileRoute("/_authenticated/exam/$examId/practice")({
   staticData: { sitemap: false },
-  head: () => ({
-    meta: [
-      { title: "Practice · StudyLamb" },
-      { name: "description", content: "Practice your StudyLamb questions and review what needs another try." },
-      { property: "og:title", content: "Practice · StudyLamb" },
-      { property: "og:description", content: "Practice your StudyLamb questions and review what needs another try." },
-      { property: "og:type", content: "website" },
-      { name: "twitter:card", content: "summary" },
-    ],
-  }),
+  head: () => ({ meta: [
+    { title: "Practice · StudyLamb" },
+    { name: "description", content: "Choose your multiple-choice test length and retry missed questions until you get every answer." },
+    { property: "og:title", content: "Practice · StudyLamb" },
+    { property: "og:description", content: "Choose your multiple-choice test length and retry missed questions until you get every answer." },
+    { property: "og:type", content: "website" },
+    { name: "twitter:card", content: "summary" },
+  ] }),
   component: Practice,
 });
 
 function Practice() {
   const { examId } = Route.useParams();
   const { data } = useSuspenseQuery(examQuery(examId));
-  const { s } = useSettings();
   const grade = useGrade(examId);
+  const saveGrade = useMutation({
+    mutationFn: ({ id, correct }: { id: string; correct: boolean }) => grade(id, "question", correct ? "good" : "again"),
+    onError: () => toast.error("Your answer wasn't saved to study progress. Please check your connection."),
+  });
   const answerSound = useAnswerSound();
   const [section, setSection] = useState<string | null>(null);
-  const [open, setOpen] = useState<string | null>(null);
-  const [marked, setMarked] = useState<Record<string, "ok" | "miss">>({});
-  const qs = useMemo(
-    () => {
-      const items = data.questions.filter((q) => !section || q.section_id === section);
-      return pacedOrder(items, data.states, s.spaced, lessonPlan(items, data.states, data.plan, s.dailyGoal, data.today).pace);
-    },
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-    [section, s.spaced, data.plan.kind, data.plan.due_date, s.dailyGoal],
-  );
-  const shown = s.adhd ? qs.slice(0, s.chunkSize * 2) : qs;
+  const [count, setCount] = useState(5);
+  const [run, setRun] = useState<PracticeRun | null>(null);
+  const [selected, setSelected] = useState<string | null>(null);
+  const [summary, setSummary] = useState(false);
+  const pool = data.questions.filter(q => (!section || q.section_id === section) && q.a.trim());
 
+  function start() {
+    const chosen = pickExam(pool, data.states, Math.min(count, pool.length));
+    const alternatives = [...data.questions, ...data.cards];
+    answerSound.reset();
+    setSelected(null);
+    setSummary(false);
+    setRun(startPractice(chosen.map(q => ({ ...q, choices: practiceChoices(q, alternatives) }))));
+  }
+
+  if (!run) return (
+    <Page title="Practice" eyebrow="Pick a test. Build your confidence.">
+      <SectionPills sections={data.sections} value={section} onChange={setSection} />
+      <div className="gummy-card mt-5 space-y-5">
+        <div className="flex items-center gap-3"><ClipboardCheck className="text-primary shrink-0" size={28} /><h2 className="text-xl font-bold">How many questions?</h2></div>
+        <div className="pill-row" role="group" aria-label="Question count">
+          {[5, 10, 20].map(n => <button key={n} className="pill" data-active={count === n} aria-pressed={count === n} onClick={() => setCount(n)}>{n}</button>)}
+          <button className="pill" data-active={count === Infinity} aria-pressed={count === Infinity} onClick={() => setCount(Infinity)}>All</button>
+        </div>
+        <p className="text-muted-foreground">Choose one answer per question. At the end, retry only the ones you missed until you get them all.</p>
+        <p className="caption">{pool.length ? `${Math.min(count, pool.length)} questions · no timer` : "Add Q&A materials to get practice questions."}</p>
+        <button className="gummy-btn w-full" data-variant="primary" disabled={!pool.length} onClick={start}>Start test <ArrowRight size={18} /></button>
+      </div>
+    </Page>
+  );
+
+  if (summary) {
+    const complete = practiceComplete(run);
+    const missed = missedPractice(run);
+    const right = Object.values(run.results).filter(Boolean).length;
+    return (
+      <Page title={complete ? "You got them all!" : "Keep building"} eyebrow={complete ? "Practice complete" : `Round ${run.round} complete`}>
+        <div className="gummy-card space-y-4 text-center">
+          <div className="mx-auto flex h-20 w-20 items-center justify-center rounded-2xl bg-muted text-primary" aria-hidden="true">{complete ? <Trophy size={42} /> : <RotateCcw size={36} />}</div>
+          <h2 className="text-2xl font-extrabold">{run.mastered.length} of {run.total} answered correctly</h2>
+          <p className="text-muted-foreground">{complete ? "You stuck with it and answered every question correctly." : `${right} of ${run.items.length} correct this round. Only the ${missed.length} you missed will return.`}</p>
+          <p className="caption">First try: {run.firstScore ?? right} of {run.total}</p>
+          {complete ? (
+            <button className="gummy-btn w-full" data-variant="success" onClick={() => { setRun(null); setSummary(false); }}>Choose another test <Check size={18} /></button>
+          ) : (
+            <button className="gummy-btn w-full" data-variant="primary" onClick={() => { answerSound.reset(); setRun(retryPractice(run)); setSelected(null); setSummary(false); }}>Retry {missed.length} missed {missed.length === 1 ? "question" : "questions"} <RotateCcw size={18} /></button>
+          )}
+        </div>
+      </Page>
+    );
+  }
+
+  const item = run.items[run.index];
+  if (!item) return null;
+  const checked = run.results[item.id] !== undefined;
+  const correct = run.results[item.id] === true;
+  const answered = Object.keys(run.results).length;
   return (
-    <Page
-      eyebrow="Answer first, then check"
-      title="Practice"
-      action={
-        <Link to="/exam/$examId/sample-exam" params={{ examId }} className="gummy-chip">
-          <ClipboardCheck size={15} /> Sample exam
-        </Link>
-      }
-    >
-      <SectionPills sections={data.sections} value={section} onChange={(v) => (answerSound.reset(), setSection(v), setOpen(null))} />
-      <p className="my-4 text-sm text-muted-foreground">
-        {qs.length} questions{s.spaced ? " · ones you missed come first" : ""}. Answer aloud or on paper before opening each key.
-      </p>
-      <ol className="space-y-3" key={section ?? "all"}>
-        {shown.map((q, i) => {
-          const m = mastery(data.states.get(q.id));
-          return (
-            <li key={q.id} className="gummy-card p-4 animate-rise" style={{ animationDelay: `${Math.min(i, 8) * 40}ms` }}>
-              <div className="grid grid-cols-[auto_minmax(0,1fr)_auto] items-start gap-3">
-                <span className="num-badge" data-m={m}>{i + 1}</span>
-                <h3 className="min-w-0 font-bold leading-snug">{q.q}</h3>
-                <ReadAloud text={q.q} />
-              </div>
-              <button className="reveal-btn" data-open={open === q.id} onClick={() => setOpen(open === q.id ? null : q.id)} aria-expanded={open === q.id}>
-                {practiceAction(m === "known", marked[q.id])} <ChevronDown size={16} />
-              </button>
-              <div className="reveal" data-open={open === q.id}>
-                <div>
-                  <div className="pt-2 text-sm leading-relaxed">
-                    {s.adhd ? (
-                      <ul className="answer-chunks">{chunks(q.a).map((x, k) => <li key={k}>{x}</li>)}</ul>
-                    ) : (
-                      <p>{q.a}</p>
-                    )}
-                  </div>
-                  {marked[q.id] ? (
-                    <p className="mt-3 text-sm font-extrabold" data-tone={marked[q.id]}>
-                      {marked[q.id] === "ok" ? "Nice! This one moves to review." : "No problem, it'll come back sooner."}
-                    </p>
-                  ) : (
-                    <div className="mt-3 grid grid-cols-2 gap-2">
-                      <button className="gummy-btn" data-variant="again" onClick={() => (answerSound.mark(false), grade(q.id, "question", "again"), setMarked({ ...marked, [q.id]: "miss" }))}>
-                        <X size={16} /> Missed it
-                      </button>
-                      <button className="gummy-btn" data-variant="success" onClick={() => (answerSound.mark(true), grade(q.id, "question", "good"), setMarked({ ...marked, [q.id]: "ok" }))}>
-                        <Check size={16} /> Knew it
-                      </button>
-                    </div>
-                  )}
-                </div>
-              </div>
-            </li>
-          );
-        })}
-      </ol>
-      {s.adhd && qs.length > shown.length && <p className="caption mt-4 text-center">Showing a short set. Finish these, then come back for more.</p>}
+    <Page title="Practice" eyebrow={run.round > 1 ? `Retry round ${run.round - 1} · missed questions only` : "Choose the best answer"}>
+      <div className="mb-5 space-y-2">
+        <div className="flex justify-between gap-3 text-sm font-bold"><span>Question {run.index + 1} of {run.items.length}</span><span className="text-muted-foreground">{run.mastered.length} of {run.total} correct</span></div>
+        <div className="progress-track" role="progressbar" aria-label="Round progress" aria-valuemin={0} aria-valuemax={run.items.length} aria-valuenow={answered}><span style={{ width: `${100 * answered / run.items.length}%` }} /></div>
+      </div>
+      <div className="gummy-card space-y-5" key={`${run.round}-${item.id}`}>
+        <div className="flex items-start gap-3"><h2 className="min-w-0 flex-1 text-xl font-bold leading-relaxed" id="practice-question">{item.q}</h2><ReadAloud text={item.q} /></div>
+        <fieldset className="space-y-3 min-w-0" aria-labelledby="practice-question">
+          <legend className="sr-only">Answer choices</legend>
+          {item.choices.map((choice, i) => {
+            const isAnswer = checked && choice === item.a.trim();
+            return <label key={choice} className={`flex cursor-pointer items-start gap-3 rounded-2xl border-2 p-4 text-base leading-relaxed transition-colors ${isAnswer ? "border-success bg-[var(--success-tint)]" : selected === choice ? "border-primary bg-muted" : "border-border bg-card"}`}>
+              <input type="radio" name="practice-answer" value={choice} aria-label={choice} checked={selected === choice} disabled={checked} onChange={() => setSelected(choice)} className="mt-1 h-5 w-5 shrink-0 accent-[var(--primary)]" />
+              <span className="min-w-0 flex-1 break-words"><span className="mr-2 font-bold text-muted-foreground">{String.fromCharCode(65 + i)}.</span>{choice}</span>
+              {isAnswer && <Check className="mt-1 shrink-0 text-success" size={20} aria-label="Correct answer" />}
+            </label>;
+          })}
+        </fieldset>
+        {checked && <div role="status" className="rounded-2xl bg-muted p-4" data-tone={correct ? "ok" : undefined}>
+          <p className="font-bold">{correct ? "That's it!" : "Not yet — this one will come back."}</p>
+          {!correct && <p className="mt-2 leading-relaxed">The answer: {item.a}</p>}
+        </div>}
+        <button className="gummy-btn w-full" data-variant={checked && correct ? "success" : "primary"} disabled={!checked && selected === null} onClick={() => {
+          if (!checked && selected !== null) {
+            const next = answerPractice(run, selected);
+            if (next === run) return;
+            setRun(next);
+            const ok = next.results[item.id] === true;
+            answerSound.mark(ok);
+            saveGrade.mutate({ id: item.id, correct: ok });
+          } else if (checked) {
+            const next = advancePractice(run);
+            setRun(next);
+            setSelected(null);
+            if (roundFinished(next) && next.index === next.items.length - 1) setSummary(true);
+          }
+        }}>{!checked ? "Check answer" : run.index === run.items.length - 1 ? "See results" : "Next question"}{checked && <ArrowRight size={18} />}</button>
+      </div>
     </Page>
   );
 }
