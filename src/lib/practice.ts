@@ -65,6 +65,19 @@ export function startPractice(items: PracticeItem[]): PracticeRun {
   return { items, index: 0, round: 1, total: items.length, mastered: [], results: {}, firstScore: null };
 }
 
+/** Resolve only the reached question; later questions and saved choices never trigger work. */
+export async function preparePracticeQuestion(
+  run: PracticeRun,
+  write: (question: PracticeItem) => Promise<string[] | null>,
+  pool: PracticeQuestion[],
+): Promise<PracticeRun> {
+  const item = run.items[run.index];
+  if (!item || !needsChoices(item) || item.choices.length) return run;
+  const wrong = await write(item);
+  const ready = wrong?.length ? { ...item, wrong_answers: wrong } : item;
+  return { ...run, items: run.items.map((q, i) => i === run.index ? { ...ready, choices: practiceChoices(ready, pool) } : q) };
+}
+
 export function answerPractice(run: PracticeRun, choice: string): PracticeRun {
   const item = run.items[run.index];
   if (!item || run.results[item.id] !== undefined || !item.choices.includes(choice)) return run;

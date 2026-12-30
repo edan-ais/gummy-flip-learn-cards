@@ -1,5 +1,5 @@
-import { describe, expect, it } from "vitest";
-import { cleanWrongAnswers, needsChoices, answerPractice, advancePractice, practiceChoices, practiceComplete, retryPractice, roundFinished, startPractice } from "./practice";
+import { describe, expect, it, vi } from "vitest";
+import { preparePracticeQuestion, cleanWrongAnswers, needsChoices, answerPractice, advancePractice, practiceChoices, practiceComplete, retryPractice, roundFinished, startPractice } from "./practice";
 const questions = [
   { id: "a", q: "Capital of France?", a: "Paris", section_id: "one" },
   { id: "b", q: "Capital of Italy?", a: "Rome", section_id: "one" },
@@ -7,6 +7,34 @@ const questions = [
 ];
 const items = questions.map(q => ({ ...q, choices: practiceChoices(q, questions) }));
 describe("multiple-choice Practice", () => {
+  it("writes only the reached question and reuses its choices on retries", async () => {
+    const write = vi.fn(async (_question: { id: string }) => ["Lyon", "Nice", "Lille"]);
+    let run = startPractice(questions.map(q => ({ ...q, choices: [] })));
+    run = await preparePracticeQuestion(run, write, questions);
+    expect(write).toHaveBeenCalledTimes(1);
+    expect(write.mock.calls[0]?.[0]).toMatchObject({ id: "a" });
+    expect(run.items[1]?.choices).toEqual([]);
+    expect(run.items[2]?.choices).toEqual([]);
+    expect(await preparePracticeQuestion(run, write, questions)).toBe(run);
+    run = advancePractice(answerPractice(run, "Lyon"));
+    run = await preparePracticeQuestion(run, write, questions);
+    expect(write).toHaveBeenCalledTimes(2);
+    expect(write.mock.calls[1]?.[0]).toMatchObject({ id: "b" });
+    expect(run.items[2]?.choices).toEqual([]);
+    run = advancePractice(answerPractice(run, "Rome"));
+    run = await preparePracticeQuestion(run, write, questions);
+    run = advancePractice(answerPractice(run, "Madrid"));
+    const retry = retryPractice(run);
+    expect(await preparePracticeQuestion(retry, write, questions)).toBe(retry);
+    expect(write).toHaveBeenCalledTimes(3);
+  });
+  it("does not write choices already saved on a question", async () => {
+    const q = { ...questions[0]!, wrong_answers: ["Lyon", "Nice", "Lille"] };
+    const run = startPractice([{ ...q, choices: practiceChoices(q, questions) }]);
+    const write = vi.fn(async () => null);
+    expect(await preparePracticeQuestion(run, write, questions)).toBe(run);
+    expect(write).not.toHaveBeenCalled();
+  });
   it("starts with exactly the selected questions", () => {
     const run = startPractice(items.slice(0, 2));
     expect(run.total).toBe(2);

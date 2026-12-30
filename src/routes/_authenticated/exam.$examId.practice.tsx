@@ -2,7 +2,7 @@ import { useAnswerSound } from "@/lib/sound-cues";
 import { createFileRoute } from "@tanstack/react-router";
 import { useMutation, useQueryClient, useSuspenseQuery } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { ArrowRight, Check, ClipboardCheck, Loader2, RotateCcw, Trophy } from "lucide-react";
 import { toast } from "sonner";
 import { Page } from "@/components/study/Shell";
@@ -13,7 +13,7 @@ import { practiceChoicesFor } from "@/lib/study.functions";
 import { choicesCost } from "@/lib/gems";
 import { canAfford } from "@/lib/study-feedback";
 import { actionError, useGems, useSpendGuard } from "@/lib/gems-client";
-import { needsChoices, answerPractice, advancePractice, missedPractice, practiceChoices, practiceComplete, retryPractice, roundFinished, startPractice, type PracticeRun } from "@/lib/practice";
+import { preparePracticeQuestion, needsChoices, answerPractice, advancePractice, missedPractice, practiceChoices, practiceComplete, retryPractice, roundFinished, startPractice, type PracticeRun } from "@/lib/practice";
 
 export const Route = createFileRoute("/_authenticated/exam/$examId/practice")({
   staticData: { sitemap: false },
@@ -45,35 +45,49 @@ function Practice() {
   const [run, setRun] = useState<PracticeRun | null>(null);
   const [selected, setSelected] = useState<string | null>(null);
   const [summary, setSummary] = useState(false);
+  const [preparing, setPreparing] = useState(false);
+  const preparingRef = useRef(false);
   const pool = data.questions.filter(q => q.a.trim());
   // The built-in sample class keeps its questions in the app, so nothing is written or charged for it.
   const canWrite = !data.exam.is_sample;
-  const firstTimeCost = canWrite ? choicesCost(Math.min(count, pool.length, pool.filter(needsChoices).length)) : 0;
+  const perQuestionCost = choicesCost(1);
 
-  async function start() {
-    let chosen = pickExam(pool, data.states, Math.min(count, pool.length));
-    const alternatives = [...data.questions, ...data.cards];
-    const missing = canWrite ? chosen.filter(needsChoices) : [];
-    if (missing.length) {
-      const cost = choicesCost(missing.length);
-      if (balance != null && !canAfford(cost, balance)) {
-        toast("Using simpler answer choices for now. Top up BrainBucks to get test-style choices.");
-      } else {
-        if (!(await confirmSpend(cost))) return;
+  async function showQuestion(next: PracticeRun) {
+    if (preparingRef.current) return;
+    preparingRef.current = true;
+    setPreparing(true);
+    setRun(next);
+    setSelected(null);
+    try {
+      const ready = await preparePracticeQuestion(next, async (question) => {
+        const cost = perQuestionCost;
+        if (balance != null && !canAfford(cost, balance)) {
+          toast("Using simpler answer choices for now. Top up BrainBucks to get test-style choices.");
+          return null;
+        }
+        if (!(await confirmSpend(cost))) return null;
         try {
-          const { choices } = await writeChoices.mutateAsync({ data: { examId, ids: missing.map(q => q.id) } });
-          chosen = chosen.map(q => choices[q.id] ? { ...q, wrong_answers: choices[q.id] ?? null } : q);
+          const { choices } = await writeChoices.mutateAsync({ data: { examId, ids: [question.id] } });
           void refresh();
           void qc.invalidateQueries({ queryKey: ["exam", examId] });
+          return choices[question.id] ?? null;
         } catch (e) {
-          actionError(e, "The answer choices couldn't be written. Starting with simpler choices.");
+          actionError(e, "The answer choices couldn't be written. Using simpler choices for this question.");
+          return null;
         }
-      }
+      }, [...data.questions, ...data.cards]);
+      setRun(ready);
+    } finally {
+      preparingRef.current = false;
+      setPreparing(false);
     }
+  }
+
+  function start() {
+    const chosen = pickExam(pool, data.states, Math.min(count, pool.length));
     answerSound.reset();
-    setSelected(null);
     setSummary(false);
-    setRun(startPractice(chosen.map(q => ({ ...q, choices: practiceChoices(q, alternatives) }))));
+    void showQuestion(startPractice(chosen.map(q => ({ ...q, choices: canWrite && needsChoices(q) ? [] : practiceChoices(q, [...data.questions, ...data.cards]) }))));
   }
 
   if (!run) return (
@@ -86,7 +100,7 @@ function Practice() {
         </div>
         <p className="text-muted-foreground">Choose one answer per question. At the end, retry only the ones you missed until you get them all.</p>
         <p className="caption">{pool.length ? `${Math.min(count, pool.length)} questions · no timer` : "Add Q&A materials to get practice questions."}</p>
-        {firstTimeCost > 0 && <p className="caption">Professor Lamby writes the answer choices the first time: {firstTimeCost} {firstTimeCost === 1 ? "BrainBuck" : "BrainBucks"} at most. After that they are saved and free.</p>}
+        {canWrite && pool.some(needsChoices) && <p className="caption">Professor Lamby writes choices for one question at a time, when you reach it: {perQuestionCost} {perQuestionCost === 1 ? "BrainBuck" : "BrainBucks"} per question needing new choices. Saved choices and retries are free.</p>}
         <button className="gummy-btn w-full" data-variant="primary" disabled={!pool.length || writeChoices.isPending} onClick={() => void start()}>
           {writeChoices.isPending ? <><Loader2 className="animate-spin" size={18} /> Writing answer choices…</> : <>Start test <ArrowRight size={18} /></>}
         </button>
@@ -129,7 +143,7 @@ function Practice() {
       </div>
       <div className="gummy-card space-y-5" key={`${run.round}-${item.id}`}>
         <div className="flex items-start gap-3"><h2 className="min-w-0 flex-1 text-xl font-bold leading-relaxed" id="practice-question">{item.q}</h2><ReadAloud text={item.q} /></div>
-        <fieldset className="space-y-3 min-w-0" aria-labelledby="practice-question">
+        {preparing ? <div role="status" className="flex items-center gap-3 text-muted-foreground"><Loader2 className="animate-spin shrink-0" size={20} />Writing choices for this question…</div> : <fieldset className="space-y-3 min-w-0" aria-labelledby="practice-question">
           <legend className="sr-only">Answer choices</legend>
           {item.choices.map((choice, i) => {
             const isAnswer = checked && choice === item.a.trim();
@@ -139,12 +153,12 @@ function Practice() {
               {isAnswer && <Check className="mt-1 shrink-0 text-success" size={20} aria-label="Correct answer" />}
             </label>;
           })}
-        </fieldset>
+        </fieldset>}
         {checked && <div role="status" className="rounded-2xl bg-muted p-4" data-tone={correct ? "ok" : undefined}>
           <p className="font-bold">{correct ? "That's it!" : "Not yet — this one will come back."}</p>
           {!correct && <p className="mt-2 leading-relaxed">The answer: {item.a}</p>}
         </div>}
-        <button className="gummy-btn w-full" data-variant={checked && correct ? "success" : "primary"} disabled={!checked && selected === null} onClick={() => {
+        <button className="gummy-btn w-full" data-variant={checked && correct ? "success" : "primary"} disabled={preparing || (!checked && selected === null)} onClick={() => {
           if (!checked && selected !== null) {
             const next = answerPractice(run, selected);
             if (next === run) return;
@@ -154,12 +168,15 @@ function Practice() {
             saveGrade.mutate({ id: item.id, correct: ok });
           } else if (checked) {
             const next = advancePractice(run);
-            setRun(next);
-            setSelected(null);
-            if (roundFinished(next) && next.index === next.items.length - 1) setSummary(true);
+            if (roundFinished(next) && next.index === next.items.length - 1) {
+              setRun(next);
+              setSelected(null);
+              setSummary(true);
+            } else void showQuestion(next);
           }
         }}>{!checked ? "Check answer" : run.index === run.items.length - 1 ? "See results" : "Next question"}{checked && <ArrowRight size={18} />}</button>
       </div>
+      {dialog}
     </Page>
   );
 }
