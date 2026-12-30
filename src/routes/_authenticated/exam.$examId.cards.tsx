@@ -11,6 +11,7 @@ import { examQuery, logEvent, useGrade } from "@/lib/exam-data";
 import { requeue, studyOrder, type Grade } from "@/lib/srs";
 import { useSettings } from "@/lib/settings";
 import { lessonPlan, pacedOrder } from "@/lib/pacing";
+import { chapterGroups } from "@/lib/chapter-label";
 import { chunks } from "@/lib/literacy";
 import { load, save } from "@/lib/study";
 import { SpokenWords } from "@/components/study/FlashcardAudio";
@@ -50,7 +51,8 @@ function Cards() {
   const [section, setSection] = useState<string | null>(null);
   const initial = useMemo(
     () => {
-      const items = data.cards.filter((c) => !section || c.section_id === section);
+      const chosen = chapterGroups(data.sections).find((g) => g.name === section)?.ids;
+      const items = data.cards.filter((c) => !chosen || (c.section_id !== null && chosen.has(c.section_id)));
       return pacedOrder(items, data.states, s.spaced, lessonPlan(items, data.states, data.plan, s.dailyGoal, data.today).pace);
     },
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -129,6 +131,8 @@ function Cards() {
       <h1 className="sr-only">Flashcards</h1>
       {speech.dialog}
       {speech.error && <p role="status" className="text-sm text-muted-foreground">{speech.error}</p>}
+      <div className="card-top-row">
+        <button type="button" className="card-ctl card-undo" aria-label="Previous card" title="Previous card" disabled={!showing || pos === 0} onClick={() => go(pos - 1)}><Undo2 /></button>
       {s.adhd ? (
         <div className="chunk-dots" role="img" aria-label={`${chunkDone % s.chunkSize} of ${s.chunkSize} in this chunk`}>
           {Array.from({ length: s.chunkSize }, (_, i) => (
@@ -140,6 +144,7 @@ function Cards() {
           <span style={{ width: `${(Math.min(pos + 1, queue.length) / queue.length) * 100}%` }} />
         </div>
       )}
+      </div>
 
       <div className="card-area" data-deck={showing ? Math.min(2, queue.length - pos - 1) : undefined} style={{ minHeight: cardHeight }}>
         {onBreak ? (
@@ -220,9 +225,6 @@ function Cards() {
             </div>
           </div>
         )}
-        {showing && pos > 0 && (
-          <button type="button" className="card-ctl card-undo" aria-label="Previous card" title="Previous card" onClick={() => go(pos - 1)}><Undo2 /></button>
-        )}
         {showing && c && (
           <div className="card-controls">
             <button type="button" className="card-ctl" data-on={audioOn} aria-pressed={audioOn} aria-label={audioOn ? "Turn off flashcard audio" : "Turn on flashcard audio"} onClick={tapAudio}>
@@ -235,17 +237,17 @@ function Cards() {
               <DropdownMenuTrigger asChild>
                 <button type="button" className="card-ctl" aria-label="Card options"><MoreHorizontal /></button>
               </DropdownMenuTrigger>
-              <DropdownMenuContent align="end" side="top" className="max-h-[70dvh] overflow-y-auto">
+              <DropdownMenuContent align="end" side="top" collisionPadding={12} className="chapter-menu max-h-[70dvh] overflow-y-auto">
                 {!s.spaced && <DropdownMenuItem disabled={pos === queue.length - 1} onSelect={() => go(pos + 1)}><ChevronRight size={14} className="mr-2" /> Next card</DropdownMenuItem>}
                 <DropdownMenuItem onSelect={() => (setStrokes([]), save(c.id, []))}><Eraser size={14} className="mr-2" /> Clear drawing</DropdownMenuItem>
                 {s.dyslexia && flipped && <DropdownMenuItem onSelect={() => setLab(!lab)}><BookA size={14} className="mr-2" /> Word lab</DropdownMenuItem>}
-                {data.sections.length > 1 && <>
+                {chapterGroups(data.sections).length > 1 && <>
                   <DropdownMenuSeparator />
                   <DropdownMenuLabel>Chapter</DropdownMenuLabel>
                   <DropdownMenuRadioGroup value={section ?? "all"} onValueChange={(v) => setSection(v === "all" ? null : v)}>
                     <DropdownMenuRadioItem value="all">All chapters</DropdownMenuRadioItem>
-                    {data.sections.map((x) => (
-                      <DropdownMenuRadioItem key={x.id} value={x.id}>{(x.title.split("·")[0] ?? x.title).trim()}</DropdownMenuRadioItem>
+                    {chapterGroups(data.sections).map((g) => (
+                      <DropdownMenuRadioItem key={g.name} value={g.name}>{g.name}</DropdownMenuRadioItem>
                     ))}
                   </DropdownMenuRadioGroup>
                 </>}

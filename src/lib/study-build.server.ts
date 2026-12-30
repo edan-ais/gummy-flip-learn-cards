@@ -2,7 +2,7 @@ import type { SupabaseClient } from '@supabase/supabase-js';
 import type { Database } from '@/integrations/supabase/types';
 import { z } from 'zod';
 import { filesCost, GEM_COST, parseSteps } from './gems';
-import { ParseSchema, organizeRequests, type BuildInputs } from './study-build';
+import { ParseSchema, organizeRequests, mergeSections, type BuildInputs } from './study-build';
 import { expectedBuildSeconds } from './progress-estimate';
 import { looksGarbled } from './pdf-pages';
 
@@ -136,7 +136,7 @@ export async function runBuild(buildId: string) {
     }
     await phase('saving');
     const texts: Record<string, string> = Object.fromEntries(inputs.materials.map(m => [m.id, m.extracted_text]));
-    const { data: added, error: saveError } = await supabaseAdmin.rpc('finish_study_build', { _build: buildId, _sections: sections, _texts: texts });
+    const { data: added, error: saveError } = await supabaseAdmin.rpc('finish_study_build', { _build: buildId, _sections: mergeSections(sections), _texts: texts });
     if (saveError) throw new Error(saveError.message);
     await supabaseAdmin.from('study_builds').update({ finished_at: new Date().toISOString() }).eq('id', buildId);
     if (added) {

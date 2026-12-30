@@ -7,6 +7,7 @@ import { DrawLayer, type Stroke } from "@/components/study/DrawLayer";
 import { examQuery, useGrade } from "@/lib/exam-data";
 import { useSettings } from "@/lib/settings";
 import { lessonPlan, pacedOrder } from "@/lib/pacing";
+import { chapterGroups } from "@/lib/chapter-label";
 import { chunks, syllables } from "@/lib/literacy";
 import { MEMORY_ROUNDS, load, save, memoryScore, memoryWords, nearbyKey, passes } from "@/lib/study";
 import { isScript, scriptRecallInput } from "@/lib/scripts";
@@ -60,7 +61,8 @@ function Memorize() {
   const [section, setSection] = useState<string | null>(null);
   const order = useMemo(
     () => {
-      const items = data.cards.filter((c) => !section || c.section_id === section);
+      const chosen = chapterGroups(data.sections).find((g) => g.name === section)?.ids;
+      const items = data.cards.filter((c) => !chosen || (c.section_id !== null && chosen.has(c.section_id)));
       return pacedOrder(items, data.states, s.spaced, lessonPlan(items, data.states, data.plan, s.dailyGoal, data.today).pace);
     },
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -203,10 +205,13 @@ function Memorize() {
     <main className="fit-page cards-focus memo-focus">
       <h1 className="sr-only">Memorize</h1>
       {speech.dialog}
-      <div className="flex gap-1.5" role="img" aria-label={`Round ${stage + 1} of 3: ${MEMORY_ROUNDS[stage]}`}>
-        {MEMORY_ROUNDS.map((r, i) => (
-          <div key={r} className="round-dot" data-on={i <= stage || complete} />
-        ))}
+      <div className="card-top-row">
+        <button type="button" className="card-ctl card-undo" aria-label="Previous card" title="Previous card" disabled={pos === 0} onClick={() => reset(pos - 1)}><Undo2 /></button>
+        <div className="flex gap-1.5" role="img" aria-label={`Round ${stage + 1} of 3: ${MEMORY_ROUNDS[stage]}`}>
+          {MEMORY_ROUNDS.map((r, i) => (
+            <div key={r} className="round-dot" data-on={i <= stage || complete} />
+          ))}
+        </div>
       </div>
       {slip ? (
         <div className="slip-row memo-status" key={slip.n} role="status" aria-live="assertive">
@@ -249,9 +254,6 @@ function Memorize() {
             </div>
           </div>
         </div>
-        {pos > 0 && (
-          <button type="button" className="card-ctl card-undo" aria-label="Previous card" title="Previous card" onClick={() => reset(pos - 1)}><Undo2 /></button>
-        )}
         <div className="card-controls">
           <button type="button" className="card-ctl" data-on={audioOn} aria-pressed={audioOn} aria-label={audioOn ? "Turn off reading as you type" : "Read each word as you type"} onClick={tapAudio}>
             {audioOn && speech.loading ? <Loader2 className="animate-spin" /> : <Volume2 />}
@@ -263,17 +265,17 @@ function Memorize() {
             <DropdownMenuTrigger asChild>
               <button type="button" className="card-ctl" aria-label="Card options"><MoreHorizontal /></button>
             </DropdownMenuTrigger>
-            <DropdownMenuContent align="end" side="top" className="max-h-[70dvh] overflow-y-auto">
+            <DropdownMenuContent align="end" side="top" collisionPadding={12} className="chapter-menu max-h-[70dvh] overflow-y-auto">
               <DropdownMenuItem disabled={last} onSelect={() => reset(pos + 1)}><ChevronRight size={14} className="mr-2" /> Next card</DropdownMenuItem>
               <DropdownMenuItem onSelect={() => restart("Restarted with all words visible.")}><RotateCcw size={14} className="mr-2" /> Restart recall</DropdownMenuItem>
               <DropdownMenuItem onSelect={() => (setStrokes([]), save(c.id, []))}><Eraser size={14} className="mr-2" /> Clear drawing</DropdownMenuItem>
-              {data.sections.length > 1 && <>
+              {chapterGroups(data.sections).length > 1 && <>
                 <DropdownMenuSeparator />
                 <DropdownMenuLabel>Chapter</DropdownMenuLabel>
                 <DropdownMenuRadioGroup value={section ?? "all"} onValueChange={(v) => setSection(v === "all" ? null : v)}>
                   <DropdownMenuRadioItem value="all">All chapters</DropdownMenuRadioItem>
-                  {data.sections.map((x) => (
-                    <DropdownMenuRadioItem key={x.id} value={x.id}>{(x.title.split("·")[0] ?? x.title).trim()}</DropdownMenuRadioItem>
+                  {chapterGroups(data.sections).map((g) => (
+                    <DropdownMenuRadioItem key={g.name} value={g.name}>{g.name}</DropdownMenuRadioItem>
                   ))}
                 </DropdownMenuRadioGroup>
               </>}

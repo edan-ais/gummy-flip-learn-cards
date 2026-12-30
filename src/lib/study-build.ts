@@ -86,3 +86,15 @@ export function organizeRequests(inputs: BuildInputs) {
     "\nGenerate content ONLY for NEW MATERIAL below. EXISTING MATERIAL is validation context: reject new claims that contradict existing chapters and prioritize new facts repeated in notes. Do not regenerate content solely from existing material. Keep the existing study set unchanged.",
     content: `NEW MATERIAL\n${piece}${context ? `\n\nEXISTING MATERIAL (validation only)\n${context}` : ""}` }));
 }
+
+/** A long upload is organized in pieces, so the same section can come back twice: join them. */
+export function mergeSections<T extends { title: string; cards: unknown[]; questions: unknown[] }>(sections: T[]): T[] {
+  const byTitle = new Map<string, T>();
+  for (const s of sections) {
+    const key = s.title.replace(/\s*\(continued\)\s*$/i, "").trim().toLowerCase();
+    const first = byTitle.get(key);
+    if (!first) byTitle.set(key, { ...s, cards: [...s.cards], questions: [...s.questions] });
+    else { first.cards.push(...s.cards); first.questions.push(...s.questions); }
+  }
+  return [...byTitle.values()];
+}

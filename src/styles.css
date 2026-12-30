@@ -3561,10 +3561,16 @@ html.is-native { --banner-h: 0px; }
 .pod-topics[data-chips="true"] button[aria-current="true"] { background: var(--primary); color: var(--primary-foreground); }
 .continue-classes .class-art:hover { color: inherit; }
 
-/* Flashcards: undo (previous card) sits on the card's top-left corner */
-.card-undo { position: absolute; z-index: 3; left: 14px; top: 14px; width: 44px; height: 44px; }
+/* Flashcards and Memorize: undo (previous card) sits above the card, never on top of its words */
+.card-top-row { display: flex; align-items: center; gap: 10px; margin: 0 8px; }
+.card-top-row > :last-child { flex: 1; min-width: 0; }
+.card-undo { flex: none; width: 44px; height: 44px; }
 .card-undo svg { width: 20px; height: 20px; }
-.cards-focus .card-face { padding-top: 64px; }
+.card-ctl.card-undo:disabled { visibility: hidden; }
+/* Chapter menu: always inside the screen, long names wrap */
+.chapter-menu { width: max-content; min-width: 14rem; max-width: min(22rem, calc(100vw - 24px)); max-height: min(70dvh, var(--radix-dropdown-menu-content-available-height, 70dvh)); }
+.chapter-menu [role="menuitem"], .chapter-menu [role="menuitemradio"] { white-space: normal; overflow-wrap: anywhere; align-items: flex-start; line-height: 1.35; padding-top: 9px; padding-bottom: 9px; }
+.chapter-menu [role="menuitemradio"] > span:first-child { top: 11px; }
 
 /* Memorize: the same flip card as Flashcards; typing happens on the card, keys sit under it on touch screens */
 .card-ctl:disabled { opacity: .35; pointer-events: none; }
