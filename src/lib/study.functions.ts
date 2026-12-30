@@ -1,7 +1,7 @@
 import { createServerFn } from "@tanstack/react-start";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 import { z } from "zod";
-import { GEM_COST, extraEpisodeCost, filesCost, parseSteps, transcriptionCost } from "./gems";
+import { GEM_COST, UNITS, choicesCost, extraEpisodeCost, filesCost, parseSteps, transcriptionCost } from "./gems";
 import { SCRIPT_MIME } from "./scripts";
 
 type Sb = { rpc: (fn: "spend_gems", args: { _cost: number; _reason: string }) => PromiseLike<{ error: { message: string } | null }> };
@@ -305,4 +305,63 @@ export const transcribeNote = createServerFn({ method: "POST" })
     await charge(context.supabase, transcriptionCost(data.audio.length), "Spoken note");
     const text = await transcribe(fromBase64(data.audio), data.mime.split(";")[0] || "audio/webm");
     return { text };
+  });
+
+const ChoicesSchema = z.object({ items: z.array(z.object({ n: z.number(), wrong: z.array(z.string()) })) });
+const CHOICES_PROMPT = `You write the wrong answer choices for a student's multiple-choice practice test.
+For each numbered question you get the question and its correct answer. Write exactly 3 wrong answers for each.
+Rules:
+- Each wrong answer must be clearly incorrect to someone who knows the material, but tempting to someone who only half knows it: use nearby facts, common mix-ups, swapped terms, close numbers or dates.
+- Match the correct answer's length, wording style, level of detail and format, so the correct one never stands out.
+- Stay on the question's topic. Never write a paraphrase of the correct answer or an answer that is partly correct.
+- Never use "all of the above", "none of the above", jokes or silly options.
+- Use the same language as the question, in words a school student understands.
+Return one item per question with its number n.`;
+
+/** Wrong answer choices for multiple-choice Practice: written once per question, saved, then reused for free. */
+export const practiceChoicesFor = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((d) => z.object({ examId: z.string().uuid(), ids: z.array(z.string().uuid()).min(1).max(500) }).parse(d))
+  .handler(async ({ data, context }) => {
+    const { aiObject } = await import("./ai/gateway.server");
+    const { cleanWrongAnswers } = await import("./practice");
+    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+    // Read as the student, so only questions they may see are ever written for.
+    const { data: rows, error } = await context.supabase.from("questions").select("id,q,a,wrong_answers").eq("exam_id", data.examId).in("id", data.ids);
+    if (error) throw new Error(error.message);
+    const saved: Record<string, string[]> = {};
+    const missing = (rows ?? []).filter((r) => {
+      if (r.wrong_answers?.length) saved[r.id] = r.wrong_answers;
+      return !r.wrong_answers?.length;
+    });
+    if (!missing.length) return { choices: saved, cost: 0 };
+    const batches: (typeof missing)[] = [];
+    for (let i = 0; i < missing.length; i += UNITS.choiceQuestions) batches.push(missing.slice(i, i + UNITS.choiceQuestions));
+    const cost = choicesCost(missing.length);
+    await charge(context.supabase, cost, "Practice answer choices");
+    const done = await mapLimit(batches, 4, async (batch) => {
+      try {
+        const out = await aiObject(CHOICES_PROMPT, [{ role: "user", content: batch.map((r, i) => `${i + 1}. Question: ${r.q}\nCorrect answer: ${r.a}`).join("\n\n") }], ChoicesSchema, "choices");
+        let kept = 0;
+        for (const item of out.items) {
+          const row = batch[item.n - 1];
+          if (!row) continue;
+          const wrong = cleanWrongAnswers(row.a, item.wrong);
+          if (wrong.length < 3) continue;
+          const { error: saveError } = await supabaseAdmin.from("questions").update({ wrong_answers: wrong }).eq("id", row.id);
+          if (saveError) throw new Error(saveError.message);
+          saved[row.id] = wrong;
+          kept++;
+        }
+        return kept > 0;
+      } catch (e) {
+        console.error("Practice answer choices failed", e instanceof Error ? e.message : e);
+        return false;
+      }
+    });
+    // Work that didn't finish is never billed: give back each step that produced nothing.
+    const failed = done.filter((ok) => !ok).length;
+    const back = Math.min(cost, failed * GEM_COST.practiceChoices);
+    if (back) await refund(context.userId, back, "Practice answer choices");
+    return { choices: saved, cost: cost - back };
   });

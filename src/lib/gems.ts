@@ -13,6 +13,7 @@ export const UNITS = {
   fileBytes: 5 * 1024 * 1024, // bytes read per file step (a 12 MB PDF = 3 steps)
   episodeClips: 5, // voiced clips included in an episode price
   recordingBase64Chars: 7_000_000, // ≈2.5 minutes of speech per transcription step
+  choiceQuestions: 10, // practice questions that get wrong answer choices per step
 } as const;
 
 /** Steps needed to read one file of this size (at least 1). */
@@ -24,6 +25,8 @@ export const parseSteps = (chars: number) => Math.max(1, Math.ceil(chars / UNITS
 /** BrainBucks for a spoken note of this encoded length. */
 export const transcriptionCost = (b64Chars: number) =>
   GEM_COST.transcription * Math.max(1, Math.ceil(b64Chars / UNITS.recordingBase64Chars));
+/** BrainBucks to write wrong answer choices for this many questions (written once, then saved). */
+export const choicesCost = (questions: number) => Math.ceil(Math.max(0, questions) / UNITS.choiceQuestions) * GEM_COST.practiceChoices;
 /** Extra BrainBucks when an episode script needs more clips than its price includes. */
 export const extraEpisodeCost = (clips: number) => Math.max(0, clips - UNITS.episodeClips) * GEM_COST.speechClip;
 
@@ -34,6 +37,7 @@ export const AI_COST_USD = {
   episode: 0.06, // capped script + up to 5 voiced clips
   speechClip: 0.01, // one clip up to LIMITS.clipChars (cached after)
   transcription: 0.01, // up to 5 minutes of speech
+  practiceChoices: 0.0125, // wrong answer choices for up to 10 practice questions
 } as const;
 
 /**
@@ -50,6 +54,7 @@ export const GEM_COST = {
   episode: 4,
   speechClip: 1,
   transcription: 1,
+  practiceChoices: 1,
 } as const;
 
 /** BrainBucks to build a study set: base + per 30k characters + per file step read. */
@@ -100,6 +105,7 @@ export function maxCostPerGem() {
     AI_COST_USD.episode / GEM_COST.episode,
     AI_COST_USD.speechClip / GEM_COST.speechClip,
     AI_COST_USD.transcription / GEM_COST.transcription,
+    AI_COST_USD.practiceChoices / GEM_COST.practiceChoices,
   );
 }
 

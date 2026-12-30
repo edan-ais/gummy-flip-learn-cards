@@ -1,0 +1,2 @@
+ALTER TABLE public.questions ADD COLUMN wrong_answers text[];
+COMMENT ON COLUMN public.questions.wrong_answers IS 'AI-written wrong choices for multiple-choice Practice; null until first generated, then reused.';

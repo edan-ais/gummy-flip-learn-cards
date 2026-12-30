@@ -9,7 +9,7 @@ import { lessonPlan, pace, type Pace, type Plan } from "./pacing";
 import { useSettings } from "./settings";
 
 export type Card = Pick<Tables<"cards">, "id" | "exam_id" | "section_id" | "position" | "q" | "a" | "source">;
-export type Question = Pick<Tables<"questions">, "id" | "exam_id" | "section_id" | "position" | "q" | "a">;
+export type Question = Pick<Tables<"questions">, "id" | "exam_id" | "section_id" | "position" | "q" | "a"> & { wrong_answers?: string[] | null };
 export type Section = Tables<"sections">;
 export type Podcast = Tables<"podcasts">;
 export type Material = Tables<"materials">;

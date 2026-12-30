@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { filesCost, transcriptionCost, extraEpisodeCost, GEM_PACKS, MIN_MARGIN, maxCostPerGem, aiBudgetPerGem, processCost, GEM_COST, FREE_BUDGET_USD_PER_STUDENT, welcomeWorstCaseUsd } from "./gems";
+import { choicesCost, filesCost, transcriptionCost, extraEpisodeCost, GEM_PACKS, MIN_MARGIN, maxCostPerGem, aiBudgetPerGem, processCost, GEM_COST, FREE_BUDGET_USD_PER_STUDENT, welcomeWorstCaseUsd } from "./gems";
 
 describe("BrainBucks pricing", () => {
   it("every pack covers 2x worst-case AI cost after payment fees and overhead", () => {
@@ -26,6 +26,12 @@ describe("BrainBucks pricing", () => {
   it("episodes past 5 clips cost 1 per extra clip", () => {
     expect(extraEpisodeCost(5)).toBe(0);
     expect(extraEpisodeCost(8)).toBe(3);
+  });
+  it("answer choices cost 1 per 10 new questions and nothing once saved", () => {
+    expect(choicesCost(0)).toBe(0);
+    expect(choicesCost(5)).toBe(1);
+    expect(choicesCost(20)).toBe(2);
+    expect(choicesCost(21)).toBe(3);
   });
   it("an Abstract episode costs 4", () => {
     expect(GEM_COST.episode).toBe(4);

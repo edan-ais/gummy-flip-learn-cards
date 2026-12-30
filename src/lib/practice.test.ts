@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { answerPractice, advancePractice, practiceChoices, practiceComplete, retryPractice, roundFinished, startPractice } from "./practice";
+import { cleanWrongAnswers, needsChoices, answerPractice, advancePractice, practiceChoices, practiceComplete, retryPractice, roundFinished, startPractice } from "./practice";
 const questions = [
   { id: "a", q: "Capital of France?", a: "Paris", section_id: "one" },
   { id: "b", q: "Capital of Italy?", a: "Rome", section_id: "one" },
@@ -18,6 +18,15 @@ describe("multiple-choice Practice", () => {
     expect(choices).toHaveLength(3);
     expect(choices.filter(c => c === "Paris")).toHaveLength(1);
     expect(new Set(choices)).toEqual(new Set(["Paris", "Rome", "Madrid"]));
+  });
+  it("uses the saved wrong choices instead of other questions' answers", () => {
+    const q = { ...questions[0]!, wrong_answers: ["Lyon", "Marseille", "Nice"] };
+    expect(needsChoices(q)).toBe(false);
+    expect(needsChoices(questions[0]!)).toBe(true);
+    expect(new Set(practiceChoices(q, questions))).toEqual(new Set(["Paris", "Lyon", "Marseille", "Nice"]));
+  });
+  it("drops wrong choices that repeat the answer, each other, or dodge the question", () => {
+    expect(cleanWrongAnswers("Paris", [" paris ", "Lyon", "lyon", "None of the above", "", "Nice", "Lille", "Metz"])).toEqual(["Lyon", "Nice", "Lille"]);
   });
   it("supports a study set with only one distinct answer", () => {
     expect(practiceChoices(questions[0]!, [questions[0]!])).toEqual(expect.arrayContaining(["Paris", "None of these answers."]));

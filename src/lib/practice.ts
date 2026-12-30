@@ -1,4 +1,4 @@
-export type PracticeQuestion = { id: string; q: string; a: string; section_id: string | null };
+export type PracticeQuestion = { id: string; q: string; a: string; section_id: string | null; wrong_answers?: string[] | null };
 export type PracticeItem = PracticeQuestion & { choices: string[] };
 const normalize = (text: string) => text.trim().replace(/\s+/g, " ").toLowerCase();
 
@@ -13,12 +13,32 @@ export function shuffleChoices<T>(items: T[], random = Math.random): T[] {
   return result;
 }
 
-/** Reuse saved answers, never invent facts or spend AI credits to start a test. */
+/** Keep up to three distinct wrong choices that are not the real answer. */
+export function cleanWrongAnswers(answer: string, wrong: string[]): string[] {
+  const seen = new Set([normalize(answer)]);
+  const out: string[] = [];
+  for (const raw of wrong) {
+    const text = raw.trim();
+    const key = normalize(text);
+    if (!key || seen.has(key) || /^(all|none) of (the|these)/i.test(text)) continue;
+    seen.add(key);
+    out.push(text);
+    if (out.length === 3) break;
+  }
+  return out;
+}
+
+/** Questions that still need their wrong choices written. */
+export const needsChoices = (question: PracticeQuestion) => !question.wrong_answers?.length;
+
+/** Saved AI-written wrong choices first; answers from the rest of the set only fill gaps. */
 export function practiceChoices(question: PracticeQuestion, pool: PracticeQuestion[], random = Math.random): string[] {
-  const seen = new Set([normalize(question.a)]);
+  const saved = cleanWrongAnswers(question.a, question.wrong_answers ?? []);
+  if (saved.length === 3) return shuffleChoices([question.a.trim(), ...saved], random);
+  const seen = new Set([normalize(question.a), ...saved.map(normalize)]);
   const candidates = shuffleChoices(pool.filter(q => q.id !== question.id), random)
     .sort((a, b) => Number(b.section_id === question.section_id) - Number(a.section_id === question.section_id));
-  const alternatives: string[] = [];
+  const alternatives: string[] = [...saved];
   for (const candidate of candidates) {
     const text = candidate.a.trim();
     const key = normalize(text);

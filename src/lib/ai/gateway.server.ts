@@ -12,6 +12,7 @@ export const TEXT_TASKS = {
   transcribe: "openai/gpt-6-astra", // copy a scan, photo or handwriting word for word
   organize: "openai/gpt-6-astra", // sections, flashcards and practice questions
   script: "openai/gpt-6-astra", // podcast episode script
+  choices: "openai/gpt-6-astra", // wrong answer choices for multiple-choice Practice
   syllabus: "openai/gpt-6-astra", // classes and exam dates from a syllabus
   quickScan: "openai/gpt-6-astra", // free first quiz from a scanned PDF
   quick: "openai/gpt-6-luna", // free first quiz from text or a photo

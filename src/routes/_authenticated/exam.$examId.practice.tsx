@@ -1,14 +1,19 @@
 import { useAnswerSound } from "@/lib/sound-cues";
 import { createFileRoute } from "@tanstack/react-router";
-import { useMutation, useSuspenseQuery } from "@tanstack/react-query";
+import { useMutation, useQueryClient, useSuspenseQuery } from "@tanstack/react-query";
+import { useServerFn } from "@tanstack/react-start";
 import { useState } from "react";
-import { ArrowRight, Check, ClipboardCheck, RotateCcw, Trophy } from "lucide-react";
+import { ArrowRight, Check, ClipboardCheck, Loader2, RotateCcw, Trophy } from "lucide-react";
 import { toast } from "sonner";
-import { Page, SectionPills } from "@/components/study/Shell";
+import { Page } from "@/components/study/Shell";
 import { examQuery, useGrade } from "@/lib/exam-data";
 import { pickExam } from "@/lib/srs";
 import { ReadAloud } from "@/lib/read-aloud";
-import { answerPractice, advancePractice, missedPractice, practiceChoices, practiceComplete, retryPractice, roundFinished, startPractice, type PracticeRun } from "@/lib/practice";
+import { practiceChoicesFor } from "@/lib/study.functions";
+import { choicesCost } from "@/lib/gems";
+import { canAfford } from "@/lib/study-feedback";
+import { actionError, useGems, useSpendGuard } from "@/lib/gems-client";
+import { needsChoices, answerPractice, advancePractice, missedPractice, practiceChoices, practiceComplete, retryPractice, roundFinished, startPractice, type PracticeRun } from "@/lib/practice";
 
 export const Route = createFileRoute("/_authenticated/exam/$examId/practice")({
   staticData: { sitemap: false },
@@ -32,16 +37,39 @@ function Practice() {
     onError: () => toast.error("Your answer wasn't saved to study progress. Please check your connection."),
   });
   const answerSound = useAnswerSound();
-  const [section, setSection] = useState<string | null>(null);
+  const qc = useQueryClient();
+  const { balance, refresh } = useGems();
+  const { confirmSpend, dialog } = useSpendGuard();
+  const writeChoices = useMutation({ mutationFn: useServerFn(practiceChoicesFor) });
   const [count, setCount] = useState(5);
   const [run, setRun] = useState<PracticeRun | null>(null);
   const [selected, setSelected] = useState<string | null>(null);
   const [summary, setSummary] = useState(false);
-  const pool = data.questions.filter(q => (!section || q.section_id === section) && q.a.trim());
+  const pool = data.questions.filter(q => q.a.trim());
+  // The built-in sample class keeps its questions in the app, so nothing is written or charged for it.
+  const canWrite = !data.exam.is_sample;
+  const firstTimeCost = canWrite ? choicesCost(Math.min(count, pool.length, pool.filter(needsChoices).length)) : 0;
 
-  function start() {
-    const chosen = pickExam(pool, data.states, Math.min(count, pool.length));
+  async function start() {
+    let chosen = pickExam(pool, data.states, Math.min(count, pool.length));
     const alternatives = [...data.questions, ...data.cards];
+    const missing = canWrite ? chosen.filter(needsChoices) : [];
+    if (missing.length) {
+      const cost = choicesCost(missing.length);
+      if (balance != null && !canAfford(cost, balance)) {
+        toast("Using simpler answer choices for now. Top up BrainBucks to get test-style choices.");
+      } else {
+        if (!(await confirmSpend(cost))) return;
+        try {
+          const { choices } = await writeChoices.mutateAsync({ data: { examId, ids: missing.map(q => q.id) } });
+          chosen = chosen.map(q => choices[q.id] ? { ...q, wrong_answers: choices[q.id] ?? null } : q);
+          void refresh();
+          void qc.invalidateQueries({ queryKey: ["exam", examId] });
+        } catch (e) {
+          actionError(e, "The answer choices couldn't be written. Starting with simpler choices.");
+        }
+      }
+    }
     answerSound.reset();
     setSelected(null);
     setSummary(false);
@@ -50,8 +78,7 @@ function Practice() {
 
   if (!run) return (
     <Page title="Practice" eyebrow="Pick a test. Build your confidence.">
-      <SectionPills sections={data.sections} value={section} onChange={setSection} />
-      <div className="gummy-card mt-5 space-y-5">
+      <div className="gummy-card space-y-5">
         <div className="flex items-center gap-3"><ClipboardCheck className="text-primary shrink-0" size={28} /><h2 className="text-xl font-bold">How many questions?</h2></div>
         <div className="pill-row" role="group" aria-label="Question count">
           {[5, 10, 20].map(n => <button key={n} className="pill" data-active={count === n} aria-pressed={count === n} onClick={() => setCount(n)}>{n}</button>)}
@@ -59,8 +86,12 @@ function Practice() {
         </div>
         <p className="text-muted-foreground">Choose one answer per question. At the end, retry only the ones you missed until you get them all.</p>
         <p className="caption">{pool.length ? `${Math.min(count, pool.length)} questions · no timer` : "Add Q&A materials to get practice questions."}</p>
-        <button className="gummy-btn w-full" data-variant="primary" disabled={!pool.length} onClick={start}>Start test <ArrowRight size={18} /></button>
+        {firstTimeCost > 0 && <p className="caption">Professor Lamby writes the answer choices the first time: {firstTimeCost} {firstTimeCost === 1 ? "BrainBuck" : "BrainBucks"} at most. After that they are saved and free.</p>}
+        <button className="gummy-btn w-full" data-variant="primary" disabled={!pool.length || writeChoices.isPending} onClick={() => void start()}>
+          {writeChoices.isPending ? <><Loader2 className="animate-spin" size={18} /> Writing answer choices…</> : <>Start test <ArrowRight size={18} /></>}
+        </button>
       </div>
+      {dialog}
     </Page>
   );
 

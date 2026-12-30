@@ -74,3 +74,4 @@
 - [x] Courses renamed Classes; rename/delete for classes and exams; syllabus upload builds classes + exams; final-review picker combines classes; sections list removed from exam Home
 - [x] Sample class rethemed to StudyLamb 101 (welcome-tour exam, 46 cards + 29 questions about using the app, three new narrated episodes)
 - [x] Class home rebuilt as the "Today card" look (Lamby + today ring + Start, three stats, round tools for due date, notes and more)
+- [x] Practice: chapter selector removed; AI writes wrong answer choices once per question, saved and reused (1 BrainBuck per 10 new questions)

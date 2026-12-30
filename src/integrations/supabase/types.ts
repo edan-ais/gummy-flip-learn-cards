@@ -449,6 +449,7 @@ export type Database = {
           position: number
           q: string
           section_id: string | null
+          wrong_answers: string[] | null
         }
         ComputedFields: never
         Insert: {
@@ -458,6 +459,7 @@ export type Database = {
           position?: number
           q: string
           section_id?: string | null
+          wrong_answers?: string[] | null
         }
         Update: {
           a?: string
@@ -466,6 +468,7 @@ export type Database = {
           position?: number
           q?: string
           section_id?: string | null
+          wrong_answers?: string[] | null
         }
         Relationships: [
           {
