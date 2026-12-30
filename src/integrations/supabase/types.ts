@@ -419,6 +419,36 @@ export type Database = {
           },
         ]
       }
+      practice_runs: {
+        Row: {
+          exam_id: string
+          state: NonNullable<Json>
+          updated_at: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          exam_id: string
+          state: NonNullable<Json>
+          updated_at?: string
+          user_id?: string
+        }
+        Update: {
+          exam_id?: string
+          state?: NonNullable<Json>
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "practice_runs_exam_id_fkey"
+            columns: ["exam_id"]
+            isOneToOne: false
+            referencedRelation: "exams"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       profiles: {
         Row: {
           created_at: string

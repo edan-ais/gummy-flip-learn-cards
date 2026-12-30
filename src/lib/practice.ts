@@ -111,3 +111,25 @@ export function retryPractice(run: PracticeRun, random = Math.random): PracticeR
     firstScore: run.firstScore ?? Object.values(run.results).filter(Boolean).length,
   };
 }
+
+/** A test in progress, kept so the student can leave and return to the same place. */
+export type SavedPractice = { run: PracticeRun; summary: boolean };
+
+/** Bring back a saved test only when it is unfinished and every question in it still exists unchanged. */
+export function restorePractice(saved: unknown, questions: PracticeQuestion[]): SavedPractice | null {
+  const state = saved as Partial<SavedPractice> | null;
+  const run = state?.run;
+  if (!run || !Array.isArray(run.items) || !run.items.length || !Array.isArray(run.mastered) || typeof run.results !== "object" || !run.results) return null;
+  if (!Number.isInteger(run.index) || run.index < 0 || run.index >= run.items.length || !(run.total >= run.items.length)) return null;
+  const current = new Map(questions.map(q => [q.id, q]));
+  const items: PracticeItem[] = [];
+  for (const item of run.items) {
+    const live = current.get(item?.id);
+    if (!live || !Array.isArray(item.choices) || live.a.trim() !== item.a.trim()) return null;
+    if (item.choices.length && !item.choices.includes(live.a.trim())) return null;
+    items.push({ ...item, q: live.q, wrong_answers: live.wrong_answers ?? item.wrong_answers ?? null });
+  }
+  const restored = { ...run, items };
+  if (practiceComplete(restored)) return null;
+  return { run: restored, summary: state?.summary === true && roundFinished(restored) };
+}

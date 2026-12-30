@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from "vitest";
-import { preparePracticeQuestion, cleanWrongAnswers, needsChoices, answerPractice, advancePractice, practiceChoices, practiceComplete, retryPractice, roundFinished, startPractice } from "./practice";
+import { preparePracticeQuestion, cleanWrongAnswers, needsChoices, answerPractice, advancePractice, practiceChoices, practiceComplete, retryPractice, restorePractice, roundFinished, startPractice } from "./practice";
 const questions = [
   { id: "a", q: "Capital of France?", a: "Paris", section_id: "one" },
   { id: "b", q: "Capital of Italy?", a: "Rome", section_id: "one" },
@@ -90,5 +90,28 @@ describe("multiple-choice Practice", () => {
     const run = startPractice(items);
     expect(roundFinished(run)).toBe(false);
     expect(retryPractice(run)).toBe(run);
+  });
+  it("returns to the same question, answers and retry round after leaving", () => {
+    let run = startPractice(items);
+    run = advancePractice(answerPractice(run, "Paris"));
+    const wrong = items[1]?.choices.find(c => c !== "Rome") ?? "";
+    run = answerPractice(run, wrong);
+    const back = restorePractice(JSON.parse(JSON.stringify({ run, summary: false })), questions);
+    expect(back?.run.index).toBe(1);
+    expect(back?.run.results).toEqual({ a: true, b: false });
+    expect(back?.run.items.map(i => i.choices)).toEqual(run.items.map(i => i.choices));
+    run = advancePractice(answerPractice(advancePractice(run), "Madrid"));
+    const retry = retryPractice(run);
+    const round2 = restorePractice(JSON.parse(JSON.stringify({ run: retry, summary: false })), questions);
+    expect(round2?.run.round).toBe(2);
+    expect(round2?.run.items.map(i => i.id)).toEqual(["b"]);
+    expect(round2?.run.firstScore).toBe(2);
+  });
+  it("does not bring back a finished test, a missing question or nothing saved", () => {
+    let run = startPractice(items.slice(0, 1));
+    expect(restorePractice({ run, summary: false }, questions.slice(1))).toBeNull();
+    run = advancePractice(answerPractice(run, "Paris"));
+    expect(restorePractice({ run, summary: true }, questions)).toBeNull();
+    expect(restorePractice(null, questions)).toBeNull();
   });
 });

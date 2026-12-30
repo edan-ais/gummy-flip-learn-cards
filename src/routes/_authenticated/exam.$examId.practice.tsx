@@ -2,18 +2,19 @@ import { useAnswerSound } from "@/lib/sound-cues";
 import { createFileRoute } from "@tanstack/react-router";
 import { useMutation, useQueryClient, useSuspenseQuery } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { ArrowRight, Check, ClipboardCheck, Loader2, RotateCcw, Trophy } from "lucide-react";
 import { toast } from "sonner";
 import { Page } from "@/components/study/Shell";
-import { examQuery, useGrade } from "@/lib/exam-data";
+import { examQuery, practiceRunQuery, savePracticeRun, useGrade } from "@/lib/exam-data";
+import { DeleteDialog } from "@/components/study/DeleteDialog";
 import { pickExam } from "@/lib/srs";
 import { ReadAloud } from "@/lib/read-aloud";
 import { practiceChoicesFor } from "@/lib/study.functions";
 import { choicesCost } from "@/lib/gems";
 import { canAfford } from "@/lib/study-feedback";
 import { actionError, useGems, useSpendGuard } from "@/lib/gems-client";
-import { preparePracticeQuestion, needsChoices, answerPractice, advancePractice, missedPractice, practiceChoices, practiceComplete, retryPractice, roundFinished, startPractice, type PracticeRun } from "@/lib/practice";
+import { preparePracticeQuestion, needsChoices, answerPractice, advancePractice, missedPractice, practiceChoices, practiceComplete, restorePractice, retryPractice, roundFinished, startPractice, type PracticeRun } from "@/lib/practice";
 
 export const Route = createFileRoute("/_authenticated/exam/$examId/practice")({
   staticData: { sitemap: false },
@@ -42,9 +43,41 @@ function Practice() {
   const { confirmSpend, dialog } = useSpendGuard();
   const writeChoices = useMutation({ mutationFn: useServerFn(practiceChoicesFor) });
   const [count, setCount] = useState(5);
-  const [run, setRun] = useState<PracticeRun | null>(null);
+  const { data: saved } = useSuspenseQuery(practiceRunQuery(examId));
+  const [resumed] = useState(() => restorePractice(saved, data.questions));
+  const [run, setRunState] = useState<PracticeRun | null>(resumed?.run ?? null);
   const [selected, setSelected] = useState<string | null>(null);
-  const [summary, setSummary] = useState(false);
+  const [summary, setSummaryState] = useState(resumed?.summary ?? false);
+  const [ending, setEnding] = useState(false);
+  const pendingSave = useRef<{ state: unknown } | null>(null);
+  const savingNow = useRef(false);
+  const saveWarned = useRef(false);
+  /** Only the newest step is sent, so a quick exit never waits behind older saves. */
+  async function flushSave() {
+    if (savingNow.current) return;
+    savingNow.current = true;
+    try {
+      while (pendingSave.current) {
+        const { state } = pendingSave.current;
+        pendingSave.current = null;
+        try { await savePracticeRun(examId, state); } catch {
+          if (!saveWarned.current) {
+            saveWarned.current = true;
+            toast.error("Your place in this test wasn't saved. Please check your connection.");
+          }
+        }
+      }
+    } finally { savingNow.current = false; }
+  }
+  /** Every step is saved so leaving and coming back lands on the same question. */
+  function commit(next: PracticeRun | null, showSummary = false) {
+    setRunState(next);
+    setSummaryState(showSummary);
+    const state = next && !practiceComplete(next) ? { run: next, summary: showSummary } : null;
+    qc.setQueryData(practiceRunQuery(examId).queryKey, state);
+    pendingSave.current = { state };
+    void flushSave();
+  }
   const [preparing, setPreparing] = useState(false);
   const preparingRef = useRef(false);
   const pool = data.questions.filter(q => q.a.trim());
@@ -56,7 +89,7 @@ function Practice() {
     if (preparingRef.current) return;
     preparingRef.current = true;
     setPreparing(true);
-    setRun(next);
+    commit(next);
     setSelected(null);
     try {
       const ready = await preparePracticeQuestion(next, async (question) => {
@@ -76,7 +109,7 @@ function Practice() {
           return null;
         }
       }, [...data.questions, ...data.cards]);
-      setRun(ready);
+      if (ready !== next) commit(ready);
     } finally {
       preparingRef.current = false;
       setPreparing(false);
@@ -86,9 +119,23 @@ function Practice() {
   function start() {
     const chosen = pickExam(pool, data.states, Math.min(count, pool.length));
     answerSound.reset();
-    setSummary(false);
     void showQuestion(startPractice(chosen.map(q => ({ ...q, choices: canWrite && needsChoices(q) ? [] : practiceChoices(q, [...data.questions, ...data.cards]) }))));
   }
+
+  // A test left while its choices were still being written picks that question back up.
+  useEffect(() => {
+    const item = resumed?.run.items[resumed.run.index];
+    if (resumed && !resumed.summary && item && !item.choices.length) void showQuestion(resumed.run);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  const endTest = (
+    <>
+      <button type="button" className="caption mx-auto mt-5 block underline" onClick={() => setEnding(true)}>End this test</button>
+      {ending && <DeleteDialog title="End this test?" description="Your place in this test will be cleared. Your study progress stays saved."
+        onConfirm={async () => { commit(null); setSelected(null); }} onClose={() => setEnding(false)} />}
+    </>
+  );
 
   if (!run) return (
     <Page title="Practice" eyebrow="Pick a test. Build your confidence.">
@@ -121,11 +168,12 @@ function Practice() {
           <p className="text-muted-foreground">{complete ? "You stuck with it and answered every question correctly." : `${right} of ${run.items.length} correct this round. Only the ${missed.length} you missed will return.`}</p>
           <p className="caption">First try: {run.firstScore ?? right} of {run.total}</p>
           {complete ? (
-            <button className="gummy-btn w-full" data-variant="success" onClick={() => { setRun(null); setSummary(false); }}>Choose another test <Check size={18} /></button>
+            <button className="gummy-btn w-full" data-variant="success" onClick={() => commit(null)}>Choose another test <Check size={18} /></button>
           ) : (
-            <button className="gummy-btn w-full" data-variant="primary" onClick={() => { answerSound.reset(); setRun(retryPractice(run)); setSelected(null); setSummary(false); }}>Retry {missed.length} missed {missed.length === 1 ? "question" : "questions"} <RotateCcw size={18} /></button>
+            <button className="gummy-btn w-full" data-variant="primary" onClick={() => { answerSound.reset(); setSelected(null); void showQuestion(retryPractice(run)); }}>Retry {missed.length} missed {missed.length === 1 ? "question" : "questions"} <RotateCcw size={18} /></button>
           )}
         </div>
+        {!complete && endTest}
       </Page>
     );
   }
@@ -162,20 +210,20 @@ function Practice() {
           if (!checked && selected !== null) {
             const next = answerPractice(run, selected);
             if (next === run) return;
-            setRun(next);
+            commit(next);
             const ok = next.results[item.id] === true;
             answerSound.mark(ok);
             saveGrade.mutate({ id: item.id, correct: ok });
           } else if (checked) {
             const next = advancePractice(run);
             if (roundFinished(next) && next.index === next.items.length - 1) {
-              setRun(next);
+              commit(next, true);
               setSelected(null);
-              setSummary(true);
             } else void showQuestion(next);
           }
         }}>{!checked ? "Check answer" : run.index === run.items.length - 1 ? "See results" : "Next question"}{checked && <ArrowRight size={18} />}</button>
       </div>
+      {endTest}
       {dialog}
     </Page>
   );

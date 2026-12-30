@@ -139,3 +139,22 @@ export const buildQuery = (examId: string) =>
     staleTime: 0,
     refetchInterval: (q) => (q.state.data?.status === "running" ? 3000 : false),
   });
+
+/** The student's unfinished practice test for a study set, if any. */
+export const practiceRunQuery = (examId: string) =>
+  queryOptions({
+    queryKey: ["practice-run", examId],
+    queryFn: async (): Promise<unknown> =>
+      (await supabase.from("practice_runs").select("state").eq("exam_id", examId).maybeSingle()).data?.state ?? null,
+  });
+
+/** Save (or clear, with null) the student's place in a practice test. */
+export async function savePracticeRun(examId: string, state: unknown) {
+  // The local session is enough here: the database checks the owner itself, and saving must be quick.
+  const userId = (await supabase.auth.getSession()).data.session?.user.id;
+  if (!userId) return;
+  const r = state === null
+    ? await supabase.from("practice_runs").delete().eq("exam_id", examId).eq("user_id", userId)
+    : await supabase.from("practice_runs").upsert({ user_id: userId, exam_id: examId, state: state as never, updated_at: new Date().toISOString() });
+  if (r.error) throw r.error;
+}
