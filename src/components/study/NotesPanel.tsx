@@ -2,14 +2,14 @@ import { queryOptions, useQuery, useQueryClient, useMutation } from "@tanstack/r
 import { useServerFn } from "@tanstack/react-start";
 import { useEffect, useRef, useState } from "react";
 import { Link } from "@tanstack/react-router";
-import { ScrollText, ChevronDown, Mic, Square, Trash2, FileText, Loader2, ExternalLink, Upload, Camera } from "lucide-react";
+import { ScrollText, ChevronDown, Mic, Square, Trash2, FileText, Loader2, ExternalLink, Upload, Camera, Keyboard } from "lucide-react";
 import { toast } from "sonner";
 import { actionError, useSpendGuard } from "@/lib/gems-client";
 
 import { supabase } from "@/integrations/supabase/client";
 import { type Material } from "@/lib/exam-data";
 import { processExam, quoteStudyBuild, transcribeNote } from "@/lib/study.functions";
-import { prepareFile, prepareReading, saveReadingCopy } from "@/lib/prepare-upload";
+import { hashFile, prepareFile, prepareReading, saveReadingCopy } from "@/lib/prepare-upload";
 import { ReadAloud } from "@/lib/read-aloud";
 import { DeleteDialog } from "@/components/study/DeleteDialog";
 
@@ -50,7 +50,7 @@ export function NotesPanel({ examId, courseId, materials }: { examId: string; co
   );
 }
 
-/** Upload or photograph more chapter material; appends to the study set. */
+/** Upload, photograph or type more material; appends to the study set. */
 function AddMaterials({ examId, courseId }: { examId: string; courseId?: string | undefined }) {
   const qc = useQueryClient();
   const processFn = useServerFn(processExam);
@@ -59,8 +59,51 @@ function AddMaterials({ examId, courseId }: { examId: string; courseId?: string 
   const { mutateAsync: quote } = useMutation({ mutationFn: quoteFn });
   const { confirmSpend, dialog } = useSpendGuard();
   const [busy, setBusy] = useState(false);
+  const [showType, setShowType] = useState(false);
+  const [typed, setTyped] = useState("");
   const fileRef = useRef<HTMLInputElement>(null);
   const camRef = useRef<HTMLInputElement>(null);
+
+  const addTyped = async () => {
+    const text = typed.trim();
+    if (!text) return;
+    setBusy(true);
+    try {
+      const hash = await hashFile(new Blob([text]));
+      const { data: same, error } = await supabase.from("materials").select("id").eq("exam_id", examId).eq("file_hash", hash).limit(1);
+      if (error) throw error;
+      let newId: string | null = null;
+      if (!same.length) {
+        const name = `Typed notes · ${new Date().toLocaleString([], { month: "short", day: "numeric", hour: "numeric", minute: "2-digit" })}`;
+        const { data: row, error: e2 } = await supabase
+          .from("materials")
+          .insert({ exam_id: examId, name, mime: "text/plain", storage_path: null, extracted_text: text, file_hash: hash })
+          .select("id")
+          .single();
+        if (e2) throw e2;
+        newId = row.id;
+      }
+      const quoted = await quote({ data: { examId } });
+      if (!quoted.initial) { toast("That's already in your study set."); setTyped(""); setShowType(false); return; }
+      if (!(await confirmSpend(quoted.initial + (quoted.organizing ?? 0)))) {
+        // Nothing was built: take it back out so an edited retry doesn't add it twice.
+        if (newId) await supabase.from("materials").delete().eq("id", newId);
+        return;
+      }
+      const r = await process({ data: { examId } });
+      if (!r.ok) actionError(r.error, "We couldn't add what you typed.");
+      else {
+        toast.success("Building your new cards. You can keep studying.");
+        setTyped("");
+        setShowType(false);
+      }
+      await qc.invalidateQueries();
+    } catch (e) {
+      actionError(e, "That didn't go through. Try again.");
+    } finally {
+      setBusy(false);
+    }
+  };
 
   const add = async (files: FileList | null) => {
     const list = Array.from(files ?? []).filter((f) => {
@@ -118,14 +161,25 @@ function AddMaterials({ examId, courseId }: { examId: string; courseId?: string 
   return (
     <div className="gummy-card p-3">
       {dialog}
-      <div className="grid grid-cols-2 gap-3">
+      <div className="add-row grid grid-cols-3 gap-2">
         <button className="gummy-btn" data-variant="ghost" onClick={() => fileRef.current?.click()} disabled={busy}>
-          <Upload size={18} /> {busy ? "Uploading…" : "Upload"}
+          <Upload size={18} /> {busy ? "Adding…" : "Upload"}
         </button>
         <button className="gummy-btn" data-variant="ghost" onClick={() => camRef.current?.click()} disabled={busy}>
           <Camera size={18} /> Camera
         </button>
+        <button className="gummy-btn" data-variant="ghost" onClick={() => setShowType((v) => !v)} aria-expanded={showType} disabled={busy}>
+          <Keyboard size={18} /> Type
+        </button>
       </div>
+      {showType && (
+        <div className="mt-3 space-y-3 animate-pop">
+          <textarea className="gummy-input min-h-40 w-full" aria-label="Type what to add" placeholder="Type what you want to study…" value={typed} onChange={(e) => setTyped(e.target.value)} disabled={busy} autoFocus />
+          <button className="gummy-btn w-full" data-variant="primary" onClick={addTyped} disabled={busy || !typed.trim()}>
+            {busy ? "Adding…" : "Add to my study set"}
+          </button>
+        </div>
+      )}
       {courseId && (
         <Link to="/exams/new" search={{ courseId, kind: "memorize" }} className="gummy-btn mt-3 w-full" data-variant="ghost">
           <ScrollText size={18} /> Add words to memorize

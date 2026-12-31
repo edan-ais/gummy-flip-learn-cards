@@ -3616,3 +3616,11 @@ html.is-native { --banner-h: 0px; }
 .checkin-days li[data-snack="true"] { background: color-mix(in srgb, var(--primary) 12%, white); }
 .checkin-days li[data-snack="true"] { position: relative; }
 .checkin-days li img { position: absolute; inset: 9%; width: 82%; height: 82%; object-fit: contain; }
+
+/* Materials: Upload / Camera / Type stay one row on small phones. */
+.add-row .gummy-btn {
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+  padding: 10px 4px;
+}
